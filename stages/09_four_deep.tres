@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="StageData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/stage_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Four deep"
+hint = "Tap a map to look at it before you shift."
+map = "@ frost garden marsh cave
+##########
+##E##.#**#
+#**##....#
+####***#*#
+##.###*#.#
+#.#.#**..#
+##.*#..**#
+#**#*.#**#
+##**##.#.#
+##########
+
+##########
+#.#.+##.+#
+#.#.#..###
+###.#.#+##
+#..#+###+#
+#..#####.#
+##.+#...+#
+####.###+#
+#.+#.#..+#
+##########
+
+##########
+#.#~.##.##
+##..#~~#~#
+#.#.~.~~~#
+#k.##..~~#
+#~~#~.~~.#
+###.~#.~##
+#.~#..~#~#
+#.#.~~##.#
+##########
+
+##########
+#.x.##.#.#
+##.x#..xx#
+#####x.x.#
+#xS##xx#.#
+#xD.x#x#x#
+###xxxx..#
+##xxxxxx.#
+#xxx#x.###
+##########"
+shortest = 41

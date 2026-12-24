@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Alena maze prototype</title>
+<meta name="claude:search" content="A playable 2D pixel art maze game. Alena stands still while the world is swapped around her, shifting between neighbouring dimensions to get past walls, ice, poison, spikes and locked doors. Ten puzzle stages grow from one small dimension to five large ones, with undo and a stage builder that checks whether a maze can be solved. Cozy top-down puzzle game with a background colour for each map.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#28503a;--deep:#1b3828;--ink:#fff6e0;--gold:#ffd166}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",Verdana,sans-serif;overflow-x:clip;transition:background .35s}
+h1,h2,button,.pix{font-family:"Pixelify Sans","Trebuchet MS",sans-serif}
+main{max-width:940px;margin:auto;padding:14px 16px 28px}
+header{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
+h1{font-size:32px;line-height:1.05;margin:0}
+h2{font-size:24px;line-height:1.1;margin:0}
+p{margin:0}
+button{font-size:17px;font-weight:500;color:var(--ink);background:var(--deep);border:0;min-height:44px;min-width:44px;padding:6px 12px;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button:hover{box-shadow:inset 0 0 0 2px #fff6e066}
+button[aria-pressed=true],.go{background:var(--ink);color:#2b2233}
+button:disabled{opacity:.45;cursor:default;box-shadow:none}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#stages button{padding:6px 0}
+#stages button.done{box-shadow:inset 0 -5px 0 var(--gold)}
+#game{display:grid;gap:10px 18px;margin-top:12px;grid-template-columns:minmax(0,1fr)}
+#frame{position:relative;background:#1a1420;padding:10px;width:min(100%,max(270px,calc(100dvh - 412px)));margin-inline:auto;box-shadow:0 6px 0 #0004;touch-action:none}
+canvas{display:block;width:100%;image-rendering:pixelated}
+#board{touch-action:none}
+#say{position:absolute;inset:auto 10px 10px;background:#fff6e0;color:#2b2233;padding:14px;text-align:center}
+#say .row{justify-content:center;margin-top:10px}
+#say button:not(.go){background:#e4d6bd;color:#2b2233}#say .go{background:#2b2233;color:#fff6e0}
+#maps{display:flex;gap:6px;justify-content:center}
+#maps button{flex:1;max-width:110px;padding:5px;font-size:14px;line-height:1.1;display:grid;gap:4px;justify-items:center;align-content:start}
+#maps canvas{max-width:62px}
+#maps .here{box-shadow:0 0 0 3px var(--gold)}
+#maps small{display:none;font:13px/1.25 "Atkinson Hyperlegible",Verdana,sans-serif}
+#pad{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center}
+#shifts{display:grid;gap:4px}
+.hop{min-height:56px;width:100%;line-height:1.1;box-shadow:inset 0 0 0 2px #fff6e0aa}.hop:disabled{box-shadow:none}.hop small{display:block;font:14px/1.25 "Atkinson Hyperlegible",Verdana,sans-serif;margin-top:2px}
+#dpad{display:grid;grid-template:repeat(2,56px)/repeat(3,56px);gap:4px;touch-action:none}
+#dpad button{padding:0;font-size:22px}#dpad [data-m=u]{grid-column:2}#dpad [data-m=l]{grid-area:2/1}#dpad [data-m=d]{grid-area:2/2}#dpad [data-m=r]{grid-area:2/3}
+#stat{justify-content:space-between}
+#poison{background:#b04a78;color:#fff;padding:2px 10px;font-size:18px}
+.keys{display:none;font-size:14px}
+#paint{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+#paint button{display:grid;justify-items:center;gap:2px;padding:6px 2px;font-size:14px}
+#paint canvas,#guide canvas{width:32px}
+#build{display:grid;gap:10px}
+textarea{width:100%;height:150px;font:16px/1.15 ui-monospace,Menlo,Consolas,monospace;background:var(--deep);color:var(--ink);border:0;padding:10px;resize:vertical}
+#guide{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px 22px;list-style:none;padding:0;margin:12px 0 0}
+#guide li{display:flex;gap:12px;align-items:start}#guide canvas{flex:none}
+section{margin-top:26px}
+@media(max-width:639px){#info{order:9}#stages{order:9;width:100%}#stages{gap:4px}#stages button{flex:1;min-width:0}h1{font-size:28px}header button{font-size:16px;padding:6px 10px}}
+@media(min-width:640px){
+ #game{grid-template-columns:minmax(0,1fr) 250px;align-items:start}
+ #left{grid-column:1;grid-row:1/9}#frame{width:min(100%,max(300px,calc(100dvh - 190px)));margin:0 0 0 auto}
+ #maps{flex-direction:column}
+ #maps button{max-width:none;flex:none;grid-template-columns:58px minmax(0,1fr);justify-items:start;gap:0 10px;align-items:center;font-size:18px;text-align:left;min-height:0}
+ #maps canvas{grid-row:1/3}#maps span{align-self:end}#maps small{display:block;align-self:start}#maps button{align-content:center}
+}
+@media(min-width:640px) and (pointer:fine){#dpad{display:none}#pad{grid-template-columns:minmax(0,1fr)}.keys{display:block}}
+@media(min-width:640px) and (pointer:coarse){#pad{grid-template-columns:minmax(0,1fr)}#dpad{justify-self:center}}
+@media(prefers-reduced-motion:reduce){body{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <h1>Alena</h1>
+ <div class="row" id="stages" role="group" aria-label="Stages"></div>
+ <div class="row"><button id="mode" aria-pressed="false">Build a stage</button><button id="sound" aria-pressed="false">Sound off</button></div>
+</header>
+<div id="game">
+ <div id="left"><div id="frame"><canvas id="board" role="img" aria-label="The map Alena is standing on"></canvas>
+  <div id="say" role="status" hidden></div></div></div>
+ <div id="info"><h2 id="name"></h2><p id="hint"></p></div>
+ <div id="maps" role="group" aria-label="The five maps, top to bottom"></div>
+ <div id="play" style="display:grid;gap:10px">
+  <div id="pad">
+   <div id="dpad"><button data-m="u" aria-label="Walk up">▲</button><button data-m="l" aria-label="Walk left">◀</button><button data-m="d" aria-label="Walk down">▼</button><button data-m="r" aria-label="Walk right">▶</button></div>
+   <div id="shifts"><button class="hop" data-m="U"><span></span><small></small></button><button class="hop" data-m="D"><span></span><small></small></button></div>
+  </div>
+  <div class="row" id="stat"><span id="steps"></span><strong id="poison" class="pix" hidden></strong><span class="row"><button id="undo">Undo</button><button id="again">Restart</button></span></div>
+  <p class="keys" id="keyhelp"></p>
+ </div>
+ <div id="build" hidden>
+  <div id="paint" role="group" aria-label="Tiles to paint with"></div>
+  <div class="row"><button id="addmap">Add a map</button><button id="dropmap">Remove this map</button><button id="bigger">Bigger maps</button><button id="smaller">Smaller maps</button></div>
+  <p id="check" role="status"></p>
+  <div class="row"><button id="test" class="go">Play it</button><button id="unpaint">Undo</button><button id="blank">Clear all</button><button id="copy">Copy text</button></div>
+  <label for="src">Stage as text. Edit or paste, then load it.</label>
+  <textarea id="src" spellcheck="false"></textarea>
+  <button id="load">Load text</button>
+ </div>
+</div>
+<section><h2>What you'll meet</h2><ul id="guide"></ul></section>
+</main>
+<script src="core.js"></script>
+<script src="stages.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

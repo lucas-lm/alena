@@ -1,0 +1,419 @@
+[gd_scene load_steps=24 format=3]
+
+[ext_resource type="Script" path="res://scripts/main.gd" id="1"]
+[ext_resource type="Theme" path="res://theme.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/play.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/sound.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/board.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/world_layer.gd" id="6"]
+[ext_resource type="Shader" path="res://scripts/rift.gdshader" id="7"]
+[ext_resource type="Script" path="res://scripts/dpad.gd" id="8"]
+[ext_resource type="Script" path="res://scripts/builder.gd" id="9"]
+[ext_resource type="FontVariation" path="res://fonts/pixel.tres" id="10"]
+[ext_resource type="Script" path="res://scripts/stage_data.gd" id="11"]
+[ext_resource type="Resource" path="res://stages/01_wake_up.tres" id="12"]
+[ext_resource type="Resource" path="res://stages/02_so_close.tres" id="13"]
+[ext_resource type="Resource" path="res://stages/03_back_and_forth.tres" id="14"]
+[ext_resource type="Resource" path="res://stages/04_thin_ice.tres" id="15"]
+[ext_resource type="Resource" path="res://stages/05_counting_steps.tres" id="16"]
+[ext_resource type="Resource" path="res://stages/06_three_worlds.tres" id="17"]
+[ext_resource type="Resource" path="res://stages/07_bad_mushrooms.tres" id="18"]
+[ext_resource type="Resource" path="res://stages/08_lost_key.tres" id="19"]
+[ext_resource type="Resource" path="res://stages/09_four_deep.tres" id="20"]
+[ext_resource type="Resource" path="res://stages/10_all_five.tres" id="21"]
+[ext_resource type="Script" path="res://scripts/shift_pad.gd" id="22"]
+
+[sub_resource type="ShaderMaterial" id="rift"]
+shader = ExtResource("7")
+
+[sub_resource type="StyleBoxFlat" id="paper"]
+bg_color = Color(1, 0.965, 0.878, 1)
+content_margin_left = 14.0
+content_margin_top = 12.0
+content_margin_right = 14.0
+content_margin_bottom = 14.0
+
+[node name="Main" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = ExtResource("2")
+script = ExtResource("1")
+stages = Array[ExtResource("11")]([ExtResource("12"), ExtResource("13"), ExtResource("14"), ExtResource("15"), ExtResource("16"), ExtResource("17"), ExtResource("18"), ExtResource("19"), ExtResource("20"), ExtResource("21")])
+
+[node name="Play" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("3")
+
+[node name="Sound" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("4")
+
+[node name="Back" type="ColorRect" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.157, 0.314, 0.227, 1)
+
+[node name="Margin" type="MarginContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Page" type="VBoxContainer" parent="Margin"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Bar" type="HBoxContainer" parent="Margin/Page"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Menu" type="Button" parent="Margin/Page/Bar"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Menu"
+
+[node name="BarPlay" type="Button" parent="Margin/Page/Bar"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Play"
+
+[node name="Header" type="HFlowContainer" parent="Margin/Page"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 6
+
+[node name="Title" type="Label" parent="Margin/Page/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Alena"
+size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("10")
+theme_override_font_sizes/font_size = 30
+
+[node name="Mode" type="Button" parent="Margin/Page/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Build"
+
+[node name="Guide" type="Button" parent="Margin/Page/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Tiles"
+
+[node name="SoundButton" type="Button" parent="Margin/Page/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Sound off"
+
+[node name="Stages" type="HBoxContainer" parent="Margin/Page/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 3
+
+[node name="Body" type="BoxContainer" parent="Margin/Page"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+theme_override_constants/separation = 10
+vertical = true
+
+[node name="Left" type="VBoxContainer" parent="Margin/Page/Body"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(176, 0)
+layout_mode = 2
+
+[node name="Board" type="Control" parent="Margin/Page/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+script = ExtResource("5")
+
+[node name="Window" type="Control" parent="Margin/Page/Body/Board"]
+clip_contents = true
+layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2
+texture_filter = 1
+
+[node name="World" type="Node2D" parent="Margin/Page/Body/Board/Window"]
+script = ExtResource("6")
+
+[node name="Rift" type="Node2D" parent="Margin/Page/Body/Board/Window"]
+material = SubResource("rift")
+script = ExtResource("6")
+
+[node name="Front" type="Node2D" parent="Margin/Page/Body/Board/Window"]
+script = ExtResource("6")
+
+[node name="Say" type="PanelContainer" parent="Margin/Page/Body/Board"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+theme_override_styles/panel = SubResource("paper")
+
+[node name="Box" type="VBoxContainer" parent="Margin/Page/Body/Board/Say"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="SayTitle" type="Label" parent="Margin/Page/Body/Board/Say/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+text = ""
+theme_override_colors/font_color = Color(0.169, 0.133, 0.2, 1)
+horizontal_alignment = 1
+theme_override_fonts/font = ExtResource("10")
+theme_override_font_sizes/font_size = 24
+
+[node name="SayText" type="Label" parent="Margin/Page/Body/Board/Say/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+text = ""
+theme_override_colors/font_color = Color(0.169, 0.133, 0.2, 1)
+horizontal_alignment = 1
+
+[node name="SayButtons" type="HBoxContainer" parent="Margin/Page/Body/Board/Say/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 8
+
+[node name="Scroll" type="ScrollContainer" parent="Margin/Page/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="Side" type="VBoxContainer" parent="Margin/Page/Body/Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Info" type="VBoxContainer" parent="Margin/Page/Body/Scroll/Side"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="StageName" type="Label" parent="Margin/Page/Body/Scroll/Side/Info"]
+unique_name_in_owner = true
+layout_mode = 2
+text = ""
+theme_override_fonts/font = ExtResource("10")
+theme_override_font_sizes/font_size = 24
+autowrap_mode = 2
+
+[node name="Hint" type="Label" parent="Margin/Page/Body/Scroll/Side/Info"]
+unique_name_in_owner = true
+layout_mode = 2
+text = ""
+autowrap_mode = 2
+
+[node name="Maps" type="BoxContainer" parent="Margin/Page/Body/Scroll/Side"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="Playing" type="VBoxContainer" parent="Margin/Page/Body/Scroll/Side"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Pad" type="BoxContainer" parent="Margin/Page/Body/Scroll/Side/Playing"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="DPad" type="Control" parent="Margin/Page/Body/Scroll/Side/Playing/Pad"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 2
+size_flags_vertical = 4
+script = ExtResource("8")
+
+[node name="ShiftPad" type="Control" parent="Margin/Page/Body/Scroll/Side/Playing/Pad"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("22")
+
+[node name="Status" type="HBoxContainer" parent="Margin/Page/Body/Scroll/Side/Playing"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Steps" type="Label" parent="Margin/Page/Body/Scroll/Side/Playing/Status"]
+unique_name_in_owner = true
+layout_mode = 2
+text = ""
+size_flags_horizontal = 3
+autowrap_mode = 2
+
+[node name="Undo" type="Button" parent="Margin/Page/Body/Scroll/Side/Playing/Status"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Undo"
+
+[node name="Restart" type="Button" parent="Margin/Page/Body/Scroll/Side/Playing/Status"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Restart"
+
+[node name="Keys" type="Label" parent="Margin/Page/Body/Scroll/Side/Playing"]
+unique_name_in_owner = true
+layout_mode = 2
+text = ""
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 2
+
+[node name="Builder" type="VBoxContainer" parent="Margin/Page/Body/Scroll/Side"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 8
+script = ExtResource("9")
+
+[node name="Paint" type="GridContainer" parent="Margin/Page/Body/Scroll/Side/Builder"]
+unique_name_in_owner = true
+layout_mode = 2
+columns = 5
+theme_override_constants/h_separation = 5
+theme_override_constants/v_separation = 5
+
+[node name="Check" type="Label" parent="Margin/Page/Body/Scroll/Side/Builder"]
+unique_name_in_owner = true
+layout_mode = 2
+text = ""
+autowrap_mode = 2
+
+[node name="Actions" type="HFlowContainer" parent="Margin/Page/Body/Scroll/Side/Builder"]
+layout_mode = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+
+[node name="PlayIt" type="Button" parent="Margin/Page/Body/Scroll/Side/Builder/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Play it"
+
+[node name="BuildUndo" type="Button" parent="Margin/Page/Body/Scroll/Side/Builder/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Undo"
+
+[node name="Clear" type="Button" parent="Margin/Page/Body/Scroll/Side/Builder/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Clear all"
+
+[node name="Copy" type="Button" parent="Margin/Page/Body/Scroll/Side/Builder/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Copy text"
+
+[node name="Size" type="HFlowContainer" parent="Margin/Page/Body/Scroll/Side/Builder"]
+layout_mode = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+
+[node name="AddMap" type="Button" parent="Margin/Page/Body/Scroll/Side/Builder/Size"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Add a map"
+
+[node name="DropMap" type="Button" parent="Margin/Page/Body/Scroll/Side/Builder/Size"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Remove this map"
+
+[node name="Bigger" type="Button" parent="Margin/Page/Body/Scroll/Side/Builder/Size"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Bigger maps"
+
+[node name="Smaller" type="Button" parent="Margin/Page/Body/Scroll/Side/Builder/Size"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Smaller maps"
+
+[node name="TextLabel" type="Label" parent="Margin/Page/Body/Scroll/Side/Builder"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Stage as text. Edit or paste, then load it."
+autowrap_mode = 2
+
+[node name="StageText" type="TextEdit" parent="Margin/Page/Body/Scroll/Side/Builder"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 150)
+layout_mode = 2
+
+[node name="LoadText" type="Button" parent="Margin/Page/Body/Scroll/Side/Builder"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Load text"
+
+[node name="Help" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="HelpScroll" type="ScrollContainer" parent="Help"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="HelpBox" type="VBoxContainer" parent="Help/HelpScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="CloseHelp" type="Button" parent="Help/HelpScroll/HelpBox"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Close"
+
+[node name="MenuBox" type="HFlowContainer" parent="Help/HelpScroll/HelpBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="HelpTiles" type="VBoxContainer" parent="Help/HelpScroll/HelpBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 12

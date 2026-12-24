@@ -1,0 +1,242 @@
+extends SceneTree
+## godot --headless --path . -s tests/run.gd
+## Checks the rules against moves recorded in the web version, then plays every stage through the real scene.
+
+var _failed := 0
+
+
+func _initialize() -> void:
+	_run()
+
+
+func check(ok: bool, what: String) -> void:
+	if not ok:
+		_failed += 1
+		printerr("FAILED  ", what)
+
+
+func key(code: Key, down: bool) -> void:
+	var e := InputEventKey.new()
+	e.physical_keycode = code
+	e.keycode = code
+	e.pressed = down
+	Input.parse_input_event(e)
+
+
+func tap(code: Key) -> void:
+	key(code, true)
+	key(code, false)
+
+
+func click(at: Vector2) -> void:
+	for down: bool in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = down
+		e.position = root.get_final_transform() * at
+		e.global_position = e.position
+		Input.parse_input_event(e)
+
+
+func touch(finger: int, at: Vector2, down: bool) -> void:
+	var e := InputEventScreenTouch.new()
+	e.index = finger
+	e.position = root.get_final_transform() * at
+	e.pressed = down
+	Input.parse_input_event(e)
+
+
+func drag(finger: int, at: Vector2) -> void:
+	var e := InputEventScreenDrag.new()
+	e.index = finger
+	e.position = root.get_final_transform() * at
+	Input.parse_input_event(e)
+
+
+func _wait(seconds: float) -> void:
+	await create_timer(seconds).timeout
+
+
+func _run() -> void:
+	var scene: PackedScene = load("res://main.tscn")
+	Builder.file = "user://test_stage.txt"          # leave the player's own files alone
+	load("res://scripts/main.gd").records = "user://test_records.cfg"
+	var main: Control = scene.instantiate()
+	root.add_child(main)
+	await process_frame
+	await process_frame
+	var play: Play = main.get_node("%Play")
+	var board: Board = main.get_node("%Board")
+
+	# the same moves give the same states as in the web version
+	var states := 0
+	for t: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://tests/traces.json")):
+		var data: StageData = load("res://stages/%s.tres" % t.stage)
+		var maze := Maze.parse(data.map)
+		check(maze.error == "" and maze.to_text() == data.map, "%s reads and writes the same text" % t.stage)
+		var began := Time.get_ticks_msec()
+		check(Rules.solve(maze) == t.solution, "%s has the same solution" % t.stage)
+		check(data.shortest == t.solution.length(), "%s has the right shortest" % t.stage)
+		print("%s solved in %d ms" % [t.stage, Time.get_ticks_msec() - began])
+		for run: Dictionary in t.runs:
+			var s := Rules.begin(maze)
+			for i in run.moves.length():
+				var n := Rules.step(maze, s, run.moves[i])
+				var got := "blocked"
+				if n:
+					s = n
+					got = "%d,%d,%d,%d,%d,%d,%d,%s" % [s.pos.x, s.pos.y, s.pos.z, s.steps, s.poison, int(s.key), int(s.won), s.dead]
+				check(got == run.states[i], "%s move %d: %s, expected %s" % [t.stage, i, got, run.states[i]])
+				states += 1
+	print(states, " recorded moves compared")
+
+	# play every stage with real key presses, quickly
+	var keys := { "l": KEY_LEFT, "r": KEY_RIGHT, "u": KEY_UP, "d": KEY_DOWN, "U": KEY_E, "D": KEY_Q }
+	board.still = true
+	for i in main.stages.size():
+		main.open_stage(i)
+		for m in Rules.solve(play.maze):
+			tap(keys[m])
+			await process_frame
+		check(play.now.won and main.get_node("%Say").visible, "stage %d can be finished by keyboard" % (i + 1))
+
+	# controls, with animations running
+	board.still = false
+	main.open_stage(0)
+	tap(KEY_RIGHT)
+	tap(KEY_RIGHT)
+	await create_timer(0.8).timeout
+	check(play.now.steps == 2, "two quick presses walk two steps, got %d" % play.now.steps)
+	main.open_stage(0)
+	key(KEY_RIGHT, true)
+	await create_timer(1.0).timeout
+	key(KEY_RIGHT, false)
+	check(play.now.pos.x == 3 and play.now.steps == 2, "holding walks to the wall and stops")
+	main.open_stage(0)
+	await process_frame
+	var r := board.map_rect()
+	click(board.global_position + r.position + r.size * Vector2(5.5, 5.5) / 7.0)
+	await create_timer(3.0).timeout
+	check(play.now.won, "clicking the exit walks there")
+	main.open_stage(1)
+	for k: Key in [KEY_DOWN, KEY_LEFT, KEY_DOWN]:
+		tap(k)
+		await create_timer(0.35).timeout
+	var z := play.now.pos.z
+	tap(KEY_SPACE)
+	await create_timer(0.5).timeout
+	check(play.now.pos.z != z, "Space shifts")
+	play.undo()
+	check(play.now.pos.z == z, "undo takes the shift back")
+
+	# touch: every finger counts once, whatever number the phone gives it
+	main.touch = true
+	main._arrange()
+	var open_maze := "#####\n#...#\n#.%s.#\n#...#\n#####"
+	var three := "\n\n".join([open_maze % "E", open_maze % ".", open_maze % "S"])
+	var pad: ShiftPad = main.get_node("%ShiftPad")
+	var arrows: DPad = main.get_node("%DPad")
+	var arrow := func(dir: String) -> Vector2: return arrows.global_position + arrows.arrow(dir).get_center()
+	for f: Array in [[0, 1], [7, 8], [8, 7]]:
+		play.open(Maze.parse(three))
+		await _wait(0.05)
+		var up := pad.global_position + Vector2(pad.spot("U").x, pad.spot("U").y)
+		touch(f[0], up, true)
+		await _wait(0.08)
+		touch(f[0], up, false)
+		await _wait(0.9)
+		check(play.now.pos.z == 1, "a tap shifts once, ended on map %d" % play.now.pos.z)
+
+		play.open(Maze.parse(three))
+		await _wait(0.05)
+		touch(f[0], up, true)
+		await _wait(0.4)
+		check(play.view == 1 and play.now.pos.z == 2, "holding looks without shifting")
+		drag(f[0], up + Vector2(-90, -90))
+		await _wait(0.05)
+		check(play.view == 2, "sliding away stops looking")
+		touch(f[0], up + Vector2(-90, -90), false)
+		await _wait(0.5)
+		check(play.now.steps == 0, "sliding away cancels the shift")
+		touch(f[0], up, true)
+		await _wait(0.4)
+		touch(f[0], up, false)
+		await _wait(0.6)
+		check(play.now.pos.z == 1 and play.now.steps == 1, "letting go after a look shifts once")
+
+		play.open(Maze.parse(three))
+		await _wait(0.05)
+		var right: Vector2 = arrow.call("r")
+		touch(f[0], right, true)                           # hold right...
+		await _wait(0.6)
+		check(play.now.pos == Vector3i(3, 2, 2), "holding an arrow walks to the wall, ended at %s" % play.now.pos)
+		touch(f[1], up, true)                              # ...shift with the other thumb...
+		await _wait(0.08)
+		touch(f[1], up, false)
+		await _wait(0.6)
+		drag(f[0], arrow.call("u"))                        # ...and slide to up without letting go
+		await _wait(0.6)
+		touch(f[0], arrow.call("u"), false)
+		await _wait(0.05)
+		check(play.now.pos == Vector3i(3, 1, 1), "two thumbs work together, ended at %s" % play.now.pos)
+
+		play.open(Maze.parse(three))
+		await _wait(0.05)
+		touch(f[0], right, true)
+		await _wait(0.12)
+		touch(f[0], right, false)
+		await _wait(0.4)
+		check(play.now.steps == 1, "one tap on an arrow is one step, got %d" % play.now.steps)
+
+	# holding stops beside danger; a new press steps into it
+	play.open(Maze.parse("######\n#S.~E#\n######"))
+	await _wait(0.05)
+	touch(0, arrow.call("r"), true)
+	await _wait(0.9)
+	touch(0, arrow.call("r"), false)
+	check(play.now.pos == Vector3i(2, 1, 0), "holding stops beside poison, ended at %s" % play.now.pos)
+	touch(0, arrow.call("r"), true)
+	await _wait(0.1)
+	touch(0, arrow.call("r"), false)
+	await _wait(0.2)
+	check(play.now.pos == Vector3i(3, 1, 0), "a new press steps into it")
+
+	# on an upright phone the maze is always exactly as wide as the screen, with every control on it
+	for screen: Vector2i in [Vector2i(390, 664), Vector2i(360, 640), Vector2i(375, 667), Vector2i(390, 844), Vector2i(412, 780), Vector2i(1080, 2340)]:
+		root.size = screen
+		await _wait(0.1)
+		main._arrange()
+		for i in main.stages.size():
+			main.open_stage(i)
+			await process_frame
+			await process_frame
+			var seen := board.get_global_transform() * board.map_rect()
+			check(absf(seen.position.x) < 1.0 and absf(seen.size.x - main.size.x) < 1.0,
+				"%s stage %d fills the width: %s of %s" % [screen, i + 1, seen, main.size])
+			for c: Control in [arrows, pad, main.get_node("%Menu"), main.get_node("%Restart")]:
+				if c.is_visible_in_tree():
+					var r2 := c.get_global_rect()
+					check(Rect2(Vector2.ZERO, main.size).grow(1).encloses(r2) and not r2.grow(-1).intersects(seen),
+						"%s stage %d: %s is on screen and clear of the maze: %s" % [screen, i + 1, c.name, r2])
+	root.size = Vector2i(1000, 760)
+	await _wait(0.1)
+	main._arrange()
+
+	# builder
+	main.build()
+	await process_frame
+	var b: Builder = main.get_node("%Builder")
+	var before := b.maze.to_text()
+	b._resize(1)
+	b._add_map()
+	check(Maze.parse(b.maze.to_text()).error == "", "a grown stage is still valid")
+	b._undo()
+	b._undo()
+	check(b.maze.to_text() == before, "undo restores the stage")
+	main.open_stage(-1)
+	check(play.maze.to_text() == before, "the built stage can be played")
+
+	DirAccess.remove_absolute("user://test_stage.txt")
+	DirAccess.remove_absolute("user://test_records.cfg")
+	print("All good." if _failed == 0 else "%d checks failed." % _failed)
+	quit(mini(_failed, 1))

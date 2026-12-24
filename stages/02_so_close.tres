@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="StageData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/stage_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "So close"
+hint = "The exit is right beside you, behind a wall. Hold the round button to look into the other world, let go to shift."
+map = "@ frost garden
+#######
+#######
+#.##.##
+#.###.#
+#.....#
+####..#
+#######
+
+#######
+#..#..#
+#.S#E.#
+#..#..#
+#..####
+#..#..#
+#######"
+shortest = 10

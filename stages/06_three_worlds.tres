@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="StageData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/stage_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Three worlds"
+hint = "From the middle world you can shift two ways. You cannot skip a world."
+map = "@ frost garden cave
+########
+#*..*#.#
+#.**#**#
+#.##.*.#
+#.*.#.##
+#.#.#*.#
+#.*#*#.#
+########
+
+########
+#...#..#
+#....###
+#...##.#
+##.#.#.#
+######.#
+##S#...#
+########
+
+########
+#x.x.x.#
+#.x.x#x#
+#xxxxxx#
+#....#x#
+##x#x#x#
+#x..#.E#
+########"
+shortest = 22

@@ -1,0 +1,61 @@
+[gd_resource type="Theme" load_steps=9 format=3]
+
+[ext_resource type="FontVariation" path="res://fonts/pixel.tres" id="1"]
+[ext_resource type="FontFile" path="res://fonts/AtkinsonHyperlegible.ttf" id="2"]
+
+[sub_resource type="StyleBoxFlat" id="n"]
+bg_color = Color(0, 0, 0, 0.32)
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxFlat" id="h"]
+bg_color = Color(0, 0, 0, 0.45)
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxFlat" id="p"]
+bg_color = Color(1, 0.965, 0.878, 1)
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxFlat" id="x"]
+bg_color = Color(0, 0, 0, 0.14)
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxFlat" id="panel"]
+bg_color = Color(0.1, 0.08, 0.13, 0.97)
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 8.0
+
+[resource]
+default_font = ExtResource("2")
+default_font_size = 16
+Button/colors/font_color = Color(1, 0.965, 0.878, 1)
+Button/colors/font_hover_color = Color(1, 0.965, 0.878, 1)
+Button/colors/font_pressed_color = Color(0.169, 0.133, 0.2, 1)
+Button/colors/font_hover_pressed_color = Color(0.169, 0.133, 0.2, 1)
+Button/colors/font_disabled_color = Color(1, 0.965, 0.878, 0.5)
+Button/font_sizes/font_size = 17
+Button/fonts/font = ExtResource("1")
+Button/styles/normal = SubResource("n")
+Button/styles/hover = SubResource("h")
+Button/styles/pressed = SubResource("p")
+Button/styles/hover_pressed = SubResource("p")
+Button/styles/disabled = SubResource("x")
+Label/colors/font_color = Color(1, 0.965, 0.878, 1)
+Label/constants/line_spacing = 2
+PanelContainer/styles/panel = SubResource("panel")
+TextEdit/styles/normal = SubResource("n")
+TextEdit/styles/focus = SubResource("n")
+TextEdit/colors/font_color = Color(1, 0.965, 0.878, 1)
