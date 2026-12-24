@@ -1,0 +1,43 @@
+extends SceneTree
+## Saves a picture of a stage after some moves. Needs a display; AGENTS.md shows how to do without a monitor.
+## godot --path . --resolution 780x1328 -s tests/screenshot.gd -- STAGE MOVES FILE [PART] [touch]
+##   MOVES  l r u d walk, U D shift up or down; "-" for none
+##   PART   0 to 1: stop that far into the last move, to look at an animation
+##   touch  lay the screen out as on a touch screen (only matters when it is wider than tall)
+
+
+func _initialize() -> void:
+	_run()
+
+
+func _run() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.size() < 3:
+		printerr("Usage: -- STAGE MOVES FILE [PART] [touch]")
+		quit(1)
+		return
+	var moves := args[1].replace("-", "")
+	var part := float(args[3]) if args.size() > 3 and args[3].is_valid_float() else 1.0
+	var scene: PackedScene = load("res://main.tscn")
+	Builder.file = "user://test_stage.txt"          # leave the player's own files alone
+	load("res://scripts/main.gd").records = "user://test_records.cfg"
+	var main: Control = scene.instantiate()
+	main.touch = "touch" in args
+	root.add_child(main)
+	await process_frame
+	main.open_stage(int(args[0]) - 1)
+	var play: Play = main.get_node("%Play")
+	var board: Board = main.get_node("%Board")
+	for i in moves.length():
+		play.move(moves[i])
+		if i == moves.length() - 1 and part < 1.0:
+			board._tween.pause()
+			board._tween.custom_step(part * (0.34 if moves[i] in "UD" else play.step_time))
+			break
+		while play.busy:
+			await process_frame
+	await create_timer(0.5).timeout                 # let the background finish changing colour
+	await RenderingServer.frame_post_draw
+	var error := root.get_texture().get_image().save_png(args[2])
+	print("Saved " + args[2] if error == OK else "Could not save " + args[2])
+	quit(0 if error == OK else 1)

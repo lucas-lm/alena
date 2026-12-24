@@ -2,27 +2,96 @@
 
 A cozy maze game: stand still while the world is swapped around you. Made with Godot 4.8 (standard version).
 
-**Run it:** open Godot, choose Import, pick `project.godot`, then press F5.
+![Alena in the middle of a shift: a rift opens around her and the snowy world replaces the garden](docs/rift.png)
 
-| Folder | What is in it |
-|---|---|
-| `stages/` | One `StageData` resource per stage. Edit the map as text in the inspector, then press **Check stage**. |
-| `art/` | `worlds.png` (one row per world), `things.png`, `alena.png`. Repaint them in any pixel editor; keep the size. |
-| `scripts/rules.gd`, `maze.gd` | The rules and the map format. No drawing or input. |
-| `scripts/play.gd` | One run: moving, shifting, undo, tap-to-walk. |
-| `scripts/board.gd`, `world_layer.gd`, `rift.gdshader` | Drawing and animation. |
-| `scripts/main.gd`, `builder.gd` | The screen around the board and the in-game stage builder. |
-| `scripts/dpad.gd`, `shift_pad.gd` | The arrows and the round shift buttons. |
-| `tests/` | `godot --headless --path . -s tests/run.gd` |
+## Run it
 
-**Add a stage:** right-click `stages/` > Create New > Resource > `StageData`. Then open `main.tscn`, select `Main`,
-and drag the file into **Stages**. "Copy text" in the in-game builder gives you a map to paste in.
+Open Godot, choose Import, pick `project.godot`, then press F5.
 
-**Change how fast Alena walks:** open `main.tscn`, select `Play`, and set **Step Time** and **Hold Delay** in the inspector.
+## How to play
 
-**Change keys or gamepad buttons:** Project > Project Settings > Input Map.
+Reach the glowing door. A stage has one to five worlds stacked on top of each other, all the same size.
+Alena walks in four directions, or **shifts**: she stays on her spot and the world above or below replaces the one around her.
+She can only shift to a neighbouring world, and only if that spot is open there.
 
-**Export for the web:** Project > Export > Web (Godot offers to download the export templates the first time).
+| | Touch | Keyboard | Gamepad |
+|---|---|---|---|
+| Walk | Arrow buttons, a swipe, or tap a tile | Arrows or WASD | D-pad |
+| Shift | Round buttons. Hold one to look first, slide away to cancel | Space, or E for up and Q for down | A, or RB for up and LB for down |
+| Undo, restart | Buttons | Z, R | B, Y |
+
+Holding a direction keeps her walking, but she stops before ice, poison and spikes.
+
+## Make a stage
+
+A map is text, one letter per tile:
+
+| Letter | Tile | What it does |
+|---|---|---|
+| `#` | Wall | Blocks walking and shifting |
+| `.` | Floor | Safe |
+| `S` | Start | Exactly one per stage |
+| `E` | Exit | Exactly one per stage |
+| `*` | Ice | She slides until something stops her. Shifting onto it is safe |
+| `~` | Poison | Six moves left to find a herb or the exit |
+| `+` | Herb | Cures poison, and can be used again |
+| `x` | Spikes | Down for two steps, up for one |
+| `k` | Key | Opens every door in the stage |
+| `D` | Door | A wall until she has the key |
+
+Maps go from the top world to the bottom one, with a blank line between them. The first line names their worlds:
+`sky`, `frost`, `garden`, `marsh` or `cave`. Each side is 3 to 12 tiles.
+
+```
+@ frost garden
+#####
+#...#
+#####
+
+#####
+#S#E#
+#####
+```
+
+1. Right-click `stages/` > Create New > Resource > `StageData`, and fill in the map in the inspector.
+   "Copy text" in the in-game builder (Build) gives you a map to paste in.
+2. Press **Check stage**. It says whether the stage can be solved, and fills in the shortest solution.
+3. Open `main.tscn`, select `Main`, and drag the file into **Stages**.
+
+## Change things
+
+- **Walking speed:** open `main.tscn`, select `Play`, and set **Step Time** and **Hold Delay** in the inspector.
+- **Keys and gamepad buttons:** Project > Project Settings > Input Map.
+- **Art:** repaint the files in `art/` in any pixel editor. Keep their size.
+
+## Test it
+
+```
+godot --headless --path . --import
+godot --headless --path . -s tests/run.gd
+```
+
+The first line is needed once after cloning, and again after adding a script or picture outside the editor.
+
+## Export for the web
+
+Project > Export > Web. Godot offers to download the export templates the first time.
 The build does not use threads, so it works on GitHub Pages and itch.io.
+
+## Where things are
+
+| Files | What is in them |
+|---|---|
+| `main.tscn`, `theme.tres` | The only scene, and the look of buttons and texts |
+| `stages/`, `scripts/stage_data.gd` | The stages, and the resource type with the **Check stage** button |
+| `scripts/rules.gd`, `maze.gd` | The rules, the solver and the map format. No drawing or input |
+| `scripts/play.gd` | One run: moving, shifting, undo, tap-to-walk |
+| `scripts/board.gd`, `world_layer.gd`, `rift.gdshader` | Drawing and animation of the maze |
+| `scripts/worlds.gd` | Names, colours and pictures of the worlds and tiles |
+| `scripts/main.gd` | The screen around the maze, and the layouts for phones and computers |
+| `scripts/dpad.gd`, `shift_pad.gd`, `map_button.gd` | The arrows, the round shift buttons, the small maps |
+| `scripts/builder.gd` | The in-game stage builder |
+| `scripts/sound.gd` | Synthesised sounds; there are no sound files |
+| `tests/` | The tests, and a script that takes screenshots |
 
 Fonts: Pixelify Sans and Atkinson Hyperlegible, both under the SIL Open Font License (see `fonts/`).
