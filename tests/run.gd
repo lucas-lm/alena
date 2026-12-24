@@ -1,6 +1,6 @@
 extends SceneTree
 ## godot --headless --path . -s tests/run.gd
-## Checks the rules against moves recorded in the web version, then plays every stage through the real scene.
+## Checks the rules and the stages, then plays every stage through the real scene.
 
 var _failed := 0
 
@@ -13,6 +13,18 @@ func check(ok: bool, what: String) -> void:
 	if not ok:
 		_failed += 1
 		printerr("FAILED  ", what)
+
+
+func rule(what: String, map: String, moves: String, ends: Vector3i, poison := 0, has_key := false, end := "") -> void:
+	var maze := Maze.parse(map)
+	var s := Rules.begin(maze)
+	for m in moves:
+		var next := Rules.step(maze, s, m)
+		if next:
+			s = next
+	var how := "won" if s.won else s.dead
+	check(maze.error == "" and s.pos == ends and s.poison == poison and s.key == has_key and how == end,
+		"%s: ended at %s, poison %d, key %s, %s %s" % [what, s.pos, s.poison, s.key, how, maze.error])
 
 
 func key(code: Key, down: bool) -> void:
@@ -68,27 +80,27 @@ func _run() -> void:
 	var play: Play = main.get_node("%Play")
 	var board: Board = main.get_node("%Board")
 
-	# the same moves give the same states as in the web version
-	var states := 0
-	for t: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://tests/traces.json")):
-		var data: StageData = load("res://stages/%s.tres" % t.stage)
+	# every stage can be read, written back and solved in the number of steps it claims
+	for data: StageData in main.stages:
 		var maze := Maze.parse(data.map)
-		check(maze.error == "" and maze.to_text() == data.map, "%s reads and writes the same text" % t.stage)
-		var began := Time.get_ticks_msec()
-		check(Rules.solve(maze) == t.solution, "%s has the same solution" % t.stage)
-		check(data.shortest == t.solution.length(), "%s has the right shortest" % t.stage)
-		print("%s solved in %d ms" % [t.stage, Time.get_ticks_msec() - began])
-		for run: Dictionary in t.runs:
-			var s := Rules.begin(maze)
-			for i in run.moves.length():
-				var n := Rules.step(maze, s, run.moves[i])
-				var got := "blocked"
-				if n:
-					s = n
-					got = "%d,%d,%d,%d,%d,%d,%d,%s" % [s.pos.x, s.pos.y, s.pos.z, s.steps, s.poison, int(s.key), int(s.won), s.dead]
-				check(got == run.states[i], "%s move %d: %s, expected %s" % [t.stage, i, got, run.states[i]])
-				states += 1
-	print(states, " recorded moves compared")
+		check(maze.error == "" and maze.to_text() == data.map, "%s reads and writes the same text" % data.title)
+		check(Rules.solve(maze).length() == data.shortest, "%s has the right shortest" % data.title)
+
+	# the rules, one by one: map, moves, then where she ends, poison left, key, how it ended
+	rule("walls block", "#####\n#S#E#\n#####", "r", Vector3i(1, 1, 0))
+	rule("ice slides to the next floor", "#######\n#S**.E#\n#######", "r", Vector3i(4, 1, 0))
+	rule("ice stops at a wall", "######\n#S**##\n#E####\n######", "r", Vector3i(3, 1, 0))
+	rule("shifting onto ice does not slide", "####\n#*.#\n####\n\n####\n#SE#\n####", "U", Vector3i(1, 1, 0))
+	rule("walls block shifting", "####\n##.#\n####\n\n####\n#SE#\n####", "U", Vector3i(1, 1, 1))
+	rule("spikes are safe while down", "#####\n#SxE#\n#####", "r", Vector3i(2, 1, 0))
+	rule("spikes kill on every third step", "#######\n#S..xE#\n#######", "rrr", Vector3i(4, 1, 0), 0, false, "spikes")
+	rule("poison starts the count", "#####\n#S~E#\n#####", "r", Vector3i(2, 1, 0), 6)
+	rule("poison counts down", "######\n#S~.E#\n######", "rrlr", Vector3i(3, 1, 0), 3)
+	rule("poison kills", "######\n#S~.E#\n######", "rrlrlrl", Vector3i(2, 1, 0), 0, false, "poison")
+	rule("a herb cures", "######\n#S~+E#\n######", "rr", Vector3i(3, 1, 0))
+	rule("a door is a wall", "#####\n#SDE#\n#k..#\n#####", "r", Vector3i(1, 1, 0))
+	rule("a key opens it", "#####\n#SDE#\n#k..#\n#####", "dur", Vector3i(2, 1, 0), 0, true)
+	rule("the exit wins", "####\n#SE#\n####", "r", Vector3i(2, 1, 0), 0, false, "won")
 
 	# play every stage with real key presses, quickly
 	var keys := { "l": KEY_LEFT, "r": KEY_RIGHT, "u": KEY_UP, "d": KEY_DOWN, "U": KEY_E, "D": KEY_Q }

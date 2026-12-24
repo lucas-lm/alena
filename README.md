@@ -14,7 +14,6 @@ A cozy maze game: stand still while the world is swapped around you. Made with G
 | `scripts/main.gd`, `builder.gd` | The screen around the board and the in-game stage builder. |
 | `scripts/dpad.gd`, `shift_pad.gd` | The arrows and the round shift buttons. |
 | `tests/` | `godot --headless --path . -s tests/run.gd` |
-| `prototype/` | The first version, in plain JavaScript. Godot ignores it. `node prototype/tools/generate.js 3` grows a new stage to paste into a `StageData` map. |
 
 **Add a stage:** right-click `stages/` > Create New > Resource > `StageData`. Then open `main.tscn`, select `Main`,
 and drag the file into **Stages**. "Copy text" in the in-game builder gives you a map to paste in.
