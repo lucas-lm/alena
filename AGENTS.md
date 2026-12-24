@@ -52,6 +52,37 @@ xvfb-run -a -s "-screen 0 1700x1700x24" godot --rendering-driver opengl3 --audio
 That is stage 2 after three moves. `tests/screenshot.gd` explains the other options, such as stopping halfway through a shift.
 Useful sizes: `780x1328` phone, `1400x660` with `touch` for a phone on its side, `1000x760` computer.
 
+## Add a new kind of tile
+
+Pick a free letter. Not `d`: the drawing code uses it for an open door.
+
+Every tile needs:
+
+1. `scripts/maze.gd`: add the letter to `TILES`, and to the comment at the top.
+2. `scripts/rules.gd`: what it does, in `step()`. If it can block the way, also in `solid()`.
+3. `scripts/worlds.gd`: name and explanation in `TILES`, and the letter in `ROWS`, in the same order as the rows of `things.png`.
+   Add it to `HOME` if its icon should not stand on garden ground.
+4. `art/things.png`: a new row at the bottom, 20 pixels high, with frames 16 pixels wide. Frames 1 and 2 alternate, so draw both.
+   Run the import again.
+5. `scripts/map_button.gd`: its colour on the small maps, in `MARKS`.
+6. `scripts/builder.gd`: the letter in the list in `_ready()`, so it can be painted.
+7. `scripts/main.gd`: the letter in the list in `_show_help()`, so the game explains it.
+8. `tests/run.gd` and `README.md`: a `rule(...)` check, and a line in the table of map letters.
+
+Only for some tiles:
+
+- **Safe to walk on:** add it to `_safe()` in `scripts/play.gd`. Otherwise holding a direction and tap-to-walk stop beside it,
+  which is right for a hazard.
+- **Its look or effect changes during play,** like spikes or a door: `_draw_tile()` in `scripts/world_layer.gd`, `describe()` in
+  `scripts/play.gd`, and for tiles that open or disappear also `map_button.gd` and `shift_pad.gd`, which treat `k` and `D` specially.
+- **It has to remember something,** like a switch that was pressed: add it to `State` in `scripts/rules.gd`, copy it in `step()`,
+  **and include it in `_id()`**. If `_id()` misses it, nothing crashes, but the solver mixes up different situations and can
+  give a wrong shortest solution or call a stage impossible. More to remember also makes the solver slower.
+- **It costs more than one step:** `solve()` finds the fewest moves and assumes that each move is one step, so it needs changing too.
+
+Try a new tile in its own stage. The tests of the controls walk through stages 1 and 2 and count steps there, so changing
+those two maps can make them fail.
+
 ## Export for the web
 
 This needs one file from the export templates, a download of about 1.35 GB. Again outside the project folder:
