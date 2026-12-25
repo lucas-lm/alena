@@ -184,7 +184,7 @@ func settle() -> void:
 	changed.emit()
 
 
-## Space, or a tap on Alena: shift if there is only one way to go.
+## Space: shift if there is only one way to go.
 func shift_any() -> void:
 	if now.over() or busy:
 		return
@@ -213,8 +213,7 @@ func walk_to(cell: Vector2i) -> void:
 	if view != now.pos.z or far:
 		look(view)
 		return
-	if cell == here:
-		shift_any()
+	if cell == here:   # tapping her does nothing: shifting by accident was annoying
 		return
 	var target := maze.at(Vector3i(cell.x, cell.y, now.pos.z))
 	var paths := { here: "" }

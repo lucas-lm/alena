@@ -140,6 +140,12 @@ func _run() -> void:
 	check(play.now.pos.z != z, "Space shifts")
 	play.undo()
 	check(play.now.pos.z == z, "undo takes the shift back")
+	await process_frame
+	r = board.map_rect()
+	var steps := play.now.steps
+	click(board.global_position + r.position + (Vector2(play.now.pos.x, play.now.pos.y) + Vector2(0.5, 0.5)) * r.size / 7.0)
+	await create_timer(0.5).timeout
+	check(play.now.pos.z == z and play.now.steps == steps, "tapping Alena does not shift")
 
 	# touch: every finger counts once, whatever number the phone gives it
 	main.touch = true
