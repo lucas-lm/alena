@@ -127,7 +127,9 @@ To open a web export at a certain stage, put `"args":["--","--stage=11"]` in `GO
 
 - Stages 1 and 2 were designed by hand. Stages 3 to 10 were generated to reach a length: they can be solved, but have no
   clever idea behind them.
-- Stage 11 is a prototype of a scrolling map, waiting for the owner's opinion. Its ice room was found by a search.
+- The owner likes the scrolling screen for bigger maps, so it stays. Still open: the size of the rift when looking, hiding
+  what she has not seen, 9 tiles across, and how long a big stage should be. Stage 11 is the only one so far.
+- The in-game builder does not scroll, so big maps are hard to edit in it.
 - The gamepad buttons are set up but were never tried on a real gamepad.
 - Only the web export is set up.
 
