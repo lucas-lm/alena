@@ -40,7 +40,9 @@ A map is text, one letter per tile:
 | `D` | Door | A wall until she has the key |
 
 Maps go from the top world to the bottom one, with a blank line between them. The first line names their worlds:
-`sky`, `frost`, `garden`, `marsh` or `cave`. Each side is 3 to 12 tiles.
+`sky`, `frost`, `garden`, `marsh` or `cave`. Each side is 3 to 24 tiles.
+With more than 12 the map scrolls: the screen follows Alena, holding a shift button opens only a small rift,
+and the small maps show just what she has seen. Tap one to see it large.
 
 ```
 @ frost garden

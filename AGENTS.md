@@ -8,6 +8,7 @@ This file has what the code does not show.
 - Cozy 2D pixel art puzzle game. No story and no enemies for now, only mechanics.
 - It must stay easy to create stages and to grow the game.
 - Stages start with one world. Later ones get harder through more worlds, more kinds of obstacles and bigger maps.
+- Stages 1 to 10 fit on one screen, as in Bomberman. Larger maps scroll, as in Brawl Stars, but they stay puzzles.
 - Shifting is inspired by Kaguya's power in Naruto: Alena stays where she is and the world around her is replaced.
   She does not jump. She can only shift to a neighbouring world.
 - On an upright phone the maze always fills the full width of the screen. Everything else has to fit around it.
@@ -112,6 +113,8 @@ The owner plays the web export on a phone at https://claude.ai/artifact/7pL7zHFW
 - Godot writes a new `index.html` each time. Before replacing it, set its `<title>` to "Alena Godot build" and carry over
   the `<meta name="claude:search">` line from the live page.
 
+To open a web export at a certain stage, put `"args":["--","--stage=11"]` in `GODOT_CONFIG` in its `index.html`.
+
 ## Things that went wrong before
 
 - **Touch counted twice.** Godot also sends the first finger as a mouse, and phones do not always number it 0.
@@ -124,6 +127,7 @@ The owner plays the web export on a phone at https://claude.ai/artifact/7pL7zHFW
 
 - Stages 1 and 2 were designed by hand. Stages 3 to 10 were generated to reach a length: they can be solved, but have no
   clever idea behind them.
+- Stage 11 is a prototype of a scrolling map, waiting for the owner's opinion. Its ice room was found by a search.
 - The gamepad buttons are set up but were never tried on a real gamepad.
 - Only the web export is set up.
 

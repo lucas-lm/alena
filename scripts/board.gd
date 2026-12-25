@@ -10,6 +10,8 @@ signal painted(cell: Vector2i)
 
 const FRAME := 8.0
 const SWIPE := 22.0
+const ACROSS := 9.0        ## tiles across the screen on a big map
+const LENS := Vector2(76, 60)   ## on a big map, looking into another world opens a rift this wide and high each way
 
 var edited: Maze = null    ## the builder's maze while building
 var edited_view := 0
@@ -23,6 +25,10 @@ var _tween: Tween
 var _from := Vector2.INF
 var _swipe := ""
 var _tick := 0
+var _camera := Vector2.ZERO   ## the corner of a big map that is on screen, in its pixels
+var _filmed: Maze             ## the maze the camera is in
+var _lens := 0.0              ## 0 to 1: how far the rift for looking is open
+var _looked := []             ## the part she saw last
 
 @onready var _window: Control = $Window
 @onready var _world: WorldLayer = $Window/World
@@ -62,12 +68,98 @@ func refresh() -> void:
 	_world.hero_at = _flat(_play.now.pos)
 	_world.hero_lift = 0.0
 	_world.hero_alpha = 0.5 if _play.now.dead != "" or view != _play.now.pos.z else 1.0
+	if _scrolls():
+		_follow(1.0 if still or _filmed != maze else 0.0)
+		if view != _play.now.pos.z:
+			_look_through(maze, view)
+		else:
+			_lens = 0.0
+	else:
+		_place(Vector2.ZERO)
+		_lens = 0.0
+		_world.seen = _play.seen(view) if not building else null
 	_world.queue_redraw()
+
+
+## Big maps do not fit on the screen, so the board shows a part and moves along with her.
+func _scrolls() -> bool:
+	return not building and _play.maze != null and _play.maze.big() and not _play.far
+
+
+func _process(delta: float) -> void:
+	if not _scrolls():
+		return
+	_follow(1.0 if still or _filmed != _play.maze else 1.0 - exp(-delta * 9.0))
+	if _lens > 0.0 and _lens < 1.0:
+		_lens = minf(_lens + delta / 0.16, 1.0)
+		_open_lens()
+
+
+## Moves the camera this much of the way (0 to 1) to where it should be.
+func _follow(part: float) -> void:
+	var maze := _play.maze
+	var most := (Vector2(maze.width, maze.height) * WorldLayer.T - _window.size).max(Vector2.ZERO)
+	var aim := ((_world.hero_at + Vector2(0.5, 0.5)) * WorldLayer.T - _window.size / 2).clamp(Vector2.ZERO, most)
+	_camera = _camera.lerp(aim, part).clamp(Vector2.ZERO, most)
+	_filmed = maze
+	_place((_camera * _window.scale).round() / _window.scale)
+	# what is on screen now counts as seen
+	var first := Vector2i((_camera / WorldLayer.T).round())
+	var last := Vector2i(((_camera + _window.size) / WorldLayer.T).round())
+	var now := [maze, _play.now.pos.z, first, last]
+	if now == _looked:
+		return
+	_looked = now
+	var cells: Array[Vector2i] = []
+	for y in range(first.y, last.y):
+		for x in range(first.x, last.x):
+			cells.append(Vector2i(x, y))
+	_play.see(_play.now.pos.z, cells)
+
+
+func _place(corner: Vector2) -> void:
+	for layer: WorldLayer in [_world, _rift, _front]:
+		layer.position = -corner
+
+
+## Looking into another world on a big map: only a small rift opens, with what is near her.
+func _look_through(maze: Maze, view: int) -> void:
+	var at := _play.now.pos
+	_feed(_world, maze, at.z)
+	_world.hero = false
+	_world.modulate = Color(0.55, 0.5, 0.62)
+	_feed(_rift, maze, view)
+	_feed(_front, maze, view)
+	_front.show_map = false
+	_front.hero = true
+	_front.hero_at = _flat(at)
+	_front.hero_lift = 0.0
+	_front.hero_alpha = 1.0
+	_rift.visible = true
+	_front.visible = true
+	_lens = 1.0 if still else maxf(_lens, 0.01)
+	_open_lens()
+	_rift.queue_redraw()
+	_front.queue_redraw()
+	var cells: Array[Vector2i] = []
+	for y in range(-4, 5):
+		for x in range(-5, 6):
+			var off := Vector2(x, y) * WorldLayer.T
+			if absf(off.x) < LENS.x and absf(off.y) < LENS.y * (1.0 - pow(off.x / LENS.x, 2)):
+				cells.append(Vector2i(at.x + x, at.y + y))
+	_play.see(view, cells)
+
+
+func _open_lens() -> void:
+	var material: ShaderMaterial = _rift.material
+	material.set_shader_parameter("center", (_flat(_play.now.pos) + Vector2(0.5, 0.5)) * WorldLayer.T)
+	material.set_shader_parameter("opening", (LENS * _lens).max(Vector2.ONE))
 
 
 func _feed(layer: WorldLayer, maze: Maze, z: int) -> void:
 	layer.maze = maze
 	layer.z = z
+	layer.seen = null
 	layer.state = _play.now
 	layer.building = building
 	layer.tick = _tick if not _play.busy else 0
@@ -80,6 +172,10 @@ func _fit(maze: Maze) -> void:
 	var cells := Vector2(maze.width, maze.height) * WorldLayer.T
 	var frame := 0.0 if bleed > 0.0 else FRAME
 	var zoom := minf((size.x + (bleed - frame) * 2) / cells.x, (size.y - frame * 2) / cells.y)
+	if _scrolls():
+		var room := size + Vector2((bleed - frame) * 2, -frame * 2)
+		zoom = (room.x if bleed > 0.0 else minf(room.x, room.y)) / (ACROSS * WorldLayer.T)
+		cells = cells.min(room / zoom)
 	_window.size = cells
 	_window.scale = Vector2(zoom, zoom)
 	_window.position = ((size - cells * zoom) / 2).round()
@@ -112,6 +208,11 @@ func _animate(from: Rules.State, dir: String, kind: String) -> void:
 	if _tween:
 		_tween.kill()
 	var to := _play.now
+	_lens = 0.0
+	_rift.visible = false
+	_front.visible = false
+	_world.modulate = Color.WHITE
+	_fit(_play.maze)
 	_feed(_world, _play.maze, from.pos.z)
 	_world.hero = kind != "shift"
 	_world.hero_alpha = 1.0
@@ -154,7 +255,7 @@ func _frame(p: float, from: Rules.State, dir: String, kind: String) -> void:
 # ---- Touch and mouse ----
 
 func cell_at(at: Vector2) -> Vector2i:
-	return Vector2i(((at - _window.position) / _window.scale / WorldLayer.T).floor())
+	return Vector2i((((at - _window.position) / _window.scale - _world.position) / WorldLayer.T).floor())
 
 
 func _gui_input(event: InputEvent) -> void:

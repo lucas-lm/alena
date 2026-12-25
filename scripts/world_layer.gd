@@ -17,6 +17,7 @@ var hero_alpha := 1.0
 var face := "d"
 var flip := false
 var goal := Vector2i(-1, -1)
+var seen: Variant = null        ## the cells to show, or null for all of them
 
 
 func _draw() -> void:
@@ -26,12 +27,16 @@ func _draw() -> void:
 		_draw_hero()
 		return
 	var w: int = maze.worlds[z]
+	if seen != null:
+		draw_rect(Rect2(0, 0, maze.width * T, maze.height * T), Color("1a1420"))
 	for y in maze.height:
 		for x in maze.width:
-			draw_texture_rect_region(Worlds.ART, Rect2(x * T, y * T, T, T), Worlds.floor_region(w, x, y))
+			if _shown(x, y):
+				draw_texture_rect_region(Worlds.ART, Rect2(x * T, y * T, T, T), Worlds.floor_region(w, x, y))
 	for y in maze.height:
 		for x in maze.width:
-			_draw_tile(w, x, y)
+			if _shown(x, y):
+				_draw_tile(w, x, y)
 		if hero and roundi(hero_at.y) == y:
 			_draw_hero()
 	if goal.x >= 0:
@@ -41,6 +46,10 @@ func _draw() -> void:
 			draw_rect(Rect2(x * T, 0, 1, maze.height * T), Color(0, 0, 0, 0.2))
 		for y in range(1, maze.height):
 			draw_rect(Rect2(0, y * T, maze.width * T, 1), Color(0, 0, 0, 0.2))
+
+
+func _shown(x: int, y: int) -> bool:
+	return seen == null or seen.has(Vector2i(x, y))
 
 
 func _draw_tile(w: int, x: int, y: int) -> void:

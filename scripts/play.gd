@@ -5,6 +5,7 @@ extends Node
 signal changed                                             ## anything to show has changed
 signal animate(from: Rules.State, dir: String, kind: String)   ## kind: "walk", "shift" or "bump"; the board calls settle() after
 signal ended
+signal spotted                                             ## she has seen a new part of a big map
 
 ## Seconds per tile. Higher is slower.
 @export_range(0.05, 0.5, 0.005) var step_time := 0.105
@@ -19,8 +20,10 @@ var goal := Vector2i(-1, -1)
 var note := ""
 var face := "d"
 var flip := false
+var far := false           ## big maps only: looking at a whole map from above
 var busy := false          ## an animation is running
 
+var _seen: Array[Dictionary] = []   ## big maps only: the cells she has seen, for each map
 var _held := ""
 var _wait := 0.0           ## time until the held direction walks again
 var _queue := ""
@@ -29,6 +32,10 @@ var _route := ""
 
 func open(m: Maze) -> void:
 	maze = m
+	_seen.clear()
+	if maze.big():
+		for z in maze.maps.size():
+			_seen.append({})
 	restart()
 
 
@@ -49,6 +56,7 @@ func undo() -> void:
 
 func _reset_view() -> void:
 	busy = false
+	far = false
 	note = ""
 	view = now.pos.z
 	changed.emit()
@@ -66,8 +74,30 @@ func look(z: int) -> void:
 	if busy:
 		return
 	calm()
-	view = now.pos.z if view == z else z
+	if maze.big():
+		far = not (far and view == z)
+		view = z if far else now.pos.z
+		note = "What you have seen so far. Tap to go back." if far else ""
+	else:
+		view = now.pos.z if view == z else z
 	changed.emit()
+
+
+## The cells of map z that she has seen, or null when nothing is hidden.
+func seen(z: int) -> Variant:
+	return _seen[z] if z < _seen.size() else null
+
+
+## Remember these cells of map z. Undo and restart do not forget them.
+func see(z: int, cells: Array[Vector2i]) -> void:
+	if z >= _seen.size():
+		return
+	var before := _seen[z].size()
+	for c in cells:
+		if maze.has(Vector3i(c.x, c.y, z)):
+			_seen[z][c] = true
+	if _seen[z].size() > before:
+		spotted.emit()
 
 
 ## A finger or key goes down. Quick presses queue up; holding keeps walking, but only over safe tiles.
@@ -86,6 +116,8 @@ func press(dir: String) -> void:
 func peek(z: int) -> void:
 	if busy:
 		return
+	far = false
+	note = ""
 	view = z if z >= 0 else now.pos.z
 	changed.emit()
 
@@ -128,6 +160,7 @@ func move(dir: String) -> void:
 	var from := now
 	var next := Rules.step(maze, now, dir)
 	view = now.pos.z
+	far = false
 	note = ""
 	busy = true
 	if next == null:
@@ -177,7 +210,7 @@ func walk_to(cell: Vector2i) -> void:
 	if now.over() or busy:
 		return
 	var here := Vector2i(now.pos.x, now.pos.y)
-	if view != now.pos.z:
+	if view != now.pos.z or far:
 		look(view)
 		return
 	if cell == here:

@@ -234,6 +234,41 @@ func _run() -> void:
 	await _wait(0.1)
 	main._arrange()
 
+	# a big map scrolls: she stays on screen, and what she has seen is remembered
+	board.still = true
+	main.open_stage(10)
+	await process_frame
+	await process_frame
+	var cells: int = play.seen(1).size()
+	check(cells > 0 and cells < play.maze.width * play.maze.height, "a big map starts partly unseen, saw %d" % cells)
+	check(play.seen(0).is_empty(), "the other world starts unseen")
+	var view := Rect2(Vector2.ZERO, board._window.size)
+	for m in Rules.solve(play.maze):
+		play.move(m)
+		await process_frame
+		var spot := Vector2(play.now.pos.x, play.now.pos.y) * WorldLayer.T + board._world.position
+		check(view.encloses(Rect2(spot, Vector2(16, 16))), "she is on screen at %s" % play.now.pos)
+	check(play.now.won, "the big map can be finished")
+	play.restart()
+	check(play.seen(1).size() > cells, "a restart does not forget what she saw")
+	await process_frame
+	await process_frame
+	var at := board.map_rect().position + (board._world.position + Vector2(1.5, 2.5) * WorldLayer.T) * board._window.scale
+	check(board.cell_at(at) == Vector2i(1, 2), "a tap finds the right tile, got %s" % board.cell_at(at))
+	play.open(Maze.parse(main.stages[10].map))
+	play.peek(0)
+	check(board._rift.visible and play.now.steps == 0 and play.seen(0).size() < 60, "peeking shows only what is near")
+	play.peek(-1)
+	check(not board._rift.visible, "letting go closes the rift")
+	play.look(1)
+	check(play.far and is_equal_approx(board._window.size.x, play.maze.width * 16.0), "a small map opens the whole map")
+	play.walk_to(Vector2i(1, 1))
+	check(not play.far and play.now.steps == 0, "a tap goes back to her")
+	play.look(0)
+	play.move("l")
+	check(not play.far and play.now.steps == 1, "walking goes back to her")
+	board.still = false
+
 	# builder
 	main.build()
 	await process_frame
