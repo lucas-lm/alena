@@ -102,5 +102,6 @@ The build does not use threads, so it works on GitHub Pages and itch.io.
 | `scripts/builder.gd` | The in-game stage builder |
 | `scripts/sound.gd` | Synthesised sounds, with one for shifting into each world; there are no sound files |
 | `tests/` | The tests, and a script that takes screenshots |
+| `docs/decisions/` | What was decided about the game, and why |
 
 Fonts: Pixelify Sans and Atkinson Hyperlegible, both under the SIL Open Font License (see `fonts/`).
