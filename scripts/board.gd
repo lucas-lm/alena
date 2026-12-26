@@ -41,6 +41,7 @@ var _looked := []             ## the part she saw last
 @onready var _rift: WorldLayer = $Window/Rift
 @onready var _front: WorldLayer = $Window/Front
 @onready var _shade: Control = $Shade
+@onready var _air: Air = $Air
 
 
 func setup(play: Play) -> void:
@@ -73,6 +74,8 @@ func refresh() -> void:
 	_world.modulate = Color.WHITE
 	_feed(_world, maze, view)
 	_mist = Worlds.ALL[maze.worlds[view if building else _play.now.pos.z]].back
+	_air.visible = _scrolls()
+	_air.enter(maze.worlds[view if building or not maze.big() else _play.now.pos.z])
 	_world.hero = not building
 	_world.hero_at = _flat(_play.now.pos)
 	_world.hero_lift = 0.0
@@ -151,6 +154,7 @@ func _span(maze: Maze) -> Rect2:
 func _place(corner: Vector2) -> void:
 	for layer: WorldLayer in [_world, _rift, _front]:
 		layer.position = -corner
+	_air.follow(corner, _window.scale.x)
 
 
 ## Looking into another world on a big map: only a small rift opens, with what is near her.
@@ -292,6 +296,7 @@ func _animate(from: Rules.State, dir: String, kind: String) -> void:
 		time = _play.pace + 0.035 * (absi(way.x) + absi(way.y) - 1)   # longer when she slides
 	elif kind == "shift":
 		time = 0.34
+		_air.enter(_play.maze.worlds[to.pos.z])
 		_feed(_rift, _play.maze, to.pos.z)
 		_feed(_front, _play.maze, to.pos.z)
 		_front.show_map = false
@@ -299,6 +304,9 @@ func _animate(from: Rules.State, dir: String, kind: String) -> void:
 		_rift.visible = true
 		_front.visible = true
 		(_rift.material as ShaderMaterial).set_shader_parameter("center", (_flat(to.pos) + Vector2(0.5, 0.5)) * WorldLayer.T)
+	for layer: WorldLayer in [_world, _rift, _front]:
+		layer.queue_redraw()
+	_frame(0.0, from, dir, kind)   # or the first picture could still show the last rift, wide open
 	_tween = create_tween()
 	_tween.tween_method(_frame.bind(from, dir, kind), 0.0, 1.0, time)
 	_tween.tween_callback(_finish.bind(time))
@@ -329,11 +337,11 @@ func _frame(p: float, from: Rules.State, dir: String, kind: String) -> void:
 			var reach := _window.size.length() * REACH
 			(_rift.material as ShaderMaterial).set_shader_parameter("opening",
 				Vector2(6.0 + reach * pow(p, 1.3), 1.0 + reach * pow(p, 2.4)))
-			_world.modulate = Color.WHITE.lerp(Color(0.55, 0.5, 0.62), 1.0 - p)
+			_world.modulate = Color.WHITE.lerp(Color(0.55, 0.5, 0.62), smoothstep(0.0, 0.5, p))
 			_mist = (Worlds.ALL[_play.maze.worlds[from.pos.z]].back as Color).lerp(Worlds.ALL[_play.maze.worlds[_play.now.pos.z]].back, p)
-			_shade.queue_redraw()
-			_rift.queue_redraw()
-			_front.queue_redraw()
+			if _play.maze.big():
+				_shade.queue_redraw()
+			return   # the pictures stay the same; only the opening grows, so nothing has to be drawn again
 	_world.queue_redraw()
 
 

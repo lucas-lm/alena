@@ -69,7 +69,8 @@ and the small maps show just what she has seen. Tap one to see it large.
 - **Walking speed:** open `main.tscn`, select `Play`, and set **Step Time** and **Hold Delay** in the inspector.
 - **Keys and gamepad buttons:** Project > Project Settings > Input Map.
 - **Art:** repaint the files in `art/` in any pixel editor. Keep their size.
-  In `alena.png` the columns are front, back and side; the rows are standing, one foot forward, the other foot forward.
+  `walls.png` has the tops of hedge, cloud and rock, which repeat every 4 tiles, and below them the other things that stand
+  among the walls, one row per world. In `alena.png` the columns are front, back and side; the rows are standing, one foot forward, the other foot forward.
 
 ## Test it
 
@@ -94,11 +95,12 @@ The build does not use threads, so it works on GitHub Pages and itch.io.
 | `scripts/rules.gd`, `maze.gd` | The rules, the solver and the map format. No drawing or input |
 | `scripts/play.gd` | One run: moving, shifting, undo, tap-to-walk |
 | `scripts/board.gd`, `world_layer.gd`, `rift.gdshader` | Drawing and animation of the maze |
+| `scripts/air.gd` | What drifts through the air of each world: snow, leaves, spores |
 | `scripts/worlds.gd` | Names, colours and pictures of the worlds and tiles |
 | `scripts/main.gd` | Everything that floats over the maze, where it goes on phones and computers, and the menu |
 | `scripts/dpad.gd`, `shift_pad.gd`, `map_button.gd`, `icon_button.gd` | The arrows, the round shift buttons, the small maps, the buttons with a pixel icon |
 | `scripts/builder.gd` | The in-game stage builder |
-| `scripts/sound.gd` | Synthesised sounds; there are no sound files |
+| `scripts/sound.gd` | Synthesised sounds, with one for shifting into each world; there are no sound files |
 | `tests/` | The tests, and a script that takes screenshots |
 
 Fonts: Pixelify Sans and Atkinson Hyperlegible, both under the SIL Open Font License (see `fonts/`).

@@ -60,7 +60,7 @@ func _draw_tile(w: int, x: int, y: int) -> void:
 	var c := maze.at(Vector3i(x, y, z))
 	var spot := Rect2(x * T, y * T - 4, T, 20)      # tiles stand 4 pixels tall over the row behind
 	if c == "#":
-		draw_texture_rect_region(Worlds.ART, spot, Worlds.wall_region(w, x, y))
+		Worlds.draw_wall(self, w, x, y, T, maze.at(Vector3i(x, y - 1, z)) != "#", maze.at(Vector3i(x, y + 1, z)) != "#")
 		return
 	var frame := tick % 2
 	if not building and state.key:

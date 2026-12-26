@@ -70,7 +70,9 @@ func _ready() -> void:
 	%SoundButton.pressed.connect(func() -> void:
 		_sound.on = not _sound.on
 		%SoundButton.text = "Sound on" if _sound.on else "Sound off"
-		_sound.beep(520, 0.1))
+		_sound.beep(520, 0.1)
+		if _sound.on:
+			_sound.warm_up())
 	%Menu.pressed.connect(_show_help)
 	%CloseHelp.pressed.connect(%Help.hide)
 	%BarPlay.pressed.connect(func() -> void: open_stage(maxi(stage, 0)))
@@ -146,15 +148,14 @@ func _notification(what: int) -> void:
 		_play.release()
 
 
-func _on_move(_from: Rules.State, dir: String, kind: String) -> void:
+func _on_move(_from: Rules.State, _dir: String, kind: String) -> void:
 	match kind:
 		"bump":
 			_sound.beep(110, 0.08)
 		"walk":
 			_sound.beep(210, 0.07)
 		"shift":
-			_sound.beep(140, 0.3)
-			_sound.beep(620 if dir == "U" else 420, 0.22)
+			_sound.shift(_play.maze.worlds[_play.now.pos.z])
 
 
 func _on_ended() -> void:
