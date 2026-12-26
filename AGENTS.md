@@ -11,7 +11,9 @@ This file has what the code does not show.
 - The screen is always 12 tiles across. Stages 1 to 10 are 12 by 12, so they fit on one screen, as in Bomberman. Larger maps scroll, as in Brawl Stars, but they stay puzzles.
 - Shifting is inspired by Kaguya's power in Naruto: Alena stays where she is and the world around her is replaced.
   She does not jump. She can only shift to a neighbouring world.
-- On an upright phone the maze always fills the full width of the screen. Everything else has to fit around it.
+- On an upright phone the maze always fills the full width of the screen. The world fills the whole screen on every device,
+  and the controls float over it: over the outer walls of a 12 by 12 maze, never over a tile she can walk on, and on a big map never over her.
+- On a wide screen the 12 tiles fit the height. The world goes on at the sides, but on a big map mist hides it there.
 
 ## Set up
 
@@ -39,7 +41,7 @@ godot --headless --path . -s tests/run.gd
 ```
 
 It checks each rule, solves every stage, and plays them all through the real scene with key presses. It also covers
-touch, the phone layouts and the builder. It takes about half a minute and ends with "All good."
+touch, the layouts for phones, tablets and computers, and the builder. It takes about half a minute and ends with "All good."
 
 ## Look at it
 
@@ -125,7 +127,9 @@ To open a web export at a certain stage, put `"args":["--","--stage=11"]` in `GO
   Godot's own buttons already handle several fingers. A control that reads touch in `_gui_input` must skip events whose
   device is `InputEvent.DEVICE_ID_EMULATION` and follow one finger by its number, as `dpad.gd` and `shift_pad.gd` do.
 - **The maze shrank on phones** to make room for buttons. After changing a layout, check several screen sizes.
-  The tests do this for six upright phones and every stage.
+  The tests do this for every stage on six upright phones and eight other screens.
+- **The hint covered the maze when the game opened.** A wrapping `Label` only knows its height a frame too late,
+  so `main.gd` measures and draws that text itself.
 
 ## Not finished, or not tested
 

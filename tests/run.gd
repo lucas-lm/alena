@@ -69,6 +69,40 @@ func _wait(seconds: float) -> void:
 	await create_timer(seconds).timeout
 
 
+func _controls(main: Control) -> Array[Control]:
+	var all: Array[Control] = []
+	for id: String in ["DPad", "ShiftPad", "Menu", "Undo", "Restart", "Maps", "Toast"]:
+		var c: Control = main.get_node("%" + id)
+		if c.is_visible_in_tree() and (id != "Toast" or main._said != ""):
+			all.append(c)
+	return all
+
+
+## Every control is on the screen, apart from the others, and only over the outer walls of a small maze.
+func _check_controls(main: Control, where: String) -> void:
+	var board: Board = main.get_node("%Board")
+	var inside := board.maze_rect().grow(-board.tile - 0.1)
+	var all := _controls(main)
+	for c in all:
+		var r := c.get_global_rect()
+		check(Rect2(Vector2.ZERO, main.size).grow(1).encloses(r), "%s: %s is on screen: %s" % [where, c.name, r])
+		if not main.get_node("%Play").maze.big():
+			check(not r.intersects(inside), "%s: %s is clear of the maze: %s, %s" % [where, c.name, r, inside])
+		for other in all:
+			if c.get_index() < other.get_index():
+				# the upper left corner of the arrows is empty
+				var corner := c.name == "DPad" and other.name == "Maps" and other.get_global_rect().end.x < r.position.x + 60 and other.get_global_rect().end.y < r.position.y + 58
+				check(corner or not r.intersects(other.get_global_rect()), "%s: %s and %s overlap" % [where, c.name, other.name])
+
+
+func _check_clear_of_her(main: Control) -> void:
+	var board: Board = main.get_node("%Board")
+	var pos: Vector3i = main.get_node("%Play").now.pos
+	var her := Rect2(board.maze_rect().position + Vector2(pos.x, pos.y) * board.tile, Vector2.ONE * board.tile).grow(-1)
+	for c in _controls(main):
+		check(not c.get_global_rect().intersects(her), "%s: %s does not cover her at %s" % [main.size, c.name, pos])
+
+
 func _run() -> void:
 	var scene: PackedScene = load("res://main.tscn")
 	Builder.file = "user://test_stage.txt"          # leave the player's own files alone
@@ -79,6 +113,8 @@ func _run() -> void:
 	await process_frame
 	var play: Play = main.get_node("%Play")
 	var board: Board = main.get_node("%Board")
+
+	_check_controls(main, "right after the start")
 
 	# every stage can be read, written back and solved in the number of steps it claims
 	for data: StageData in main.stages:
@@ -221,7 +257,7 @@ func _run() -> void:
 	await _wait(0.2)
 	check(play.now.pos == Vector3i(3, 1, 0), "a new press steps into it")
 
-	# on an upright phone the maze is always exactly as wide as the screen, with every control on it
+	# the world covers the whole screen, 12 tiles are as wide as an upright phone, and no control covers a tile she can walk on
 	for screen: Vector2i in [Vector2i(390, 664), Vector2i(360, 640), Vector2i(375, 667), Vector2i(390, 844), Vector2i(412, 780), Vector2i(1080, 2340)]:
 		root.size = screen
 		await _wait(0.1)
@@ -231,16 +267,20 @@ func _run() -> void:
 			await process_frame
 			await process_frame
 			var seen := board.get_global_transform() * board.map_rect()
-			check(absf(seen.position.x) < 1.0 and absf(seen.size.x - main.size.x) < 1.0,
-				"%s stage %d fills the width: %s of %s" % [screen, i + 1, seen, main.size])
+			check(seen.is_equal_approx(Rect2(Vector2.ZERO, main.size)), "%s stage %d fills the screen: %s of %s" % [screen, i + 1, seen, main.size])
 			check(is_equal_approx(board._window.size.x, 12 * 16.0), "%s stage %d is 12 tiles wide" % [screen, i + 1])
-			if not play.maze.big():
-				check(board._window.size.y >= play.maze.height * 16.0 - 8.0, "%s stage %d fits on one screen: %s" % [screen, i + 1, board._window.size / 16.0])
-			for c: Control in [arrows, pad, main.get_node("%Menu"), main.get_node("%Restart")]:
-				if c.is_visible_in_tree():
-					var r2 := c.get_global_rect()
-					check(Rect2(Vector2.ZERO, main.size).grow(1).encloses(r2) and not r2.grow(-1).intersects(seen),
-						"%s stage %d: %s is on screen and clear of the maze: %s" % [screen, i + 1, c.name, r2])
+			_check_controls(main, "%s stage %d" % [screen, i + 1])
+
+	# the same on its side, on tablets and on computers, where the maze has to fit between the controls
+	for screen: Vector2i in [Vector2i(844, 390), Vector2i(667, 375), Vector2i(1024, 768), Vector2i(768, 1024), Vector2i(1280, 800), Vector2i(1000, 760), Vector2i(1920, 1080), Vector2i(800, 800)]:
+		root.size = screen
+		await _wait(0.1)
+		main._arrange()
+		for i in main.stages.size():
+			main.open_stage(i)
+			await process_frame
+			_check_controls(main, "%s stage %d" % [screen, i + 1])
+			check(board.clear.size.x <= board.tile * 12 + 0.1, "%s stage %d shows no more than 12 tiles across" % [screen, i + 1])
 	root.size = Vector2i(1000, 760)
 	await _wait(0.1)
 	main._arrange()
@@ -259,6 +299,7 @@ func _run() -> void:
 		await process_frame
 		var spot := Vector2(play.now.pos.x, play.now.pos.y) * WorldLayer.T + board._world.position
 		check(view.encloses(Rect2(spot, Vector2(16, 16))), "she is on screen at %s" % play.now.pos)
+		_check_clear_of_her(main)
 	check(play.now.won, "the big map can be finished")
 	play.restart()
 	check(play.seen(1).size() > cells, "a restart does not forget what she saw")
@@ -278,6 +319,19 @@ func _run() -> void:
 	play.look(0)
 	play.move("l")
 	check(not play.far and play.now.steps == 1, "walking goes back to her")
+	for screen: Vector2i in [Vector2i(360, 640), Vector2i(844, 390), Vector2i(1024, 768)]:
+		root.size = screen
+		await _wait(0.1)
+		main._arrange()
+		main.open_stage(10)
+		await process_frame
+		for m in Rules.solve(play.maze):
+			play.move(m)
+			await process_frame
+			_check_clear_of_her(main)
+	root.size = Vector2i(1000, 760)
+	await _wait(0.1)
+	main._arrange()
 	board.still = false
 
 	# builder

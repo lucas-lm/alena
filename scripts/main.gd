@@ -1,5 +1,5 @@
 extends Control
-## The screen around the board: stage buttons, map pictures, controls and texts.
+## Everything that floats over the world: buttons, map pictures, controls and texts, and the menu.
 ## To add a stage: right-click stages/ > New Resource > StageData, then drag it into "Stages" in the inspector.
 
 @export var stages: Array[StageData] = []
@@ -71,12 +71,11 @@ func _ready() -> void:
 		_sound.on = not _sound.on
 		%SoundButton.text = "Sound on" if _sound.on else "Sound off"
 		_sound.beep(520, 0.1))
-	%Guide.pressed.connect(_show_help)
 	%Menu.pressed.connect(_show_help)
 	%CloseHelp.pressed.connect(%Help.hide)
 	%BarPlay.pressed.connect(func() -> void: open_stage(maxi(stage, 0)))
-	_board.resized.connect(_place_say)
 	%Say.resized.connect(_place_say)
+	%Toast.draw.connect(_draw_toast)
 	resized.connect(_arrange)
 	_arrange()
 	open_stage(_first_stage())
@@ -98,6 +97,7 @@ func open_stage(n: int) -> void:
 	_shortest = Rules.solve(maze).length() if n < 0 else stages[n].shortest
 	_play.open(Maze.parse(maze.to_text()))
 	_make_maps()
+	_layout()
 	_refresh()
 
 
@@ -120,6 +120,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if %Help.visible:
 		if event.is_action_pressed("shift_any") or event.is_action_pressed("ui_cancel"):
 			%Help.hide()
+		return
+	if event.is_action_pressed("ui_cancel"):
+		_show_help()
 		return
 	if _board.building:
 		return
@@ -168,109 +171,90 @@ func _on_ended() -> void:
 func _on_built(rebuilt: bool) -> void:
 	_board.edited = _builder.maze
 	_board.edited_view = _builder.view
-	if rebuilt:
+	if rebuilt or not %Scroll.visible:
 		_make_maps()
+		_layout()
 	_refresh()
 
 
 # ---- Layout and texts ----
 
-func _wide() -> bool:
-	return size.x >= 600
+const EDGE := 10.0         ## from the edge of the screen to a control, in our own units
+const BUTTON := 44.0
+const CHIP := 46.0         ## a small map
+const LINE := 22.0         ## a line of the text above the controls
+const THUMB := 188.0       ## how far the arrows and shift buttons reach in from the side of a wide screen
 
-
-## A phone held upright: the maze always takes the full width, and everything else fits in what is left.
-func _phone() -> bool:
-	var win := get_window().size
-	return win.x < win.y * 0.7
-
-
-const BAR := 42.0          ## heights on a phone, in our own units
-const CONTROLS := 178.0    ## text and buttons under the maze
-const STRIP := 48.0        ## the row of small maps
-
-## Gives the maze the full width and all the height there is. Very short screens lose the small maps first.
-func _fit_phone() -> void:
-	var maze := _builder.maze if _board.building else _play.maze
-	var full := size.x * maze.height / maze.width
-	var room := size.y - BAR - CONTROLS
-	if not _board.building:
-		%Maps.visible = maze.maps.size() > 1 and room - STRIP >= size.x * 0.75
-		_board.custom_minimum_size.y = maxf(room - (STRIP if %Maps.visible else 0.0), 200)
-		return
-	%Maps.visible = _board.building or (maze.maps.size() > 1 and room - STRIP >= full)
-	_board.custom_minimum_size.y = minf(full, maxf(room, 200))
-
-
-## Touch screens held sideways: arrows on the left, maze in the middle, shift buttons on the right.
-func _sideways() -> bool:
-	return _wide() and touch
+var _wide := false         ## controls beside the maze instead of above and below it
 
 
 func _arrange() -> void:
-	# Our own units: tall phones and computers are laid out on 390 x 760; a phone on its side gets larger controls.
+	# Our own units: upright phones are 390 wide, a phone on its side is 430 high, computers are 760 high.
 	var win := get_window()
 	var flat_phone := touch and win.size.x > win.size.y * 1.6
-	var phone := _phone()
+	var phone := win.size.x < win.size.y * 0.7
 	var units := Vector2i(760, 430) if flat_phone else (Vector2i(390, 400) if phone else Vector2i(390, 760))
 	if win.content_scale_size != units:
 		win.content_scale_size = units
-	var wide := _wide()
-	var sideways := _sideways()
-	%Body.vertical = not wide
-	var edge := maxi(12, int((size.x - 1000) / 2)) if wide else (8 if phone else 12)
-	var top := 4 if phone else 10
-	for side: String in ["left", "right"]:
-		%Margin.add_theme_constant_override("margin_" + side, edge)
-	var safe := _safe_edges()
-	%Margin.add_theme_constant_override("margin_top", top + int(safe.x))
-	%Margin.add_theme_constant_override("margin_bottom", top + int(safe.y))
-	%Maps.vertical = wide and not sideways
-	_move(%Info, %Left if sideways else %Side, 0 if wide else -1)
-	%Info.visible = not phone
-	%Bar.visible = phone
-	%Header.visible = not phone
-	_move(%StageName, %Bar if phone else %Info, 1 if phone else 0)
-	%StageName.size_flags_horizontal = SIZE_EXPAND_FILL
-	%StageName.autowrap_mode = TextServer.AUTOWRAP_OFF if phone else TextServer.AUTOWRAP_WORD
-	%StageName.clip_text = phone
-	%StageName.add_theme_font_size_override("font_size", 18 if phone else 24)
-	for b: Control in [%Undo, %Restart]:
-		_move(b, %Bar if phone else %Status, -1)
-	for b: Control in [%Mode, %SoundButton, %Stages]:
-		_move(b, %MenuBox if phone else %Header, -1)
-	if not phone:
-		%Header.move_child(%Guide, 2)
-	%Page.add_theme_constant_override("separation", 4 if phone else 8)
-	%Side.add_theme_constant_override("separation", 4 if phone else 8)
-	%Playing.add_theme_constant_override("separation", 4 if phone else 8)
-	%Body.add_theme_constant_override("separation", 4 if phone else 10)
-	%Steps.custom_minimum_size.y = 38 if phone else 0
-	%Steps.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	%Steps.add_theme_font_size_override("font_size", 14 if phone else 16)
-	_board.bleed = edge if phone else 0
-	_board.size_flags_vertical = SIZE_FILL if phone else SIZE_EXPAND_FILL
-	_board.custom_minimum_size.y = 0
-	%Scroll.size_flags_vertical = SIZE_EXPAND_FILL if phone or wide else SIZE_FILL
-	_move(%DPad, %Left if sideways else %Pad, -1 if sideways else 0)
-	%DPad.visible = not wide or touch
-	%DPad.size_flags_vertical = SIZE_EXPAND | SIZE_SHRINK_END if sideways else SIZE_SHRINK_CENTER
-	# sideways, the shift buttons sink to the corner where the right thumb rests
-	var fill := SIZE_EXPAND_FILL if sideways or phone else SIZE_FILL
-	%Side.size_flags_vertical = fill
-	%Playing.size_flags_vertical = fill
-	%Pad.size_flags_vertical = fill
-	%ShiftPad.size_flags_vertical = SIZE_SHRINK_END if sideways else SIZE_SHRINK_CENTER
-	%Playing.move_child(%Pad, 1 if sideways or phone else 0)
 	if _play.maze:
-		_make_maps()
+		_layout()
 		_refresh()
 
 
-func _move(node: Control, to: Container, place: int) -> void:
-	if node.get_parent() != to:
-		node.reparent(to, false)
-	to.move_child(node, place)
+## The world takes the whole screen. The controls float over the walls around the maze, never over a tile she can walk on.
+func _layout() -> void:
+	var safe := _safe_edges()
+	var top := EDGE + safe.x
+	var bottom := size.y - EDGE - safe.y
+	var building := _board.building
+	var several := (_builder.maze if building else _play.maze).maps.size() > 1
+	# how large a tile can be with the controls above and below, or beside it; the outer walls may lie under them
+	var over := top + BUTTON + 6 + (CHIP + 6 if several else 0.0)
+	var under: float = size.y - bottom + %ShiftPad.custom_minimum_size.y + 6 + 18 + LINE * (3 if size.x < 500 else 2)
+	var inside := Board.ACROSS - 2
+	var tall_tile := minf(size.x / Board.ACROSS, (size.y - over - under) / inside)
+	var wide_tile := minf(size.y / Board.ACROSS, (size.x - THUMB * 2) / inside)
+	_wide = wide_tile > tall_tile
+	_board.tile = maxf(maxf(wide_tile, tall_tile), 8.0)
+	var band := minf(_board.tile * Board.ACROSS, size.x)
+	_board.clear = Rect2((size.x - band) / 2, 0, band, size.y) if _wide else Rect2((size.x - band) / 2, over, band, size.y - over - under)
+
+	_put(%Menu, Vector2(EDGE, top), Vector2(BUTTON, BUTTON))
+	_put(%Restart, Vector2(size.x - EDGE - BUTTON, top), Vector2(BUTTON, BUTTON))
+	_put(%Undo, Vector2(size.x - EDGE - BUTTON * 2 - 6, top), Vector2(BUTTON, BUTTON))
+	_put(%BarPlay, Vector2(size.x - EDGE - 76, top), Vector2(76, BUTTON))
+	var name_at := EDGE + BUTTON + 10
+	_put(%StageName, Vector2(name_at, top + (9.0 if building else 0.0)), Vector2(%Undo.position.x - name_at - 6, 24))
+	_put(%Steps, Vector2(name_at, top + 23), Vector2(140, 20))
+	_put(%DPad, Vector2(EDGE, bottom - %DPad.custom_minimum_size.y), %DPad.custom_minimum_size)
+	_put(%ShiftPad, Vector2(size.x - EDGE, bottom) - %ShiftPad.custom_minimum_size, %ShiftPad.custom_minimum_size)
+
+	if %Maps.get_parent() != (%Side if building else %Hud):
+		%Maps.reparent(%Side if building else %Hud, false)
+		if building:
+			%Side.move_child(%Maps, 0)
+		else:
+			%Hud.move_child(%Maps, %ShiftPad.get_index() + 1)
+	%Maps.vertical = _wide and not building
+	if not building:
+		_put(%Maps, Vector2(EDGE, top + BUTTON + 6), Vector2.ZERO)
+	# building: the board on top or on the left, and its tools in what is left
+	%Scroll.visible = building
+	if not building:
+		_put(_board, Vector2.ZERO, size)
+	else:
+		var head := top + BUTTON + 6
+		var beside := size.x > size.y
+		var room := Vector2(size.x - 300 - EDGE * 2, bottom - head) if beside else Vector2(size.x, minf(size.x, size.y * 0.5))
+		_put(_board, Vector2(0, head), room)
+		var tools := Vector2(room.x + EDGE, head) if beside else Vector2(EDGE, head + room.y + 6)
+		_put(%Scroll, tools, Vector2(size.x - EDGE, bottom) - tools)
+	%HelpScroll.custom_minimum_size.x = minf(size.x - 32, 480)
+
+
+func _put(node: Control, at: Vector2, box: Vector2) -> void:
+	node.position = at
+	node.size = box
 
 
 ## Room for a phone's notch and home bar, as (top, bottom) in our own units.
@@ -291,6 +275,8 @@ func _make_maps() -> void:
 	for z in maze.maps.size():
 		var b := MapButton.new()
 		b.z = z
+		b.custom_minimum_size = Vector2(CHIP, CHIP)
+		b.named = _board.building
 		b.pressed.connect(func() -> void:
 			if _board.building:
 				_builder.view = z
@@ -305,27 +291,18 @@ func _refresh() -> void:
 	var maze := _builder.maze if building else _play.maze
 	var now := _play.now
 	var view := _builder.view if building else (now.pos.z if _play.busy else _play.view)
-	var wide := _wide()
-	var phone := _phone()
-	if phone:
-		_fit_phone()
-	%Undo.visible = not (phone and building)
-	%Restart.visible = %Undo.visible
+	for c: Control in [%Undo, %Restart, %Steps]:
+		c.visible = not building
 	%BarPlay.visible = building
-	%Left.visible = _sideways()
-	%DPad.modulate.a = 0.0 if building else 1.0
+	%DPad.visible = not building and (not _wide or touch)
+	if building:
+		%ShiftPad.hide()
 	_board.refresh()
 
 	var back: Color = Worlds.ALL[maze.worlds[view]].back
 	create_tween().tween_property(%Back, "color", back, 0.3)
 	%Mode.text = "Play" if building else "Build"
-	%Playing.visible = not building
-	%Builder.visible = building
-	# On a phone the builder scrolls under the board; while playing everything fits.
-	%Scroll.custom_minimum_size = Vector2(250 if _sideways() else 260, 0) if wide else Vector2(0, size.y * 0.45 if building and not phone else 0.0)
-	%Scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if wide or building else ScrollContainer.SCROLL_MODE_DISABLED
 	%StageName.text = "Build a stage" if building else ("Your stage" if stage < 0 else stages[stage].title)
-	%Hint.text = "Pick a map and a tile, then paint on the board." if building else ("Made in the builder." if stage < 0 else stages[stage].hint)
 	for i in stages.size():
 		(%Stages.get_child(i) as Button).set_pressed_no_signal(i == stage and not building)
 		%Stages.get_child(i).queue_redraw()
@@ -338,8 +315,6 @@ func _refresh() -> void:
 		b.seen = null if building else _play.seen(b.z)
 		b.shown = b.z == view
 		b.here = b.shown if building else b.z == now.pos.z
-		b.wide = wide and not _sideways()
-		b.slim = phone
 		if building:
 			b.detail = ""
 		elif b.z == now.pos.z:
@@ -349,27 +324,70 @@ func _refresh() -> void:
 		else:
 			b.detail = "Too far to shift" if absi(b.z - now.pos.z) > 1 else _play.describe(b.z)
 		b.refresh()
+	%Keys.visible = not touch
+	%Keys.text = _keys_text(maze)
 	if building:
 		%Say.hide()
+		_toast("")
 		return
 
-	var steps := "%d %s" % [now.steps, "step" if now.steps == 1 else "steps"]
-	if now.key:
-		steps += ", has key"
-	if now.poison > 0:
-		steps += "\nPoison: %d moves left" % now.poison
-	if phone and now.steps == 0:
-		steps = %Hint.text          # there is no other place for the hint on a phone
-	elif phone:
-		steps = steps.replace("\n", ". ")
-	%Steps.text = _play.note if _play.note != "" else steps
-	%Steps.modulate = Color("ffb3e6") if now.poison > 0 else Color.WHITE
+	%Steps.text = "%d %s%s" % [now.steps, "step" if now.steps == 1 else "steps", ", has key" if now.key else ""]
 	%Undo.disabled = _play.past.is_empty()
-	%Keys.visible = wide and not touch
-	%Keys.text = "Arrows or WASD walk, hold to keep going. " + ("Space shifts; hold a round button to look first. " if maze.maps.size() > 1 else "") \
+	var words := _play.note
+	if words == "" and now.poison > 0:
+		words = "Poison: %d %s left" % [now.poison, "move" if now.poison == 1 else "moves"]
+	elif words == "" and now.steps == 0 and stage >= 0:
+		words = stages[stage].hint
+		if stage == 0 and not touch and _wide:
+			words += "\n" + %Keys.text
+	_toast("" if now.over() else words, Color("ffb3e6") if now.poison > 0 and _play.note == "" else Color.WHITE)
+	var rest := 0.3 if now.over() else 1.0
+	%DPad.modulate.a = rest
+	%ShiftPad.modulate.a = rest
+	_show_say()
+
+
+func _keys_text(maze: Maze) -> String:
+	return "Arrows or WASD walk, hold to keep going. " + ("Space shifts; hold a round button to look first. " if maze.maps.size() > 1 else "") \
 		+ ("If two worlds are open, E goes up and Q goes down. " if maze.maps.size() > 2 else "") \
 		+ "Z undoes, R restarts. Or click where to go."
-	_show_say()
+
+
+var _said := ""            ## what the toast should say now
+var _words := ""           ## what is written on it, also while it fades
+var _tint := Color.WHITE
+var _fade: Tween
+
+## A few words over the world: the hint until her first step, notes, and the poison count. "" lets them fade away.
+func _toast(words: String, tint := Color.WHITE) -> void:
+	if words != "":
+		var font := get_theme_font("font", "Label")
+		var beside: float = (size.x - _board.tile * Board.ACROSS) / 2 + _board.tile
+		var room := clampf(beside - EDGE * 2, 130, 260) if _wide else size.x - EDGE * 2
+		var frame := Vector2(24, 13)
+		var need := font.get_multiline_string_size(words, HORIZONTAL_ALIGNMENT_CENTER, room - frame.x, 15)
+		_words = words
+		_tint = tint
+		%Toast.queue_redraw()
+		%Toast.size = Vector2(minf(ceilf(need.x) + frame.x + 2, room), ceilf(need.y) + frame.y)
+		var at := Vector2(size.x - EDGE - %Toast.size.x, %Restart.position.y + BUTTON + 8)
+		if not _wide:   # just above the controls
+			at = Vector2((size.x - %Toast.size.x) / 2, %ShiftPad.position.y - 6 - %Toast.size.y)
+		%Toast.position = at.round()
+	if words == _said:
+		return
+	_said = words
+	if _fade:
+		_fade.kill()
+	_fade = create_tween()
+	_fade.tween_property(%Toast, "modulate:a", 1.0 if words != "" else 0.0, 0.12 if words != "" else 0.5)
+
+
+## Drawn by hand: a wrapping Label only knows its height a frame too late.
+func _draw_toast() -> void:
+	var font := get_theme_font("font", "Label")
+	%Toast.draw_multiline_string(font, Vector2(12, 6 + font.get_ascent(15)), _words, HORIZONTAL_ALIGNMENT_CENTER,
+		%Toast.size.x - 24, 15, -1, Color("fff6e0") * _tint)
 
 
 func _show_say() -> void:
@@ -414,9 +432,12 @@ func _say_button(text: String, action: Callable) -> void:
 
 
 func _place_say() -> void:
-	var r := _board.map_rect()
-	%Say.size = Vector2(r.size.x, 0)
-	%Say.position = Vector2(r.position.x, r.end.y - %Say.size.y)
+	%Say.size = Vector2(minf(size.x - EDGE * 2, 340), 0)
+	var y: float = size.y - EDGE - _safe_edges().y - %Say.size.y
+	var her := _board.maze_rect().position.y + _play.now.pos.y * _board.tile
+	if _wide and her > size.y / 2:   # not on top of her
+		y = EDGE
+	%Say.position = Vector2((size.x - %Say.size.x) / 2, y).round()
 
 
 ## What the tiles in this stage do.

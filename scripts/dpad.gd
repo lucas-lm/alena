@@ -25,7 +25,7 @@ func _draw() -> void:
 	for dir: String in SPOTS:
 		var r := arrow(dir)
 		var down := dir == _on
-		draw_rect(r, Color("fff6e0") if down else Color(0, 0, 0, 0.32))
+		IconButton.plate(self, r, 0.45, down)
 		var v: Vector3i = Rules.DIRS[dir]
 		var way := Vector2(v.x, v.y) * 9.0
 		var mid := r.get_center()
