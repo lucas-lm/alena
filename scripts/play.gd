@@ -5,11 +5,13 @@ extends Node
 signal changed                                             ## anything to show has changed
 signal animate(from: Rules.State, dir: String, kind: String)   ## kind: "walk", "shift" or "bump"; the board calls settle() after
 signal ended
+signal spotted                                             ## she has seen a new part of a big map
 
 ## Seconds per tile. Higher is slower.
-@export_range(0.05, 0.5, 0.005) var step_time := 0.105
+@export_range(0.05, 0.5, 0.005) var step_time := 0.14
 ## Seconds a direction must be held before she takes a second step. Keep it longer than step_time.
-@export_range(0.1, 1.0, 0.01) var hold_delay := 0.23
+## Her first step takes this long too, so she walks on without a pause.
+@export_range(0.1, 1.0, 0.01) var hold_delay := 0.19
 
 var maze: Maze
 var now: Rules.State
@@ -19,8 +21,11 @@ var goal := Vector2i(-1, -1)
 var note := ""
 var face := "d"
 var flip := false
+var far := false           ## big maps only: looking at a whole map from above
 var busy := false          ## an animation is running
+var pace := 0.14           ## seconds per tile for the step she is taking
 
+var _seen: Array[Dictionary] = []   ## big maps only: the cells she has seen, for each map
 var _held := ""
 var _wait := 0.0           ## time until the held direction walks again
 var _queue := ""
@@ -29,6 +34,10 @@ var _route := ""
 
 func open(m: Maze) -> void:
 	maze = m
+	_seen.clear()
+	if maze.big():
+		for z in maze.maps.size():
+			_seen.append({})
 	restart()
 
 
@@ -49,6 +58,7 @@ func undo() -> void:
 
 func _reset_view() -> void:
 	busy = false
+	far = false
 	note = ""
 	view = now.pos.z
 	changed.emit()
@@ -66,8 +76,30 @@ func look(z: int) -> void:
 	if busy:
 		return
 	calm()
-	view = now.pos.z if view == z else z
+	if maze.big():
+		far = not (far and view == z)
+		view = z if far else now.pos.z
+		note = "What you have seen so far. Tap to go back." if far else ""
+	else:
+		view = now.pos.z if view == z else z
 	changed.emit()
+
+
+## The cells of map z that she has seen, or null when nothing is hidden.
+func seen(z: int) -> Variant:
+	return _seen[z] if z < _seen.size() else null
+
+
+## Remember these cells of map z. Undo and restart do not forget them.
+func see(z: int, cells: Array[Vector2i]) -> void:
+	if z >= _seen.size():
+		return
+	var before := _seen[z].size()
+	for c in cells:
+		if maze.has(Vector3i(c.x, c.y, z)):
+			_seen[z][c] = true
+	if _seen[z].size() > before:
+		spotted.emit()
 
 
 ## A finger or key goes down. Quick presses queue up; holding keeps walking, but only over safe tiles.
@@ -86,6 +118,8 @@ func press(dir: String) -> void:
 func peek(z: int) -> void:
 	if busy:
 		return
+	far = false
+	note = ""
 	view = z if z >= 0 else now.pos.z
 	changed.emit()
 
@@ -98,8 +132,12 @@ func release(dir := "") -> void:
 func _process(delta: float) -> void:
 	if _held != "":
 		_wait -= delta
-	if maze == null or busy:
-		return
+	if maze != null and not busy:
+		_go_on()
+
+
+## Take the next step, if there is one to take.
+func _go_on() -> void:
 	if now.over():
 		calm()
 	elif _queue != "":
@@ -114,7 +152,7 @@ func _process(delta: float) -> void:
 		if goal.x >= 0:
 			goal = Vector2i(-1, -1)
 			changed.emit()
-		if _held != "" and _wait <= 0.0 and _safe(maze.at(now.pos + Rules.DIRS[_held])):
+		if _held != "" and _wait <= 0.001 and _safe(maze.at(now.pos + Rules.DIRS[_held])):
 			move(_held)
 
 
@@ -128,7 +166,9 @@ func move(dir: String) -> void:
 	var from := now
 	var next := Rules.step(maze, now, dir)
 	view = now.pos.z
+	far = false
 	note = ""
+	pace = maxf(step_time, _wait) if dir == _held else step_time
 	busy = true
 	if next == null:
 		_route = ""
@@ -149,9 +189,11 @@ func settle() -> void:
 	if now.over():
 		ended.emit()
 	changed.emit()
+	if not busy:
+		_go_on()   # right away, not a frame later, or walking would stutter
 
 
-## Space, or a tap on Alena: shift if there is only one way to go.
+## Space: shift if there is only one way to go.
 func shift_any() -> void:
 	if now.over() or busy:
 		return
@@ -177,11 +219,10 @@ func walk_to(cell: Vector2i) -> void:
 	if now.over() or busy:
 		return
 	var here := Vector2i(now.pos.x, now.pos.y)
-	if view != now.pos.z:
+	if view != now.pos.z or far:
 		look(view)
 		return
-	if cell == here:
-		shift_any()
+	if cell == here:   # tapping her does nothing: shifting by accident was annoying
 		return
 	var target := maze.at(Vector3i(cell.x, cell.y, now.pos.z))
 	var paths := { here: "" }

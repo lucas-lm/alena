@@ -44,6 +44,9 @@ func _ready() -> void:
 	_play.changed.connect(_refresh)
 	_play.animate.connect(_on_move)
 	_play.ended.connect(_on_ended)
+	_play.spotted.connect(func() -> void:
+		for b: MapButton in %Maps.get_children():
+			b.queue_redraw())
 	_board.tapped.connect(_play.walk_to)
 	_board.swiped.connect(_play.press)
 	_board.lifted.connect(func() -> void:
@@ -76,7 +79,15 @@ func _ready() -> void:
 	%Say.resized.connect(_place_say)
 	resized.connect(_arrange)
 	_arrange()
-	open_stage(0)
+	open_stage(_first_stage())
+
+
+## Stage 1, or another one with "-- --stage=11" on the command line or in the args of a web page.
+func _first_stage() -> int:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--stage="):
+			return clampi(int(arg.trim_prefix("--stage=")) - 1, 0, stages.size() - 1)
+	return 0
 
 
 func open_stage(n: int) -> void:
@@ -178,11 +189,15 @@ const BAR := 42.0          ## heights on a phone, in our own units
 const CONTROLS := 178.0    ## text and buttons under the maze
 const STRIP := 48.0        ## the row of small maps
 
-## Gives the maze the full width. Very short screens lose the small maps first.
+## Gives the maze the full width and all the height there is. Very short screens lose the small maps first.
 func _fit_phone() -> void:
 	var maze := _builder.maze if _board.building else _play.maze
 	var full := size.x * maze.height / maze.width
 	var room := size.y - BAR - CONTROLS
+	if not _board.building:
+		%Maps.visible = maze.maps.size() > 1 and room - STRIP >= size.x * 0.75
+		_board.custom_minimum_size.y = maxf(room - (STRIP if %Maps.visible else 0.0), 200)
+		return
 	%Maps.visible = _board.building or (maze.maps.size() > 1 and room - STRIP >= full)
 	_board.custom_minimum_size.y = minf(full, maxf(room, 200))
 
@@ -320,6 +335,7 @@ func _refresh() -> void:
 	for b: MapButton in %Maps.get_children():
 		b.maze = maze
 		b.state = null if building else now
+		b.seen = null if building else _play.seen(b.z)
 		b.shown = b.z == view
 		b.here = b.shown if building else b.z == now.pos.z
 		b.wide = wide and not _sideways()
@@ -407,7 +423,7 @@ func _place_say() -> void:
 func _show_help() -> void:
 	for c in %HelpTiles.get_children():
 		c.queue_free()
-	for tile in "E#*~+xkD":
+	for tile in "E#*~+x":   # k and D (key, door) are left out for now
 		if not _board.building and not _play.maze.holds(tile):
 			continue
 		var row := HBoxContainer.new()

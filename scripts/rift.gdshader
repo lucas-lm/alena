@@ -17,7 +17,7 @@ bool inside(vec2 p, vec2 size) {
 }
 
 void fragment() {
-	vec2 p = floor(spot) + 0.5 - center;
+	vec2 p = floor(spot * 2.0) / 2.0 + 0.25 - center;
 	if (!inside(p, opening + vec2(5.0, 3.0))) {
 		discard;
 	}

@@ -8,6 +8,8 @@ extends RefCounted
 ##   #######            a blank line separates two maps
 
 const TILES := "#.SE*~+xkD"
+const MAX := 24           ## tiles on the longest side
+const ONE_SCREEN := 12    ## larger maps scroll
 const WORLDS: Array[String] = ["sky", "frost", "garden", "marsh", "cave"]
 const USUAL := [[2], [1, 2], [1, 2, 3], [1, 2, 3, 4], [0, 1, 2, 3, 4]]  ## worlds for 1 to 5 maps when none are named
 
@@ -54,8 +56,8 @@ func _read(text: String) -> void:
 		return
 	height = maps[0].size()
 	width = maps[0][0].size()
-	if mini(width, height) < 3 or maxi(width, height) > 12:
-		error = "Maps must be 3 to 12 tiles on each side."
+	if mini(width, height) < 3 or maxi(width, height) > MAX:
+		error = "Maps must be 3 to %d tiles on each side." % MAX
 		return
 	var starts := 0
 	var exits := 0
@@ -84,6 +86,11 @@ func to_text() -> String:
 	var blocks := maps.map(func(m: Array) -> String:
 		return "\n".join(m.map(func(r: Array) -> String: return "".join(r))))
 	return "@ %s\n%s" % [" ".join(names), "\n\n".join(blocks)]
+
+
+## Too large for one screen: the board follows Alena, and the small maps fill in as she looks around.
+func big() -> bool:
+	return maxi(width, height) > ONE_SCREEN
 
 
 func has(p: Vector3i) -> bool:

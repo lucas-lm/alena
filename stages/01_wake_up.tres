@@ -7,11 +7,16 @@ script = ExtResource("1")
 title = "Wake up"
 hint = "Find the glowing door. Walk with the arrows, a swipe, or tap where to go."
 map = "@ garden
-#######
-#S..#.#
-##.##.#
-#...#.#
-#.#...#
-#.#.#E#
-#######"
-shortest = 8
+############
+#S..#......#
+#.#.#.####.#
+#.#...#..#.#
+#.###.#..#.#
+#...#....#.#
+###.####.#.#
+#.......##.#
+#.###.#....#
+#.#.#.####.#
+#...#....#E#
+############"
+shortest = 18

@@ -1,8 +1,9 @@
 extends SceneTree
 ## Saves a picture of a stage after some moves. Needs a display; AGENTS.md shows how to do without a monitor.
-## godot --path . --resolution 780x1328 -s tests/screenshot.gd -- STAGE MOVES FILE [PART] [touch]
+## godot --path . --resolution 780x1328 -s tests/screenshot.gd -- STAGE MOVES FILE [PART] [touch] [peek] [map]
 ##   MOVES  l r u d walk, U D shift up or down; "-" for none
 ##   PART   0 to 1: stop that far into the last move, to look at an animation
+##   peek   hold the shift button to look into the next world;  map  tap the small map of her own world
 ##   touch  lay the screen out as on a touch screen (only matters when it is wider than tall)
 
 
@@ -32,10 +33,14 @@ func _run() -> void:
 		play.move(moves[i])
 		if i == moves.length() - 1 and part < 1.0:
 			board._tween.pause()
-			board._tween.custom_step(part * (0.34 if moves[i] in "UD" else play.step_time))
+			board._tween.custom_step(part * (0.34 if moves[i] in "UD" else play.pace))
 			break
 		while play.busy:
 			await process_frame
+	if "peek" in args:
+		play.peek(play.now.pos.z + (1 if play.now.pos.z == 0 else -1))
+	elif "map" in args:
+		play.look(play.now.pos.z)
 	await create_timer(0.5).timeout                 # let the background finish changing colour
 	await RenderingServer.frame_post_draw
 	var error := root.get_texture().get_image().save_png(args[2])

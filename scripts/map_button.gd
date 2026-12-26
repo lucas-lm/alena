@@ -8,6 +8,7 @@ const MARKS := { "*": Color("7cc8ee"), "~": Color("a03cb4"), "+": Color.WHITE, "
 var maze: Maze
 var z := 0
 var state: Rules.State     ## null in the builder
+var seen: Variant = null   ## the cells to show, or null for all of them
 var here := false
 var shown := false
 var wide := false          ## picture beside the text instead of above it
@@ -38,8 +39,12 @@ func _draw() -> void:
 	var at := Vector2(8.0 if named else (size.x - side) / 2, 4) if slim else Vector2(5, 5) if wide else Vector2((size.x - side) / 2, 5)
 	var q := side / maxi(maze.width, maze.height)
 	var world: Dictionary = Worlds.ALL[maze.worlds[z]]
+	if seen != null:
+		draw_rect(Rect2(at, Vector2(maze.width, maze.height) * q), Color("1a1420"))
 	for y in maze.height:
 		for x in maze.width:
+			if seen != null and not seen.has(Vector2i(x, y)):
+				continue
 			var c: String = maze.maps[z][y][x]
 			if state and state.key and c in "kD":
 				c = "."

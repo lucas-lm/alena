@@ -7,19 +7,29 @@ script = ExtResource("1")
 title = "Counting steps"
 hint = "Spikes go down, down, up as you move. White tips mean they rise next."
 map = "@ garden cave
-#######
-##S#..#
-#.#...#
-#...#.#
-##.#.##
-#.#.E.#
-#######
+############
+#S.#.##.####
+####..#.##.#
+##########.#
+##..##...###
+##########.#
+##..######.#
+#####...##.#
+##..#.#.####
+#####.####.#
+#..##...##E#
+############
 
-#######
-#.xxxx#
-#.x#xx#
-#xx##.#
-#.xxxx#
-#xxx..#
-#######"
-shortest = 16
+############
+#xxxxxxx#.x#
+#..xxxxx##x#
+##xx#xxxx.x#
+##xx#xx.xx.#
+#.x.x..##.x#
+#x.x.xxx#.##
+#xxxxxxxxx##
+##.xxxxxxxx#
+##xxxxxx.xx#
+#.xx#xxxxxx#
+############"
+shortest = 28
