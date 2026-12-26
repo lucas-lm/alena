@@ -39,8 +39,11 @@ A map is text, one letter per tile:
 | `k` | Key | Opens every door in the stage |
 | `D` | Door | A wall until she has the key |
 
+Keys and doors still work in a map, but no stage uses them for now, and the builder does not offer them.
+
 Maps go from the top world to the bottom one, with a blank line between them. The first line names their worlds:
 `sky`, `frost`, `garden`, `marsh` or `cave`. Each side is 3 to 24 tiles.
+The screen is 12 tiles across; around a smaller map its walls go on to the edges, so 12 by 12 looks best.
 With more than 12 the map scrolls: the screen follows Alena, holding a shift button opens only a small rift,
 and the small maps show just what she has seen. Tap one to see it large.
 
@@ -65,6 +68,7 @@ and the small maps show just what she has seen. Tap one to see it large.
 - **Walking speed:** open `main.tscn`, select `Play`, and set **Step Time** and **Hold Delay** in the inspector.
 - **Keys and gamepad buttons:** Project > Project Settings > Input Map.
 - **Art:** repaint the files in `art/` in any pixel editor. Keep their size.
+  In `alena.png` the columns are front, back and side; the rows are standing, one foot forward, the other foot forward.
 
 ## Test it
 

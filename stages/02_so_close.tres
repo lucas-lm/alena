@@ -5,21 +5,31 @@
 [resource]
 script = ExtResource("1")
 title = "So close"
-hint = "The exit is right beside you, behind a wall. Hold the round button to look into the other world, let go to shift."
+hint = "The exit is right beside you, behind a hedge. Hold the round button to look into the other world, let go to shift."
 map = "@ frost garden
-#######
-#######
-#.##.##
-#.###.#
-#.....#
-####..#
-#######
+############
+############
+#.....##...#
+#.###..#.#.#
+#...##.#.#.#
+###.##...#.#
+#...#....#.#
+#.#.##.#...#
+#.#....#.###
+#.####.#...#
+#......###.#
+############
 
-#######
-#..#..#
-#.S#E.#
-#..#..#
-#..####
-#..#..#
-#######"
-shortest = 10
+############
+#...#.#....#
+#.#...#.##.#
+#.#.#.#..#.#
+#...#.##...#
+###..S#E...#
+#...#####.##
+#.#...#....#
+#.###.#.##.#
+#...#.#..#.#
+###...#....#
+############"
+shortest = 8

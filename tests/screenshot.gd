@@ -33,7 +33,7 @@ func _run() -> void:
 		play.move(moves[i])
 		if i == moves.length() - 1 and part < 1.0:
 			board._tween.pause()
-			board._tween.custom_step(part * (0.34 if moves[i] in "UD" else play.step_time))
+			board._tween.custom_step(part * (0.34 if moves[i] in "UD" else play.pace))
 			break
 		while play.busy:
 			await process_frame

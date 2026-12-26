@@ -8,7 +8,7 @@ This file has what the code does not show.
 - Cozy 2D pixel art puzzle game. No story and no enemies for now, only mechanics.
 - It must stay easy to create stages and to grow the game.
 - Stages start with one world. Later ones get harder through more worlds, more kinds of obstacles and bigger maps.
-- Stages 1 to 10 fit on one screen, as in Bomberman. Larger maps scroll, as in Brawl Stars, but they stay puzzles.
+- The screen is always 12 tiles across. Stages 1 to 10 are 12 by 12, so they fit on one screen, as in Bomberman. Larger maps scroll, as in Brawl Stars, but they stay puzzles.
 - Shifting is inspired by Kaguya's power in Naruto: Alena stays where she is and the world around her is replaced.
   She does not jump. She can only shift to a neighbouring world.
 - On an upright phone the maze always fills the full width of the screen. Everything else has to fit around it.
@@ -63,7 +63,7 @@ Every tile needs:
 2. `scripts/rules.gd`: what it does, in `step()`. If it can block the way, also in `solid()`.
 3. `scripts/worlds.gd`: name and explanation in `TILES`, and the letter in `ROWS`, in the same order as the rows of `things.png`.
    Add it to `HOME` if its icon should not stand on garden ground.
-4. `art/things.png`: a new row at the bottom, 20 pixels high, with frames 16 pixels wide. Frames 1 and 2 alternate, so draw both.
+4. `art/things.png`: a new row at the bottom, 40 pixels high, with frames 32 pixels wide. Frames 1 and 2 alternate, so draw both.
    Run the import again.
 5. `scripts/map_button.gd`: its colour on the small maps, in `MARKS`.
 6. `scripts/builder.gd`: the letter in the list in `_ready()`, so it can be painted.
@@ -81,8 +81,12 @@ Only for some tiles:
   give a wrong shortest solution or call a stage impossible. More to remember also makes the solver slower.
 - **It costs more than one step:** `solve()` finds the fewest moves and assumes that each move is one step, so it needs changing too.
 
-Try a new tile in its own stage. The tests of the controls walk through stages 1 and 2 and count steps there, so changing
-those two maps can make them fail.
+Try a new tile in its own stage.
+
+## Branches
+
+- Name branches the conventional way: `<type>/<short-description>`, in lowercase with hyphens, such as `feature/bigger-stages`.
+  Types: `feature`, `bugfix`, `hotfix`, `release` and `chore`.
 
 ## Export for the web
 
@@ -125,10 +129,14 @@ To open a web export at a certain stage, put `"args":["--","--stage=11"]` in `GO
 
 ## Not finished, or not tested
 
-- Stages 1 and 2 were designed by hand. Stages 3 to 10 were generated to reach a length: they can be solved, but have no
-  clever idea behind them.
+- Stages 1 and 2 are drawn by hand. For stages 3 to 10 the idea and the long walls were set by hand, and a search filled in the
+  rest, so that the solution has a good length and really uses the idea. The search tool is not in the project.
 - The owner likes the scrolling screen for bigger maps, so it stays. Still open: the size of the rift when looking, hiding
-  what she has not seen, 9 tiles across, and how long a big stage should be. Stage 11 is the only one so far.
+  what she has not seen, and how long a big stage should be. Stage 11 is the only one so far.
+- The owner chose 12 tiles across, also because the half tiles at the edges show that there is more to reach.
+- The art has 32 pixels per tile. Only the key and the doors are still the old 16-pixel art, doubled.
+- Keys and doors were taken out of the stages for now, at the owner's wish, to see the shifting more clearly. The rules, art and
+  tests are still there. To bring them back, add `k` and `D` to the lists in `builder.gd` and `main.gd` again.
 - The in-game builder does not scroll, so big maps are hard to edit in it.
 - The gamepad buttons are set up but were never tried on a real gamepad.
 - Only the web export is set up.

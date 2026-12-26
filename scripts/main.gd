@@ -189,12 +189,12 @@ const BAR := 42.0          ## heights on a phone, in our own units
 const CONTROLS := 178.0    ## text and buttons under the maze
 const STRIP := 48.0        ## the row of small maps
 
-## Gives the maze the full width. Big maps also take all the height there is. Very short screens lose the small maps first.
+## Gives the maze the full width and all the height there is. Very short screens lose the small maps first.
 func _fit_phone() -> void:
 	var maze := _builder.maze if _board.building else _play.maze
 	var full := size.x * maze.height / maze.width
 	var room := size.y - BAR - CONTROLS
-	if maze.big() and not _board.building:
+	if not _board.building:
 		%Maps.visible = maze.maps.size() > 1 and room - STRIP >= size.x * 0.75
 		_board.custom_minimum_size.y = maxf(room - (STRIP if %Maps.visible else 0.0), 200)
 		return
@@ -423,7 +423,7 @@ func _place_say() -> void:
 func _show_help() -> void:
 	for c in %HelpTiles.get_children():
 		c.queue_free()
-	for tile in "E#*~+xkD":
+	for tile in "E#*~+x":   # k and D (key, door) are left out for now
 		if not _board.building and not _play.maze.holds(tile):
 			continue
 		var row := HBoxContainer.new()

@@ -114,23 +114,26 @@ func _run() -> void:
 
 	# controls, with animations running
 	board.still = false
-	main.open_stage(0)
+	var one := "#######\n#S..#.#\n##.##.#\n#...#.#\n#.#...#\n#.#.#E#\n#######"
+	var two := "#######\n#######\n#.##.##\n#.###.#\n#.....#\n####..#\n#######\n\n#######\n#..#..#\n#.S#E.#\n#..#..#\n#..####\n#..#..#\n#######"
+	var place := func(cell: Vector2i) -> Vector2:
+		return board.global_position + board.map_rect().position + (board._world.position + (Vector2(cell) + Vector2(0.5, 0.5)) * WorldLayer.T) * board._window.scale
+	play.open(Maze.parse(one))
 	tap(KEY_RIGHT)
 	tap(KEY_RIGHT)
 	await create_timer(0.8).timeout
 	check(play.now.steps == 2, "two quick presses walk two steps, got %d" % play.now.steps)
-	main.open_stage(0)
+	play.open(Maze.parse(one))
 	key(KEY_RIGHT, true)
 	await create_timer(1.0).timeout
 	key(KEY_RIGHT, false)
 	check(play.now.pos.x == 3 and play.now.steps == 2, "holding walks to the wall and stops")
-	main.open_stage(0)
+	play.open(Maze.parse(one))
 	await process_frame
-	var r := board.map_rect()
-	click(board.global_position + r.position + r.size * Vector2(5.5, 5.5) / 7.0)
+	click(place.call(Vector2i(5, 5)))
 	await create_timer(3.0).timeout
 	check(play.now.won, "clicking the exit walks there")
-	main.open_stage(1)
+	play.open(Maze.parse(two))
 	for k: Key in [KEY_DOWN, KEY_LEFT, KEY_DOWN]:
 		tap(k)
 		await create_timer(0.35).timeout
@@ -141,9 +144,8 @@ func _run() -> void:
 	play.undo()
 	check(play.now.pos.z == z, "undo takes the shift back")
 	await process_frame
-	r = board.map_rect()
 	var steps := play.now.steps
-	click(board.global_position + r.position + (Vector2(play.now.pos.x, play.now.pos.y) + Vector2(0.5, 0.5)) * r.size / 7.0)
+	click(place.call(Vector2i(play.now.pos.x, play.now.pos.y)))
 	await create_timer(0.5).timeout
 	check(play.now.pos.z == z and play.now.steps == steps, "tapping Alena does not shift")
 
@@ -231,6 +233,9 @@ func _run() -> void:
 			var seen := board.get_global_transform() * board.map_rect()
 			check(absf(seen.position.x) < 1.0 and absf(seen.size.x - main.size.x) < 1.0,
 				"%s stage %d fills the width: %s of %s" % [screen, i + 1, seen, main.size])
+			check(is_equal_approx(board._window.size.x, 12 * 16.0), "%s stage %d is 12 tiles wide" % [screen, i + 1])
+			if not play.maze.big():
+				check(board._window.size.y >= play.maze.height * 16.0 - 8.0, "%s stage %d fits on one screen: %s" % [screen, i + 1, board._window.size / 16.0])
 			for c: Control in [arrows, pad, main.get_node("%Menu"), main.get_node("%Restart")]:
 				if c.is_visible_in_tree():
 					var r2 := c.get_global_rect()

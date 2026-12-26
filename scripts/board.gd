@@ -10,7 +10,7 @@ signal painted(cell: Vector2i)
 
 const FRAME := 8.0
 const SWIPE := 22.0
-const ACROSS := 9.0        ## tiles across the screen on a big map
+const ACROSS := 12.0       ## tiles across the screen. Even, so that half tiles at the edges hint at more to find
 const LENS := Vector2(76, 60)   ## on a big map, looking into another world opens a rift this wide and high each way
 
 var edited: Maze = null    ## the builder's maze while building
@@ -25,6 +25,9 @@ var _tween: Tween
 var _from := Vector2.INF
 var _swipe := ""
 var _tick := 0
+var _clock := 0.0             ## seconds since the start
+var _began := 0.0             ## when the animation started, on that clock
+var _late := 0.0              ## how far past the end of a step this frame is; the next step starts that much further on
 var _camera := Vector2.ZERO   ## the corner of a big map that is on screen, in its pixels
 var _filmed: Maze             ## the maze the camera is in
 var _lens := 0.0              ## 0 to 1: how far the rift for looking is open
@@ -67,10 +70,11 @@ func refresh() -> void:
 	_world.hero = not building
 	_world.hero_at = _flat(_play.now.pos)
 	_world.hero_lift = 0.0
+	_world.pose = 0
 	_world.hero_alpha = 0.5 if _play.now.dead != "" or view != _play.now.pos.z else 1.0
 	if _scrolls():
 		_follow(1.0 if still or _filmed != maze else 0.0)
-		if view != _play.now.pos.z:
+		if view != _play.now.pos.z and maze.big():
 			_look_through(maze, view)
 		else:
 			_lens = 0.0
@@ -81,12 +85,13 @@ func refresh() -> void:
 	_world.queue_redraw()
 
 
-## Big maps do not fit on the screen, so the board shows a part and moves along with her.
+## The board shows ACROSS tiles and moves along with her. Around a small map, its walls go on to the edges of the screen.
 func _scrolls() -> bool:
-	return not building and _play.maze != null and _play.maze.big() and not _play.far
+	return not building and _play.maze != null and not _play.far
 
 
 func _process(delta: float) -> void:
+	_clock += delta
 	if not _scrolls():
 		return
 	_follow(1.0 if still or _filmed != _play.maze else 1.0 - exp(-delta * 9.0))
@@ -98,9 +103,11 @@ func _process(delta: float) -> void:
 ## Moves the camera this much of the way (0 to 1) to where it should be.
 func _follow(part: float) -> void:
 	var maze := _play.maze
-	var most := (Vector2(maze.width, maze.height) * WorldLayer.T - _window.size).max(Vector2.ZERO)
-	var aim := ((_world.hero_at + Vector2(0.5, 0.5)) * WorldLayer.T - _window.size / 2).clamp(Vector2.ZERO, most)
-	_camera = _camera.lerp(aim, part).clamp(Vector2.ZERO, most)
+	var most := Vector2(maze.width, maze.height) * WorldLayer.T - _window.size
+	var least := (most / 2).min(Vector2.ZERO)      # a map smaller than the screen sits in the middle
+	most = most.max(least)
+	var aim := ((_world.hero_at + Vector2(0.5, 0.5)) * WorldLayer.T - _window.size / 2).clamp(least, most)
+	_camera = _camera.lerp(aim, part).clamp(least, most)
 	_filmed = maze
 	_place((_camera * _window.scale).round() / _window.scale)
 	# what is on screen now counts as seen
@@ -171,11 +178,15 @@ func _feed(layer: WorldLayer, maze: Maze, z: int) -> void:
 func _fit(maze: Maze) -> void:
 	var cells := Vector2(maze.width, maze.height) * WorldLayer.T
 	var frame := 0.0 if bleed > 0.0 else FRAME
+	var around := Vector2i.ZERO
 	var zoom := minf((size.x + (bleed - frame) * 2) / cells.x, (size.y - frame * 2) / cells.y)
 	if _scrolls():
 		var room := size + Vector2((bleed - frame) * 2, -frame * 2)
 		zoom = (room.x if bleed > 0.0 else minf(room.x, room.y)) / (ACROSS * WorldLayer.T)
-		cells = cells.min(room / zoom)
+		around = Vector2i(((room / zoom - cells) / WorldLayer.T / 2).ceil()).max(Vector2i.ZERO) + Vector2i.ONE
+		cells = room / zoom
+	for layer: WorldLayer in [_world, _rift, _front]:
+		layer.around = around
 	_window.size = cells
 	_window.scale = Vector2(zoom, zoom)
 	_window.position = ((size - cells * zoom) / 2).round()
@@ -215,11 +226,12 @@ func _animate(from: Rules.State, dir: String, kind: String) -> void:
 	_fit(_play.maze)
 	_feed(_world, _play.maze, from.pos.z)
 	_world.hero = kind != "shift"
+	_world.pose = 0
 	_world.hero_alpha = 1.0
 	var time := 0.1
 	if kind == "walk":
 		var way := to.pos - from.pos
-		time = _play.step_time + 0.035 * (absi(way.x) + absi(way.y) - 1)   # longer when she slides
+		time = _play.pace + 0.035 * (absi(way.x) + absi(way.y) - 1)   # longer when she slides
 	elif kind == "shift":
 		time = 0.34
 		_feed(_rift, _play.maze, to.pos.z)
@@ -231,13 +243,26 @@ func _animate(from: Rules.State, dir: String, kind: String) -> void:
 		(_rift.material as ShaderMaterial).set_shader_parameter("center", (_flat(to.pos) + Vector2(0.5, 0.5)) * WorldLayer.T)
 	_tween = create_tween()
 	_tween.tween_method(_frame.bind(from, dir, kind), 0.0, 1.0, time)
-	_tween.tween_callback(settled.emit)
+	_tween.tween_callback(_finish.bind(time))
+	_began = _clock - _late
+	if _late > 0.0:
+		_tween.custom_step(_late)
+
+
+func _finish(time: float) -> void:
+	_late = clampf(_clock - _began - time, 0.0, 0.05)
+	settled.emit()
+	_late = 0.0
 
 
 func _frame(p: float, from: Rules.State, dir: String, kind: String) -> void:
 	match kind:
 		"walk":
-			_world.hero_at = _flat(from.pos).lerp(_flat(_play.now.pos), p)
+			var way := _flat(_play.now.pos - from.pos)
+			_world.hero_at = _flat(from.pos) + way * p
+			# a foot forward in the first half of a tile, the other foot on the next tile; no steps while sliding
+			var walked := p * way.length()
+			_world.pose = 0 if walked > 0.55 else 1 + (from.pos.x + from.pos.y) % 2
 		"bump":
 			var d: Vector3i = Rules.DIRS[dir]
 			_world.hero_at = _flat(from.pos) + _flat(d) * sin(p * PI) * 0.18

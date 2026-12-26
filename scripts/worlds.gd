@@ -29,15 +29,15 @@ const ALENA := preload("res://art/alena.png")
 
 
 static func floor_region(world: int, x: int, y: int) -> Rect2:
-	return Rect2((x * 7 + y * 13 + world * 5) % 5 * 16, world * 20 + 4, 16, 16)
+	return Rect2(posmod(x * 7 + y * 13 + world * 5, 5) * 32, world * 40 + 8, 32, 32)
 
 
-static func wall_region(world: int) -> Rect2:
-	return Rect2(80, world * 20, 16, 20)
+static func wall_region(world: int, x := 0, y := 0) -> Rect2:
+	return Rect2(160 + posmod(x * 5 + y * 3 + x * y, 3) * 32, world * 40, 32, 40)
 
 
 static func thing_region(tile: String, frame: int) -> Rect2:
-	return Rect2(frame * 16, ROWS.find(tile) * 20, 16, 20)
+	return Rect2(frame * 32, ROWS.find(tile) * 40, 32, 40)
 
 
 ## Draws one tile, for buttons and the guide.

@@ -8,9 +8,10 @@ signal ended
 signal spotted                                             ## she has seen a new part of a big map
 
 ## Seconds per tile. Higher is slower.
-@export_range(0.05, 0.5, 0.005) var step_time := 0.105
+@export_range(0.05, 0.5, 0.005) var step_time := 0.14
 ## Seconds a direction must be held before she takes a second step. Keep it longer than step_time.
-@export_range(0.1, 1.0, 0.01) var hold_delay := 0.23
+## Her first step takes this long too, so she walks on without a pause.
+@export_range(0.1, 1.0, 0.01) var hold_delay := 0.19
 
 var maze: Maze
 var now: Rules.State
@@ -22,6 +23,7 @@ var face := "d"
 var flip := false
 var far := false           ## big maps only: looking at a whole map from above
 var busy := false          ## an animation is running
+var pace := 0.14           ## seconds per tile for the step she is taking
 
 var _seen: Array[Dictionary] = []   ## big maps only: the cells she has seen, for each map
 var _held := ""
@@ -130,8 +132,12 @@ func release(dir := "") -> void:
 func _process(delta: float) -> void:
 	if _held != "":
 		_wait -= delta
-	if maze == null or busy:
-		return
+	if maze != null and not busy:
+		_go_on()
+
+
+## Take the next step, if there is one to take.
+func _go_on() -> void:
 	if now.over():
 		calm()
 	elif _queue != "":
@@ -146,7 +152,7 @@ func _process(delta: float) -> void:
 		if goal.x >= 0:
 			goal = Vector2i(-1, -1)
 			changed.emit()
-		if _held != "" and _wait <= 0.0 and _safe(maze.at(now.pos + Rules.DIRS[_held])):
+		if _held != "" and _wait <= 0.001 and _safe(maze.at(now.pos + Rules.DIRS[_held])):
 			move(_held)
 
 
@@ -162,6 +168,7 @@ func move(dir: String) -> void:
 	view = now.pos.z
 	far = false
 	note = ""
+	pace = maxf(step_time, _wait) if dir == _held else step_time
 	busy = true
 	if next == null:
 		_route = ""
@@ -182,6 +189,8 @@ func settle() -> void:
 	if now.over():
 		ended.emit()
 	changed.emit()
+	if not busy:
+		_go_on()   # right away, not a frame later, or walking would stutter
 
 
 ## Space: shift if there is only one way to go.
