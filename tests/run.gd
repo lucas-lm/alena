@@ -148,6 +148,18 @@ func _run() -> void:
 			await process_frame
 		check(play.now.won and main.get_node("%Say").visible, "stage %d can be finished by keyboard" % (i + 1))
 
+	# every world has its own shift sound, and none of them is cut off at full volume
+	var sound: Sound = main.get_node("%Sound")
+	var sounds := {}
+	for w in Worlds.ALL.size():
+		var data := sound._shift_sound(w).data
+		var loudest := 0
+		for i in range(0, data.size(), 2):
+			loudest = maxi(loudest, absi(data.decode_s16(i)))
+		check(loudest > 6000 and loudest < 29500, "the sound of %s has a good volume: %d" % [Worlds.ALL[w].name, loudest])
+		sounds[data] = true
+	check(sounds.size() == 5, "every world sounds different")
+
 	# controls, with animations running
 	board.still = false
 	var one := "#######\n#S..#.#\n##.##.#\n#...#.#\n#.#...#\n#.#.#E#\n#######"
@@ -177,6 +189,11 @@ func _run() -> void:
 	tap(KEY_SPACE)
 	await create_timer(0.5).timeout
 	check(play.now.pos.z != z, "Space shifts")
+	play.undo()
+	play.shift_any()
+	var opening: Vector2 = board._rift.material.get_shader_parameter("opening")
+	check(opening.x < 10.0 and board._world.modulate == Color.WHITE, "a second shift starts closed and without a jump, got %s" % opening)
+	await create_timer(0.5).timeout
 	play.undo()
 	check(play.now.pos.z == z, "undo takes the shift back")
 	await process_frame

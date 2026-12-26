@@ -11,6 +11,8 @@ This file has what the code does not show.
 - The screen is always 12 tiles across. Stages 1 to 10 are 12 by 12, so they fit on one screen, as in Bomberman. Larger maps scroll, as in Brawl Stars, but they stay puzzles.
 - Shifting is inspired by Kaguya's power in Naruto: Alena stays where she is and the world around her is replaced.
   She does not jump. She can only shift to a neighbouring world.
+- The shift must be smooth: one even opening of 0.34 seconds. A version with a pause, a shake and flying bits was tried,
+  and the owner did not like it.
 - On an upright phone the maze always fills the full width of the screen. The world fills the whole screen on every device,
   and the controls float over it: over the outer walls of a 12 by 12 maze, never over a tile she can walk on, and on a big map never over her.
 - On a wide screen the 12 tiles fit the height. The world goes on at the sides, but on a big map mist hides it there.
@@ -131,8 +133,14 @@ To open a web export at a certain stage, put `"args":["--","--stage=11"]` in `GO
 - **The hint covered the maze when the game opened.** A wrapping `Label` only knows its height a frame too late,
   so `main.gd` measures and draws that text itself.
 
+- **Walls looked like stripes,** because each wall drew its own dark front. `Worlds.draw_wall()` draws the front only where
+  the tile below is open, and the uneven upper edge only where the tile above is open.
+- **A shift could start with a flash.** The rift keeps its last size, so `board.gd` sets it before the first picture of an animation.
+
 ## Not finished, or not tested
 
+- Frost and marsh still look a bit like a grid, because their trees and mushrooms stand one on each tile.
+- The kites in the sky can be too many in one stage. `EXTRAS` and `RARE` in `worlds.gd` say what stands among the walls and how often.
 - Stages 1 and 2 are drawn by hand. For stages 3 to 10 the idea and the long walls were set by hand, and a search filled in the
   rest, so that the solution has a good length and really uses the idea. The search tool is not in the project.
 - The owner likes the scrolling screen for bigger maps, so it stays. Still open: the size of the rift when looking, hiding
