@@ -8,14 +8,18 @@ This file has what the code does not show.
 - Cozy 2D pixel art puzzle game. No story and no enemies for now, only mechanics.
 - It must stay easy to create stages and to grow the game.
 - Stages start with one world. Later ones get harder through more worlds, more kinds of obstacles and bigger maps.
-- The screen is always 12 tiles across. Stages 1 to 10 are 12 by 12, so they fit on one screen, as in Bomberman. Larger maps scroll, as in Brawl Stars, but they stay puzzles.
-- Shifting is inspired by Kaguya's power in Naruto: Alena stays where she is and the world around her is replaced.
-  She does not jump. She can only shift to a neighbouring world.
-- The shift must be smooth: one even opening of 0.34 seconds. A version with a pause, a shake and flying bits was tried,
-  and the owner did not like it.
-- On an upright phone the maze always fills the full width of the screen. The world fills the whole screen on every device,
-  and the controls float over it: over the outer walls of a 12 by 12 maze, never over a tile she can walk on, and on a big map never over her.
-- On a wide screen the 12 tiles fit the height. The world goes on at the sides, but on a big map mist hides it there.
+- The screen is always 12 tiles across, on an upright phone the full width. Bigger maps scroll. ([0002](docs/decisions/0002-big-maps-scroll.md), [0003](docs/decisions/0003-twelve-tiles-across.md))
+- Shifting replaces the world around Alena. She does not jump, and can only shift to a neighbouring world. ([0001](docs/decisions/0001-the-world-shifts-not-alena.md))
+- The shift is one smooth opening: no pauses, shaking or flying bits. ([0006](docs/decisions/0006-a-smooth-shift.md))
+- The world fills the whole screen and the controls float over it, never over a tile she can walk on in a 12 by 12 maze,
+  and never over her on a big map. ([0005](docs/decisions/0005-full-screen-world.md))
+- No keys and doors for now. ([0004](docs/decisions/0004-no-keys-and-doors-for-now.md))
+
+## Decisions
+
+The reasons behind these rules are in `docs/decisions/`, one file for each decision. Read the record before changing something it
+covers, and ask the owner before going against it. When the owner decides something new, or turns something down, add a record;
+`docs/decisions/README.md` says when and how.
 
 ## Set up
 
@@ -132,7 +136,6 @@ To open a web export at a certain stage, put `"args":["--","--stage=11"]` in `GO
   The tests do this for every stage on six upright phones and eight other screens.
 - **The hint covered the maze when the game opened.** A wrapping `Label` only knows its height a frame too late,
   so `main.gd` measures and draws that text itself.
-
 - **Walls looked like stripes,** because each wall drew its own dark front. `Worlds.draw_wall()` draws the front only where
   the tile below is open, and the uneven upper edge only where the tile above is open.
 - **A shift could start with a flash.** The rift keeps its last size, so `board.gd` sets it before the first picture of an animation.
@@ -143,12 +146,7 @@ To open a web export at a certain stage, put `"args":["--","--stage=11"]` in `GO
 - The kites in the sky can be too many in one stage. `EXTRAS` and `RARE` in `worlds.gd` say what stands among the walls and how often.
 - Stages 1 and 2 are drawn by hand. For stages 3 to 10 the idea and the long walls were set by hand, and a search filled in the
   rest, so that the solution has a good length and really uses the idea. The search tool is not in the project.
-- The owner likes the scrolling screen for bigger maps, so it stays. Still open: the size of the rift when looking, hiding
-  what she has not seen, and how long a big stage should be. Stage 11 is the only one so far.
-- The owner chose 12 tiles across, also because the half tiles at the edges show that there is more to reach.
 - The art has 32 pixels per tile. Only the key and the doors are still the old 16-pixel art, doubled.
-- Keys and doors were taken out of the stages for now, at the owner's wish, to see the shifting more clearly. The rules, art and
-  tests are still there. To bring them back, add `k` and `D` to the lists in `builder.gd` and `main.gd` again.
 - The in-game builder does not scroll, so big maps are hard to edit in it.
 - The gamepad buttons are set up but were never tried on a real gamepad.
 - Only the web export is set up.
