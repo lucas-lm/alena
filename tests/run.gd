@@ -114,6 +114,25 @@ func _run() -> void:
 	var play: Play = main.get_node("%Play")
 	var board: Board = main.get_node("%Board")
 
+	# the title screen: the world shifts around her, and Play opens the first stage
+	var title: TitleScreen = main.get_node("%Title")
+	var album: StageAlbum = main.get_node("%Album")
+	check(title.visible and not main.get_node("%Hud").visible, "the game starts with the title")
+	var living := Maze.parse(TitleScreen.MAP)
+	check(living.error == "" and living.maps.size() == 5, "the maze of the title can be read")
+	var ways := Rules.begin(living)
+	for m in TitleScreen.ROUND:
+		var to := Rules.step(living, ways, m)
+		check(to != null, "the title can shift all the way round")
+		ways = to if to else ways
+	check(ways.pos == living.start, "and ends where it began")
+	key(KEY_RIGHT, true)
+	key(KEY_RIGHT, false)
+	await process_frame
+	check(play.now.steps == 0, "she does not walk on the title screen")
+	tap(KEY_SPACE)
+	await process_frame
+	check(not title.visible and main.get_node("%Hud").visible and main.stage == 0, "Space starts stage 1")
 	_check_controls(main, "right after the start")
 
 	# every stage can be read, written back and solved in the number of steps it claims
@@ -147,6 +166,72 @@ func _run() -> void:
 			tap(keys[m])
 			await process_frame
 		check(play.now.won and main.get_node("%Say").visible, "stage %d can be finished by keyboard" % (i + 1))
+
+	# the album knows what is finished
+	main.show_stages()
+	await process_frame
+	for i in main.stages.size():
+		check(album._done[i], "stage %d is finished in the album" % (i + 1))
+	main._best.erase_section_key("steps", main._key(3))
+	main.show_stages()
+	check(album._done[2] and not album._done[3], "and what is not")
+	check(main._next_stage() == 3, "Continue goes to the stage that is not finished")
+	album._pick(0)
+	for k: Key in [KEY_RIGHT, KEY_RIGHT, KEY_SPACE]:
+		tap(k)
+	await process_frame
+	check(main.stage == 2 and not album.visible, "the arrow keys and Space pick a stage, got %d" % (main.stage + 1))
+	for screen: Vector2i in [Vector2i(360, 640), Vector2i(844, 390), Vector2i(1024, 768), Vector2i(1280, 800)]:
+		root.size = screen
+		await _wait(0.05)
+		main._arrange()
+		main.show_stages()
+		await process_frame
+		await process_frame
+		for i in album._cards.size():
+			var spot := album._cards[i].get_global_rect()
+			check(spot.size.x >= 44 and spot.position.x >= 0 and spot.end.x <= main.size.x + 1, "%s: stage %d can be tapped in the album: %s" % [screen, i + 1, spot])
+	click(album._cards[1].get_global_rect().get_center())
+	await _wait(0.1)
+	check(main.stage == 1 and not album.visible, "a click on a photo opens that stage")
+	main.show_stages()
+	album._pick(main.stages.size())
+	tap(KEY_SPACE)
+	await process_frame
+	check(board.building and not album.visible, "the last card opens the builder")
+	main.open_stage(1)
+	for screen: Vector2i in [Vector2i(360, 640), Vector2i(844, 390), Vector2i(1280, 800)]:
+		root.size = screen
+		await _wait(0.05)
+		main._arrange()
+		main.open_stage(10)          # the one with the most elements
+		for page: String in ["_show_help", "_show_elements"]:
+			main.call(page)
+			await _wait(0.1)
+			var paper: Rect2 = main.get_node("%HelpPaper").get_global_rect()
+			check(main.get_global_rect().encloses(paper) and paper.size.y > 200, "%s: %s fits: %s" % [screen, page, paper])
+			if page == "_show_help":
+				check(main.get_node("%HelpList").size.y <= main.get_node("%HelpScroll").size.y + 1, "%s: every option shows without scrolling" % screen)
+	# the menu by keyboard: down to the elements, back, and Space on the first option goes on playing
+	main._show_help()
+	tap(KEY_DOWN)
+	tap(KEY_SPACE)
+	await process_frame
+	check(main.get_node("%HelpTiles").visible and main.get_node("%HelpTiles").get_child_count() > 0, "the menu opens the guide")
+	check(main.get_node("%AboutText").text == main.stages[main.stage].hint and main.get_node("%About").visible, "the guide has the text about the stage")
+	tap(KEY_ESCAPE)
+	await process_frame
+	check(main.get_node("%Help").visible and main.get_node("%MenuBox").visible, "Esc goes back to the menu")
+	tap(KEY_SPACE)
+	await process_frame
+	check(not main.get_node("%Help").visible and play.now.steps == 0, "Space keeps playing")
+	main._show_help()
+	click(Vector2(8, main.size.y - 8))
+	await process_frame
+	check(not main.get_node("%Help").visible, "a click beside the menu closes it")
+	root.size = Vector2i(1000, 760)
+	await _wait(0.05)
+	main._arrange()
 
 	# every world has its own shift sound, and none of them is cut off at full volume
 	var sound: Sound = main.get_node("%Sound")

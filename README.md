@@ -19,8 +19,9 @@ She can only shift to a neighbouring world, and only if that spot is open there.
 | Walk | Arrow buttons, a swipe, or tap a tile | Arrows or WASD | D-pad |
 | Shift | Round buttons. Hold one to look first, slide away to cancel | Space, or E for up and Q for down | A, or RB for up and LB for down |
 | Undo, restart | Buttons | Z, R | B, Y |
-| Menu: stages, builder, sound, tiles | Button | Esc | |
+| Menu: guide, stages, sound | Button | Esc | |
 
+In the menus, the arrows choose and Space accepts. Esc goes back.
 Holding a direction keeps her walking, but she stops before ice, poison and spikes.
 
 ## Make a stage
@@ -60,9 +61,9 @@ and the small maps show just what she has seen. Tap one to see it large.
 ```
 
 1. Right-click `stages/` > Create New > Resource > `StageData`, and fill in the map in the inspector.
-   "Copy text" in the in-game builder (Build) gives you a map to paste in.
+   "Copy text" in the in-game builder (Stages > Build your own) gives you a map to paste in.
 2. Press **Check stage**. It says whether the stage can be solved, and fills in the shortest solution.
-3. Open `main.tscn`, select `Main`, and drag the file into **Stages**.
+3. Open `main.tscn`, select `Main`, and drag the file into **Stages**. It gets its photo in the album by itself.
 
 ## Change things
 
@@ -97,7 +98,8 @@ The build does not use threads, so it works on GitHub Pages and itch.io.
 | `scripts/board.gd`, `world_layer.gd`, `rift.gdshader` | Drawing and animation of the maze |
 | `scripts/air.gd` | What drifts through the air of each world: snow, leaves, spores |
 | `scripts/worlds.gd` | Names, colours and pictures of the worlds and tiles |
-| `scripts/main.gd` | Everything that floats over the maze, where it goes on phones and computers, and the menu |
+| `scripts/main.gd` | Everything that floats over the maze, where it goes on phones and computers, and the pause menu |
+| `scripts/title.gd`, `stage_album.gd` | The title screen, and the album to pick a stage from |
 | `scripts/dpad.gd`, `shift_pad.gd`, `map_button.gd`, `icon_button.gd` | The arrows, the round shift buttons, the small maps, the buttons with a pixel icon |
 | `scripts/builder.gd` | The in-game stage builder |
 | `scripts/sound.gd` | Synthesised sounds, with one for shifting into each world; there are no sound files |

@@ -11,6 +11,8 @@ Each file here is one decision about Alena, whether about the game, its look or 
 | [0004](0004-no-keys-and-doors-for-now.md) | No keys and doors for now | Accepted, for now |
 | [0005](0005-full-screen-world.md) | The world fills the screen, the controls float over it | Accepted |
 | [0006](0006-a-smooth-shift.md) | The shift is one smooth opening | Accepted |
+| [0007](0007-stages-in-a-photo-album.md) | The stages are photos in an album | Accepted |
+| [0008](0008-a-short-pause-menu.md) | A short pause menu, with the guide on its own page | Accepted |
 
 ## When to write one
 

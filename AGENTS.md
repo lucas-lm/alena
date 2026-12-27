@@ -13,6 +13,8 @@ This file has what the code does not show.
 - The shift is one smooth opening: no pauses, shaking or flying bits. ([0006](docs/decisions/0006-a-smooth-shift.md))
 - The world fills the whole screen and the controls float over it, never over a tile she can walk on in a 12 by 12 maze,
   and never over her on a big map. ([0005](docs/decisions/0005-full-screen-world.md))
+- Stages are picked from photos in an album, without stars. ([0007](docs/decisions/0007-stages-in-a-photo-album.md))
+- The pause menu is one short list, and the explanations are in its Guide. ([0008](docs/decisions/0008-a-short-pause-menu.md))
 - No keys and doors for now. ([0004](docs/decisions/0004-no-keys-and-doors-for-now.md))
 
 ## Decisions
@@ -58,7 +60,7 @@ xvfb-run -a -s "-screen 0 1700x1700x24" godot --rendering-driver opengl3 --audio
   --resolution 780x1328 -s tests/screenshot.gd -- 2 ddl /tmp/alena.png
 ```
 
-That is stage 2 after three moves. `tests/screenshot.gd` explains the other options, such as stopping halfway through a shift.
+That is stage 2 after three moves. Put `title` or `stages` in place of the number for those screens. `tests/screenshot.gd` explains the other options, such as stopping halfway through a shift.
 Useful sizes: `780x1328` phone, `1400x660` with `touch` for a phone on its side, `1000x760` computer.
 
 ## Add a new kind of tile
@@ -75,7 +77,7 @@ Every tile needs:
    Run the import again.
 5. `scripts/map_button.gd`: its colour on the small maps, in `MARKS`.
 6. `scripts/builder.gd`: the letter in the list in `_ready()`, so it can be painted.
-7. `scripts/main.gd`: the letter in the list in `_show_help()`, so the game explains it.
+7. `scripts/main.gd`: the letter in the list in `_show_elements()`, so the guide explains it.
 8. `tests/run.gd` and `README.md`: a `rule(...)` check, and a line in the table of map letters.
 
 Only for some tiles:

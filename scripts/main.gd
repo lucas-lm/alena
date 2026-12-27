@@ -21,26 +21,6 @@ var _shortest := 0
 func _ready() -> void:
 	_best.load(records)
 	_board.setup(_play)
-	for i in stages.size():
-		var b := Button.new()
-		b.text = str(i + 1)
-		b.tooltip_text = stages[i].title
-		b.focus_mode = FOCUS_NONE
-		b.toggle_mode = true
-		b.custom_minimum_size = Vector2(30, 0)
-		b.size_flags_horizontal = SIZE_EXPAND_FILL
-		b.add_theme_font_override("font", get_theme_font("font", "Label"))   # the pixel font's 5 looks like an S
-		for s: String in ["normal", "hover", "pressed", "hover_pressed"]:
-			var box: StyleBox = get_theme_stylebox(s, "Button").duplicate()
-			box.content_margin_left = 0
-			box.content_margin_right = 0
-			b.add_theme_stylebox_override(s, box)
-		b.draw.connect(func() -> void:
-			if _best.has_section_key("steps", _key(i)):
-				b.draw_rect(Rect2(0, b.size.y - 4, b.size.x, 4), Color("ffd166")))
-		b.pressed.connect(open_stage.bind(i))
-		%Stages.add_child(b)
-
 	_play.changed.connect(_refresh)
 	_play.animate.connect(_on_move)
 	_play.ended.connect(_on_ended)
@@ -62,39 +42,131 @@ func _ready() -> void:
 	%ShiftPad.peeked.connect(_play.peek)
 	%Undo.pressed.connect(_play.undo)
 	%Restart.pressed.connect(_play.restart)
-	%Mode.pressed.connect(func() -> void:
-		if _board.building:
-			open_stage(maxi(stage, 0))
-		else:
-			build())
-	%SoundButton.pressed.connect(func() -> void:
-		_sound.on = not _sound.on
-		%SoundButton.text = "Sound on" if _sound.on else "Sound off"
-		_sound.beep(520, 0.1)
-		if _sound.on:
-			_sound.warm_up())
+	%SoundButton.pressed.connect(_set_sound.bind(true))
+	%Title.sound_pressed.connect(_set_sound.bind(true))
+	%Title.play_pressed.connect(func() -> void: open_stage(_next_stage()))
+	%Title.stages_pressed.connect(show_stages)
+	%Title.shift_due.connect(_play.move)
+	%Album.chosen.connect(open_stage)
+	%Album.build_pressed.connect(build)
+	%Album.closed.connect(_leave_stages)
+	_on_paper(%ElementsBack, true)
+	%ToElements.pressed.connect(_show_elements)
+	%ElementsBack.pressed.connect(_show_help)
+	%ToStages.pressed.connect(show_stages)
+	%ToTitle.pressed.connect(show_title)
 	%Menu.pressed.connect(_show_help)
 	%CloseHelp.pressed.connect(%Help.hide)
+	%Help.gui_input.connect(func(event: InputEvent) -> void:     # a tap beside the sheet closes it too
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			%Help.hide())
 	%BarPlay.pressed.connect(func() -> void: open_stage(maxi(stage, 0)))
 	%Say.resized.connect(_place_say)
 	%Toast.draw.connect(_draw_toast)
 	resized.connect(_arrange)
 	_arrange()
-	open_stage(_first_stage())
+	_set_sound(false)
+	if _first_stage() < 0:
+		show_title()
+	else:
+		open_stage(_first_stage())
 
 
-## Stage 1, or another one with "-- --stage=11" on the command line or in the args of a web page.
+## -1 for the title screen, or a stage with "-- --stage=11" on the command line or in the args of a web page.
 func _first_stage() -> int:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--stage="):
 			return clampi(int(arg.trim_prefix("--stage=")) - 1, 0, stages.size() - 1)
+	return -1
+
+
+# ---- Screens: the title, the album of the stages, a stage and the builder ----
+
+var _titled := false       ## the title screen shows; its maze runs on the same board as the stages
+
+## Hides the other screens and lifts a dark curtain, so nothing changes with a jump.
+func _change_screen(title: bool, album: bool) -> void:
+	var stays: bool = title == _titled and album == %Album.visible
+	%Help.hide()
+	_titled = title
+	%Title.visible = title
+	%Album.visible = album
+	%Hud.visible = not title and not album
+	_board.visible = not album
+	if stays:
+		return
+	%Curtain.show()
+	%Curtain.modulate.a = 1.0
+	var lift := create_tween()
+	lift.tween_property(%Curtain, "modulate:a", 0.0, 0.3)
+	lift.tween_callback(%Curtain.hide)
+
+
+func show_title() -> void:
+	_change_screen(true, false)
+	_board.edited = null
+	stage = _next_stage()
+	_play.open(Maze.parse(TitleScreen.MAP))
+	_make_maps()
+	_layout()
+	_refresh()
+	%Title.open(not _best.has_section("steps") and not _best.has_section_key("game", "last"), "%d  %s" % [stage + 1, stages[stage].title], _sound.on)
+
+
+func show_stages() -> void:
+	_play.calm()
+	var done: Array[bool] = []
+	for i in stages.size():
+		done.append(_best.has_section_key("steps", _key(i)))
+	var from_title := _titled
+	_change_screen(false, true)
+	_back_to_title = from_title or _board.building
+	%Album.open(stages, done, maxi(stage, 0))
+
+
+var _back_to_title := false
+
+func _leave_stages() -> void:
+	if _back_to_title:
+		show_title()
+	else:
+		_change_screen(false, false)
+
+
+## The stage she played last if it is not finished yet, otherwise the first one that is not.
+func _next_stage() -> int:
+	var last := -1
+	for i in stages.size():
+		if _key(i) == _best.get_value("game", "last", ""):
+			last = i
+	if last >= 0 and not _best.has_section_key("steps", _key(last)):
+		return last
+	for i in stages.size():
+		if not _best.has_section_key("steps", _key(i)):
+			return i
 	return 0
 
 
+## Remembers the choice. Turning it on makes the sounds ahead of time.
+func _set_sound(turn: bool) -> void:
+	_sound.on = _best.get_value("game", "sound", false) != turn
+	%SoundButton.text = "Sound: on" if _sound.on else "Sound: off"
+	%Title.set_sound(_sound.on)
+	if turn:
+		_best.set_value("game", "sound", _sound.on)
+		_best.save(records)
+		_sound.beep(520, 0.1)
+	if _sound.on:
+		_sound.warm_up()
+
+
 func open_stage(n: int) -> void:
-	%Help.hide()
+	_change_screen(false, false)
 	stage = n
 	_board.edited = null
+	if n >= 0 and _best.get_value("game", "last", "") != _key(n):
+		_best.set_value("game", "last", _key(n))
+		_best.save(records)
 	var maze := _builder.maze if n < 0 else Maze.parse(stages[n].map)
 	_shortest = Rules.solve(maze).length() if n < 0 else stages[n].shortest
 	_play.open(Maze.parse(maze.to_text()))
@@ -104,7 +176,7 @@ func open_stage(n: int) -> void:
 
 
 func build() -> void:
-	%Help.hide()
+	_change_screen(false, false)
 	_play.calm()
 	_play.busy = false
 	_builder.open(stages[1].map)
@@ -120,8 +192,21 @@ const MOVES := { "walk_left": "l", "walk_right": "r", "walk_up": "u", "walk_down
 
 func _unhandled_input(event: InputEvent) -> void:
 	if %Help.visible:
-		if event.is_action_pressed("shift_any") or event.is_action_pressed("ui_cancel"):
-			%Help.hide()
+		_help_input(event)
+		return
+	var yes := event.is_action_pressed("shift_any") or event.is_action_pressed("ui_accept")
+	if _titled:
+		if yes:
+			open_stage(_next_stage())
+		return
+	if %Album.visible:
+		if yes:
+			%Album.accept()
+		elif event.is_action_pressed("ui_cancel") or event.is_action_pressed("undo"):
+			_leave_stages()
+		for action: String in MOVES:
+			if event.is_action_pressed(action) and MOVES[action] in "lrud":
+				%Album.press(MOVES[action])
 		return
 	if event.is_action_pressed("ui_cancel"):
 		_show_help()
@@ -137,7 +222,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_play.undo()
 	elif event.is_action_pressed("restart"):
 		_play.restart()
-	elif %Say.visible and (event.is_action_pressed("shift_any") or event.is_action_pressed("ui_accept")):
+	elif %Say.visible and yes:
 		(%SayButtons.get_child(0) as Button).pressed.emit()
 	elif event.is_action_pressed("shift_any"):
 		_play.shift_any()
@@ -149,6 +234,8 @@ func _notification(what: int) -> void:
 
 
 func _on_move(_from: Rules.State, _dir: String, kind: String) -> void:
+	if _titled:
+		return
 	match kind:
 		"bump":
 			_sound.beep(110, 0.08)
@@ -250,7 +337,7 @@ func _layout() -> void:
 		_put(_board, Vector2(0, head), room)
 		var tools := Vector2(room.x + EDGE, head) if beside else Vector2(EDGE, head + room.y + 6)
 		_put(%Scroll, tools, Vector2(size.x - EDGE, bottom) - tools)
-	%HelpScroll.custom_minimum_size.x = minf(size.x - 32, 480)
+	_fit_help()
 
 
 func _put(node: Control, at: Vector2, box: Vector2) -> void:
@@ -302,11 +389,7 @@ func _refresh() -> void:
 
 	var back: Color = Worlds.ALL[maze.worlds[view]].back
 	create_tween().tween_property(%Back, "color", back, 0.3)
-	%Mode.text = "Play" if building else "Build"
 	%StageName.text = "Build a stage" if building else ("Your stage" if stage < 0 else stages[stage].title)
-	for i in stages.size():
-		(%Stages.get_child(i) as Button).set_pressed_no_signal(i == stage and not building)
-		%Stages.get_child(i).queue_redraw()
 
 	if %Maps.get_child_count() != maze.maps.size():
 		_make_maps()
@@ -325,7 +408,6 @@ func _refresh() -> void:
 		else:
 			b.detail = "Too far to shift" if absi(b.z - now.pos.z) > 1 else _play.describe(b.z)
 		b.refresh()
-	%Keys.visible = not touch
 	%Keys.text = _keys_text(maze)
 	if building:
 		%Say.hide()
@@ -407,7 +489,8 @@ func _show_say() -> void:
 			_say_button("Back to building", build)
 		elif stage < stages.size() - 1:
 			_say_button("Next stage", open_stage.bind(stage + 1))
-		_say_button("Play again", _play.restart)
+		_say_button("Replay", _play.restart)
+		_say_button("Stages", show_stages)
 	else:
 		%SayTitle.text = "The poison won" if now.dead == "poison" else "Ouch, spikes"
 		%SayText.text = "Undo as far back as you like."
@@ -420,16 +503,23 @@ func _say_button(text: String, action: Callable) -> void:
 	var b := Button.new()
 	b.text = text
 	b.focus_mode = FOCUS_NONE
-	var first := %SayButtons.get_child_count() == 0
+	_on_paper(b, %SayButtons.get_child_count() == 0)
+	b.pressed.connect(action)
+	%SayButtons.add_child(b)
+
+
+## A button on a sheet of paper: dark for the one to press first, light for the others.
+func _on_paper(b: Button, first: bool) -> void:
+	b.remove_theme_color_override("font_color")
+	b.remove_theme_color_override("font_hover_color")
 	for s: String in ["normal", "hover"]:
+		b.remove_theme_stylebox_override(s)
 		var box: StyleBoxFlat = get_theme_stylebox(s, "Button").duplicate()
 		box.bg_color = INK if first else Color("e4d6bd")
 		b.add_theme_stylebox_override(s, box)
 	if not first:
 		b.add_theme_color_override("font_color", INK)
 		b.add_theme_color_override("font_hover_color", INK)
-	b.pressed.connect(action)
-	%SayButtons.add_child(b)
 
 
 func _place_say() -> void:
@@ -442,7 +532,42 @@ func _place_say() -> void:
 
 
 ## What the tiles in this stage do.
+var _option := 0           ## the option of the menu that Space presses
+
+## The menu during a stage: a list of options on a sheet of paper.
 func _show_help() -> void:
+	%HelpTitle.text = "Build a stage" if _board.building else "Paused"
+	_pick_option(0)
+	_open_sheet(false)
+
+
+func _pick_option(n: int) -> void:
+	_option = clampi(n, 0, %MenuBox.get_child_count() - 1)
+	for i in %MenuBox.get_child_count():
+		_on_paper(%MenuBox.get_child(i), i == _option)
+
+
+func _help_input(event: InputEvent) -> void:
+	var yes := event.is_action_pressed("shift_any") or event.is_action_pressed("ui_accept")
+	var back := event.is_action_pressed("ui_cancel")
+	var way := int(event.is_action_pressed("walk_down", true)) - int(event.is_action_pressed("walk_up", true))
+	if %HelpTiles.visible:
+		if yes or back:
+			_show_help()
+		%HelpScroll.scroll_vertical += way * 60
+	elif back:
+		%Help.hide()
+	elif yes:
+		(%MenuBox.get_child(_option) as Button).pressed.emit()
+	elif way != 0:
+		_pick_option(_option + way)
+
+
+## The second page of the menu: the text about this stage, and what each tile in it does.
+func _show_elements() -> void:
+	%HelpTitle.text = "Guide"
+	%AboutTitle.text = "" if stage < 0 else stages[stage].title
+	%AboutText.text = "" if stage < 0 else stages[stage].hint
 	for c in %HelpTiles.get_children():
 		c.queue_free()
 	for tile in "E#*~+x":   # k and D (key, door) are left out for now
@@ -451,14 +576,42 @@ func _show_help() -> void:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 14)
 		var icon := Control.new()
-		icon.custom_minimum_size = Vector2(40, 50)
+		icon.custom_minimum_size = Vector2(32, 40)
 		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		icon.draw.connect(func() -> void: Worlds.draw_icon(icon, tile, Vector2.ZERO, 2.5))
+		icon.draw.connect(func() -> void: Worlds.draw_icon(icon, tile, Vector2.ZERO, 2.0))
 		var text := Label.new()
 		text.text = "%s\n%s" % Worlds.TILES[tile]
+		text.add_theme_color_override("font_color", INK)
+		text.add_theme_font_size_override("font_size", 15)
 		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		text.size_flags_horizontal = SIZE_EXPAND_FILL
 		row.add_child(icon)
 		row.add_child(text)
 		%HelpTiles.add_child(row)
+	_open_sheet(true)
+
+
+func _open_sheet(elements: bool) -> void:
+	%MenuBox.visible = not elements
+	%HelpTiles.visible = elements
+	%About.visible = elements and not _board.building and %AboutText.text != ""
+	%Keys.visible = elements and not touch
+	%ElementsBack.visible = elements
+	%HelpScroll.scroll_vertical = 0
 	%Help.show()
+	if not elements:
+		_fit_help()
+		return
+	%HelpPaper.modulate.a = 0.0             # wrapped texts know their height a frame later
+	_fit_help()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_fit_help()
+	%HelpPaper.modulate.a = 1.0
+
+
+## The sheet is as high as what is on it, and the middle scrolls if that is more than the screen.
+func _fit_help() -> void:
+	var elements: bool = %HelpTiles.visible
+	var rest := 160.0 if elements else 100.0       # the heading, the edges and the button below
+	%HelpScroll.custom_minimum_size = Vector2(minf(size.x - 60, 360 if elements else 270), minf(%HelpList.get_combined_minimum_size().y, size.y - rest))
