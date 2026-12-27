@@ -47,8 +47,9 @@ jobs:
           echo "$TEMPLATES_SHA512  templates.tpz" | sha512sum -c
           unzip -o godot.zip
           install -D "Godot_v${GODOT}_linux.x86_64" ~/godot/godot
-          unzip -jo templates.tpz templates/web_nothreads_release.zip templates/version.txt \
-            -d ~/.local/share/godot/export_templates/"${GODOT/-/.}"
+          templates=~/.local/share/godot/export_templates/"${GODOT/-/.}"
+          mkdir -p "$templates"
+          unzip -jo templates.tpz templates/web_nothreads_release.zip templates/version.txt -d "$templates"
           rm godot.zip templates.tpz
 
       - name: Import
