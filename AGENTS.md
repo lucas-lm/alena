@@ -121,12 +121,13 @@ To try the result, serve `build/web` with any web server. Opening the file direc
 
 ## Playable page
 
-The owner plays the web export on a phone at https://claude.ai/artifact/7pL7zHFWvZjBBDiDYRaEPv, a private claude.ai artifact.
+The owner plays the web export on a phone at https://claude.ai/artifact/3aRnY8UXWJd63eYdad3PmW, a private claude.ai artifact.
+It is the only page: prototypes go there for the owner to try before anything is committed, so it can be ahead of `main`.
 
 - To update it, export, then replace the files that changed in that same artifact, so the link stays the same.
   Usually those are `index.pck` and `index.html`.
-- Godot writes a new `index.html` each time. Before replacing it, set its `<title>` to "Alena Godot build" and carry over
-  the `<meta name="claude:search">` line from the live page.
+- Godot writes a new `index.html` each time. Before replacing it, carry over the `<title>` and the
+  `<meta name="claude:search">` line from the live page, and change them if they no longer fit.
 
 To open a web export at a certain stage, put `"args":["--","--stage=11"]` in `GODOT_CONFIG` in its `index.html`.
 
