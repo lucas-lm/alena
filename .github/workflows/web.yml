@@ -1,0 +1,89 @@
+name: Test and publish
+
+# Every pull request is tested and exported. A push to main is also published on GitHub Pages.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  GODOT: 4.8-stable
+  GODOT_SHA512: 3b56f9fe8f0ea24c9af9ed820d6f7897664aef4aa0fba5fa8cfc2ed6022782bba1a7a1ca69b940e680b0e942b3e154c651db1609c9eb9c96f31f2fad8352193b
+  TEMPLATES_SHA512: 1a9f118018565249d83751c9278940b08c1c00bf5c02951a55741a122cefed497fe7178832ec3818b3887f7adab03b0e4f07b0526080325292d2a08679f7e307
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Only Godot and the one template that is needed are kept, not the download of 1.35 GB.
+      - name: Look for Godot from an earlier run
+        id: godot
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/godot
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT }}-web
+
+      - name: Download Godot
+        if: steps.godot.outputs.cache-hit != 'true'
+        working-directory: ${{ runner.temp }}
+        run: |
+          from="https://github.com/godotengine/godot/releases/download/$GODOT"
+          curl -fL --retry 3 -o godot.zip "$from/Godot_v${GODOT}_linux.x86_64.zip"
+          curl -fL --retry 3 -o templates.tpz "$from/Godot_v${GODOT}_export_templates.tpz"
+          echo "$GODOT_SHA512  godot.zip" | sha512sum -c
+          echo "$TEMPLATES_SHA512  templates.tpz" | sha512sum -c
+          unzip -o godot.zip
+          install -D "Godot_v${GODOT}_linux.x86_64" ~/godot/godot
+          templates=~/.local/share/godot/export_templates/"${GODOT/-/.}"
+          mkdir -p "$templates"
+          unzip -jo templates.tpz templates/web_nothreads_release.zip templates/version.txt -d "$templates"
+          rm godot.zip templates.tpz
+
+      - name: Import
+        run: ~/godot/godot --headless --path . --import
+
+      # Godot can end without an error code when a script does not load, so look for the last line too.
+      - name: Test
+        timeout-minutes: 5
+        run: |
+          ~/godot/godot --headless --path . -s tests/run.gd 2>&1 | tee "$RUNNER_TEMP/tests.log"
+          grep -qx "All good." "$RUNNER_TEMP/tests.log"
+
+      - name: Export for the web
+        run: |
+          mkdir -p build/web
+          ~/godot/godot --headless --path . --export-release Web build/web/index.html
+          for file in index.html index.js index.wasm index.pck; do test -s "build/web/$file"; done
+
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: build/web
+          retention-days: 7
+
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

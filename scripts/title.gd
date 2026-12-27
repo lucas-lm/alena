@@ -1,99 +1,56 @@
 class_name TitleScreen
 extends Control
-## The first screen: the name of the game and a few buttons, over a real maze in which the world shifts around Alena.
+## The first screen: the name of the game and a few buttons. Alena stands still while a rift opens around her,
+## as in the game, and replaces the landscape with that of the next world.
 
 signal play_pressed
 signal stages_pressed
 signal sound_pressed
-signal shift_due(dir: String)    ## time to show the next world
 
-## Her name, drawn by hand: at this size the A and the e of the font are hard to read.
-const NAME := [
-	"..####....##...........................",
-	".######...##...........................",
-	"##....##..##...........................",
-	"##....##..##...#####...######....#####.",
-	"########..##..##...##..#######.......##",
-	"########..##..##...##..##...##...######",
-	"##....##..##..#######..##...##..##...##",
-	"##....##..##..##.......##...##..##...##",
-	"##....##..##..##...##..##...##..##...##",
-	"##....##..##...#####...##...##...######",
-]
-const EVERY := 3.2               ## seconds between two shifts
-const ROUND := "DDUUUUDD"        ## from the garden down to the cave, up to the sky and back
-const MAP := "@ sky frost garden marsh cave
-###########
-###########
-###########
-###...#####
-##......###
-##.......##
-###.....###
-####...####
-###########
-###########
-###########
+const NAME := preload("res://art/title/name.png")
+const ZOOM := 2.0                ## the size of a dot of the pictures
+const EVERY := 4.5               ## seconds between two shifts
+const SHIFT := 0.9               ## how long one takes. Slower than in a stage, because here it is only to look at
+const ROUND: Array[int] = [2, 3, 4, 3, 2, 1, 0, 1]   ## from the garden down to the cave, up to the sky and back
+const START := 2                 ## in Worlds.ALL: the garden
+const SPARKS: Array[Vector2] = [Vector2(17, 14), Vector2(57, 10), Vector2(88, 33), Vector2(121, 29), Vector2(140, 47), Vector2(40, 40)]
 
-###########
-###########
-###########
-#####..####
-###...**###
-###...**.##
-##..*...###
-###..######
-###########
-###########
-###########
-
-###########
-###########
-###########
-####..#####
-##......###
-##+..S..E##
-###......##
-#####..####
-###########
-###########
-###########
-
-###########
-###########
-###########
-###..~#####
-###....~###
-##~.....###
-###...~.###
-####..#####
-###########
-###########
-###########
-
-###########
-###########
-###########
-#####..####
-###....x###
-##x......##
-##xx...####
-####..#####
-###########
-###########
-###########"
-
-const INKED := Rect2(-0.8, -0.8, 2.6, 3.0)   ## the dark edge around each dot of the name, a little thicker below
+var world: int:                  ## the one she is in, or going to
+	get: return ROUND[_turn]
 
 var _wait := EVERY
 var _turn := 0
+var _time := 0.0
+var _opened := 1.0               ## 0 to 1: how far the rift is open
+var _horizon := 400.0
+var _name_box := Rect2()
+var _old := Landscape.new()
+var _new := Landscape.new()      ## only seen through the rift
+var _air := Air.new()
+var _front := Control.new()      ## Alena and the name
 var _play := IconButton.new()
 var _stages := IconButton.new()
 var _sound := IconButton.new()
 
 
 func _ready() -> void:
+	texture_filter = TEXTURE_FILTER_NEAREST
+	clip_contents = true
+	var rift := ShaderMaterial.new()
+	rift.shader = preload("res://scripts/rift.gdshader")
+	_new.material = rift
+	for land: Landscape in [_old, _new]:
+		land.scale = Vector2(ZOOM, ZOOM)
+		add_child(land)
+	for c: Control in [_air, _front]:
+		c.mouse_filter = MOUSE_FILTER_IGNORE
+		add_child(c)
+	_air.clip_contents = true
+	_air.follow(Vector2.ZERO, ZOOM)
+	_front.draw.connect(_draw_front)
 	_play.strong = true
+	_play.raised = true
+	_stages.raised = true
 	_stages.words = "Stages"
 	for b: Array in [[_play, play_pressed], [_stages, stages_pressed], [_sound, sound_pressed]]:
 		b[0].pressed.connect(b[1].emit)
@@ -108,6 +65,9 @@ func open(fresh: bool, next: String, sound_on: bool) -> void:
 	set_sound(sound_on)
 	_wait = EVERY
 	_turn = 0
+	_opened = 1.0
+	_old.world = START
+	_air.enter(START)
 	show()
 	_layout()
 
@@ -117,40 +77,95 @@ func set_sound(on: bool) -> void:
 	_sound.tooltip_text = "Sound is on" if on else "Sound is off"
 
 
+## Opens the rift to the next world of the round.
+func shift() -> void:
+	_old.world = world
+	_turn = (_turn + 1) % ROUND.size()
+	_new.world = world
+	_opened = 0.0
+	_wait = EVERY
+	_air.enter(world)
+	_show_rift()
+
+
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
+	_time += delta
 	_wait -= delta
-	if _wait <= 0.0:
-		_wait = EVERY
-		shift_due.emit(ROUND[_turn])
-		_turn = (_turn + 1) % ROUND.length()
+	if _opened < 1.0:
+		_opened = minf(_opened + delta / SHIFT, 1.0)
+		if _opened == 1.0:
+			_old.world = world
+		_show_rift()
+	elif _wait <= 0.0:
+		shift()
+	for land: Landscape in [_old, _new]:
+		land.time = _time
+		land.queue_redraw()
+	_front.queue_redraw()
+
+
+## The same opening as in Board._frame().
+func _show_rift() -> void:
+	_new.visible = _opened < 1.0
+	_old.modulate = Color.WHITE.lerp(Color(0.55, 0.5, 0.62), smoothstep(0.0, 0.5, _opened)) if _new.visible else Color.WHITE
+	var reach := size.length() / ZOOM * Board.REACH
+	var rift: ShaderMaterial = _new.material
+	rift.set_shader_parameter("center", her_box().get_center() / ZOOM)
+	rift.set_shader_parameter("opening", Vector2(6.0 + reach * pow(_opened, 1.3), 1.0 + reach * pow(_opened, 2.4)))
 
 
 func _layout() -> void:
-	var low := size.y < 500                 # a phone on its side
+	var low := size.y < 500                 # a phone on its side: the buttons beside each other
 	var row := minf(size.x - 64, 270)
 	var big := 54.0 if low else 66.0
-	var y := size.y - (12.0 if low else size.y * 0.09) - big - 10 - 46
-	_play.position = Vector2((size.x - row) / 2, y).round()
+	if low:
+		_play.position = Vector2((size.x - row - 140) / 2, size.y - 14 - big).round()
+		_stages.position = _play.position + Vector2(row + 10, 0)
+		_stages.size = Vector2(130, big)
+	else:
+		_play.position = Vector2((size.x - row) / 2, size.y * 0.92 - big - 10 - 48).round()
+		_stages.position = _play.position + Vector2(0, big + 10)
+		_stages.size = Vector2(row, 48)
 	_play.size = Vector2(row, big)
-	_stages.position = _play.position + Vector2(0, big + 10)
-	_stages.size = Vector2(row, 46)
 	_sound.position = Vector2(size.x - 54, 10)
 	_sound.size = Vector2(44, 44)
-	queue_redraw()
+
+	_horizon = floorf((_play.position.y - (32.0 if low else 54.0)) / ZOOM) * ZOOM
+	for land: Landscape in [_old, _new]:
+		land.room = (size / ZOOM).ceil()
+		land.horizon = _horizon / ZOOM
+	_air.size = Vector2(size.x, _horizon + 8 * ZOOM)      # not under the ground
+	_front.size = size
+	# the name in the middle of the sky above her, as large as whole dots allow
+	var over := her_box().position.y
+	var dot := 3.0 if size.x > 560 and over > 330 else 2.0
+	var box := Vector2(NAME.get_size()) * dot
+	var top := 8.0 if low else maxf((over - box.y) * 0.36, 58.0 if size.x < box.x + 120 else 16.0)
+	_name_box = Rect2(Vector2((size.x - box.x) / 2, top).round(), box)
+	_show_rift()
 
 
-func _draw() -> void:
-	var across: int = NAME[0].length()
-	var dot := maxf(floorf(minf(size.x * 0.74 / across, size.y * 0.17 / NAME.size())), 2.0)
-	var at := Vector2((size.x - across * dot) / 2, size.y * (0.11 if size.y > size.x else 0.045)).round()
-	for part: Array in [[INKED, IconButton.INK], [Rect2(0, 0, 1, 1), IconButton.CREAM]]:   # the dark edge first, then the letters
-		for y in NAME.size():
-			for x in across:
-				if NAME[y][x] == "#":
-					var box: Rect2 = part[0]
-					var color: Color = part[1]
-					if color == IconButton.CREAM and y > 6:
-						color = Color("ffd9a0")
-					draw_rect(Rect2(at + (Vector2(x, y) + box.position) * dot, box.size * dot), color)
+## Where she stands.
+func her_box() -> Rect2:
+	return Rect2(roundf(size.x / 2 / ZOOM) * ZOOM - 18 * ZOOM, _horizon - 27 * ZOOM, 36 * ZOOM, 36 * ZOOM)
+
+
+func _draw_front() -> void:
+	var her := her_box()
+	var breath := int(_time / 0.45) % 2
+	for i in 3:      # her shadow
+		_front.draw_rect(Rect2(her.position + Vector2(10 - i * 2, 32 + i) * ZOOM, Vector2(16 + i * 4, 4 - i * 2 + 1) * ZOOM), Color(0.1, 0.05, 0.15, 0.2))
+	_front.draw_texture_rect_region(Worlds.ALENA, Rect2(her.position - Vector2(0, breath * ZOOM), her.size), Rect2(0, 0, 36, 36))
+
+	var dot := _name_box.size.x / NAME.get_width()
+	var at := (_name_box.position + Vector2(0, sin(_time * 1.4) * 3.0)).round()
+	_front.draw_texture_rect(NAME, Rect2(at, _name_box.size), false)
+	for i in SPARKS.size():      # a glint here and there on the letters
+		var p := fposmod(_time * 0.45 + i * 0.37, 2.2)
+		if p < 0.5:
+			var long := roundf(sin(p * TAU) * 3.0)
+			var spot := at + SPARKS[i] * dot
+			_front.draw_rect(Rect2(spot - Vector2(long, 0) * dot, Vector2(long * 2 + 1, 1) * dot), Color.WHITE)
+			_front.draw_rect(Rect2(spot - Vector2(0, long) * dot, Vector2(1, long * 2 + 1) * dot), Color.WHITE)

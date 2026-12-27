@@ -105,6 +105,7 @@ const ICONS := {
 		small = value
 		_fit()
 @export var strong := false         ## the button to press first
+@export var raised := false         ## stands up from the page, and goes down when pressed
 
 
 func _init() -> void:
@@ -135,6 +136,9 @@ func _draw() -> void:
 		plate(self, Rect2(Vector2.ZERO, size), 0.62 if not disabled else 0.4, down)
 		draw_picture(self, picture, size / 2, 2.0, ink)
 		return
+	if raised:
+		_draw_raised(down)
+		return
 	var lit := down != strong
 	ink = INK if lit else CREAM
 	plate(self, Rect2(Vector2.ZERO, size), 0.72, lit, Color("ffd166") if strong else Color(1, 0.965, 0.878, 0.28))
@@ -143,6 +147,35 @@ func _draw() -> void:
 	draw_string(get_theme_font("font", "Button"), Vector2(0, y), words, HORIZONTAL_ALIGNMENT_CENTER, size.x, tall, ink)
 	if small != "":
 		draw_string(get_theme_font("font", "Label"), Vector2(0, y + 19), small, HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, ink)
+
+
+func _draw_raised(down: bool) -> void:
+	const D := 2.0        # the size of a dot
+	const LIP := 6.0
+	var face := Color("ffcf6b") if strong else Color("4a3560")
+	var light := Color("fff0b8") if strong else Color("7d609a")
+	var lip := Color("b8603a") if strong else Color("2c1d3e")
+	if is_hovered() and not down:
+		face = face.lightened(0.12)
+	var sink := LIP - D if down else 0.0
+	var top := Rect2(0, sink, size.x, size.y - LIP)
+	_rounded(Rect2(0, sink, size.x, size.y - sink), INK)
+	_rounded(Rect2(D, D + sink, size.x - D * 2, size.y - sink - D * 2), lip)
+	_rounded(top.grow(-D), light)
+	_rounded(Rect2(D, D * 2 + sink, size.x - D * 2, top.size.y - D * 3), face)
+	var ink := Color("4a2330") if strong else CREAM
+	var tall := 26 if strong else 19
+	var y := top.get_center().y + tall * 0.33 - (8.0 if small != "" else 0.0)
+	draw_string(get_theme_font("font", "Button"), Vector2(0, y), words, HORIZONTAL_ALIGNMENT_CENTER, size.x, tall, ink)
+	if small != "":
+		draw_string(get_theme_font("font", "Label"), Vector2(0, y + 18), small, HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, ink)
+
+
+## A box whose corners are cut in steps of a dot.
+func _rounded(r: Rect2, color: Color) -> void:
+	draw_rect(r.grow_individual(-6, 0, -6, 0), color)
+	draw_rect(r.grow_individual(-2, -2, -2, -2), color)
+	draw_rect(r.grow_individual(0, -6, 0, -6), color)
 
 
 ## A picture from ICONS around this middle. Every dot is a square of this size.

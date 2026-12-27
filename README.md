@@ -71,7 +71,7 @@ and the small maps show just what she has seen. Tap one to see it large.
 - **Keys and gamepad buttons:** Project > Project Settings > Input Map.
 - **Art:** repaint the files in `art/` in any pixel editor. Keep their size.
   `walls.png` has the tops of hedge, cloud and rock, which repeat every 4 tiles, and below them the other things that stand
-  among the walls, one row per world. In `alena.png` the columns are front, back and side; the rows are standing, one foot forward, the other foot forward.
+  among the walls, one row per world. `title/` has the name of the game and a landscape for each world. In `alena.png` the columns are front, back and side; the rows are standing, one foot forward, the other foot forward.
 
 ## Test it
 
@@ -87,6 +87,9 @@ The first line is needed once after cloning, and again after adding a script or 
 Project > Export > Web. Godot offers to download the export templates the first time.
 The build does not use threads, so it works on GitHub Pages and itch.io.
 
+`.github/workflows/web.yml` does this on GitHub: it tests and exports every pull request, and publishes every push to `main` on
+GitHub Pages. It needs one setting, once: Settings > Pages > Source > **GitHub Actions**.
+
 ## Where things are
 
 | Files | What is in them |
@@ -99,11 +102,13 @@ The build does not use threads, so it works on GitHub Pages and itch.io.
 | `scripts/air.gd` | What drifts through the air of each world: snow, leaves, spores |
 | `scripts/worlds.gd` | Names, colours and pictures of the worlds and tiles |
 | `scripts/main.gd` | Everything that floats over the maze, where it goes on phones and computers, and the pause menu |
-| `scripts/title.gd`, `stage_album.gd` | The title screen, and the album to pick a stage from |
+| `scripts/title.gd`, `landscape.gd` | The title screen, and the worlds seen from the side behind it |
+| `scripts/stage_album.gd` | The album to pick a stage from |
 | `scripts/dpad.gd`, `shift_pad.gd`, `map_button.gd`, `icon_button.gd` | The arrows, the round shift buttons, the small maps, the buttons with a pixel icon |
 | `scripts/builder.gd` | The in-game stage builder |
 | `scripts/sound.gd` | Synthesised sounds, with one for shifting into each world; there are no sound files |
 | `tests/` | The tests, and a script that takes screenshots |
+| `.github/workflows/web.yml` | Tests every pull request and publishes `main` on GitHub Pages |
 | `docs/decisions/` | What was decided about the game, and why |
 
 Fonts: Pixelify Sans and Atkinson Hyperlegible, both under the SIL Open Font License (see `fonts/`).

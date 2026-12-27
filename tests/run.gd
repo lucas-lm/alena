@@ -118,14 +118,28 @@ func _run() -> void:
 	var title: TitleScreen = main.get_node("%Title")
 	var album: StageAlbum = main.get_node("%Album")
 	check(title.visible and not main.get_node("%Hud").visible, "the game starts with the title")
-	var living := Maze.parse(TitleScreen.MAP)
-	check(living.error == "" and living.maps.size() == 5, "the maze of the title can be read")
-	var ways := Rules.begin(living)
-	for m in TitleScreen.ROUND:
-		var to := Rules.step(living, ways, m)
-		check(to != null, "the title can shift all the way round")
-		ways = to if to else ways
-	check(ways.pos == living.start, "and ends where it began")
+	check(title.world == TitleScreen.START, "the title starts in the garden")
+	for i in TitleScreen.ROUND.size():
+		var before := title.world
+		title.shift()
+		check(absi(title.world - before) == 1, "the title only shifts to a neighbouring world")
+	check(title.world == TitleScreen.START, "and ends where it began")
+	for screen: Vector2i in [Vector2i(360, 640), Vector2i(390, 664), Vector2i(1080, 2340), Vector2i(844, 390), Vector2i(667, 375),
+			Vector2i(768, 1024), Vector2i(1000, 760), Vector2i(1920, 1080), Vector2i(800, 800)]:
+		main.touch = screen.x > screen.y
+		root.size = screen
+		await _wait(0.05)
+		main._arrange()
+		await process_frame
+		var parts := [title._name_box, title.her_box(), title._play.get_rect(), title._stages.get_rect(), title._sound.get_rect()]
+		for i in parts.size():
+			check(Rect2(Vector2.ZERO, title.size).encloses(parts[i]), "title on %s: part %d is on screen: %s" % [screen, i, parts[i]])
+			for j in i:
+				check(not parts[i].intersects(parts[j]), "title on %s: parts %d and %d overlap" % [screen, j, i])
+	main.touch = false
+	root.size = Vector2i(1000, 760)
+	await _wait(0.05)
+	main._arrange()
 	key(KEY_RIGHT, true)
 	key(KEY_RIGHT, false)
 	await process_frame
