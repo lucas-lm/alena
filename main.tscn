@@ -409,13 +409,6 @@ custom_minimum_size = Vector2(0, 48)
 focus_mode = 0
 text = "Guide"
 
-[node name="ToStages" type="Button" parent="Help/HelpMiddle/HelpPaper/HelpBox/HelpScroll/HelpList/MenuBox"]
-unique_name_in_owner = true
-layout_mode = 2
-custom_minimum_size = Vector2(0, 48)
-focus_mode = 0
-text = "Stages"
-
 [node name="SoundButton" type="Button" parent="Help/HelpMiddle/HelpPaper/HelpBox/HelpScroll/HelpList/MenuBox"]
 unique_name_in_owner = true
 layout_mode = 2

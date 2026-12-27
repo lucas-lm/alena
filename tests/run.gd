@@ -167,6 +167,19 @@ func _run() -> void:
 			await process_frame
 		check(play.now.won and main.get_node("%Say").visible, "stage %d can be finished by keyboard" % (i + 1))
 
+	# the last stage has no next one, so its panel leads out; from the title, the album opens and closes
+	var ways_on: Array = main.get_node("%SayButtons").get_children().filter(func(b: Node) -> bool: return not b.is_queued_for_deletion())
+	check(ways_on.map(func(b: Button) -> String: return b.text) == ["Replay", "Quit"], "the last stage offers Replay and Quit")
+	ways_on[1].pressed.emit()
+	await process_frame
+	check(title.visible, "Quit goes to the title screen")
+	title._stages.pressed.emit()
+	await process_frame
+	check(album.visible and not title.visible, "the title opens the album")
+	tap(KEY_ESCAPE)
+	await process_frame
+	check(title.visible and not album.visible, "Esc in the album goes back to the title")
+
 	# the album knows what is finished
 	main.show_stages()
 	await process_frame

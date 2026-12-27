@@ -1,6 +1,6 @@
 # 0008: A short pause menu, with the guide on its own page
 
-- Status: Accepted
+- Status: Accepted, but "Stages" left the menu with [0009](0009-stages-only-from-the-title-screen.md)
 - Date: 2026-12-27
 
 ## Why
