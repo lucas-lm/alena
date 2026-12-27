@@ -46,7 +46,6 @@ func _ready() -> void:
 	%Title.sound_pressed.connect(_set_sound.bind(true))
 	%Title.play_pressed.connect(func() -> void: open_stage(_next_stage()))
 	%Title.stages_pressed.connect(show_stages)
-	%Title.shift_due.connect(_play.move)
 	%Album.chosen.connect(open_stage)
 	%Album.build_pressed.connect(build)
 	%Album.closed.connect(show_title)
@@ -81,7 +80,7 @@ func _first_stage() -> int:
 
 # ---- Screens: the title, the album of the stages, a stage and the builder ----
 
-var _titled := false       ## the title screen shows; its maze runs on the same board as the stages
+var _titled := false       ## the title screen shows
 
 ## Hides the other screens and lifts a dark curtain, so nothing changes with a jump.
 func _change_screen(title: bool, album: bool) -> void:
@@ -91,7 +90,7 @@ func _change_screen(title: bool, album: bool) -> void:
 	%Title.visible = title
 	%Album.visible = album
 	%Hud.visible = not title and not album
-	_board.visible = not album
+	_board.visible = not title and not album
 	if stays:
 		return
 	%Curtain.show()
@@ -105,7 +104,7 @@ func show_title() -> void:
 	_change_screen(true, false)
 	_board.edited = null
 	stage = _next_stage()
-	_play.open(Maze.parse(TitleScreen.MAP))
+	_play.open(Maze.parse(stages[stage].map))      # out of sight, but the layout needs one
 	_make_maps()
 	_layout()
 	_refresh()
@@ -223,8 +222,6 @@ func _notification(what: int) -> void:
 
 
 func _on_move(_from: Rules.State, _dir: String, kind: String) -> void:
-	if _titled:
-		return
 	match kind:
 		"bump":
 			_sound.beep(110, 0.08)
