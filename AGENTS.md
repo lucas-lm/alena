@@ -16,6 +16,7 @@ This file has what the code does not show.
 - Stages are picked from photos in an album, without stars, and only from the title screen.
   ([0007](docs/decisions/0007-stages-in-a-photo-album.md), [0009](docs/decisions/0009-stages-only-from-the-title-screen.md))
 - The pause menu is one short list, and the explanations are in its Guide. ([0008](docs/decisions/0008-a-short-pause-menu.md))
+- The title screen shows the worlds as landscapes from the side, with the same rift as in the game. ([0010](docs/decisions/0010-landscapes-on-the-title-screen.md))
 - No keys and doors for now. ([0004](docs/decisions/0004-no-keys-and-doors-for-now.md))
 
 ## Decisions
@@ -61,7 +62,8 @@ xvfb-run -a -s "-screen 0 1700x1700x24" godot --rendering-driver opengl3 --audio
   --resolution 780x1328 -s tests/screenshot.gd -- 2 ddl /tmp/alena.png
 ```
 
-That is stage 2 after three moves. Put `title` or `stages` in place of the number for those screens. `tests/screenshot.gd` explains the other options, such as stopping halfway through a shift.
+That is stage 2 after three moves. Put `title` or `stages` in place of the number for those screens;
+on the title, each letter is one shift. `tests/screenshot.gd` explains the other options, such as stopping halfway through a shift.
 Useful sizes: `780x1328` phone, `1400x660` with `touch` for a phone on its side, `1000x760` computer.
 
 ## Add a new kind of tile
@@ -119,6 +121,12 @@ godot --headless --path . --export-release Web build/web/index.html
 
 To try the result, serve `build/web` with any web server. Opening the file directly does not work.
 
+## GitHub Pages
+
+`.github/workflows/web.yml` tests and exports every pull request, and publishes every push to `main`.
+([0011](docs/decisions/0011-github-pages-first.md)) For another version of Godot, change `GODOT` and both checksums there;
+they are in `SHA512-SUMS.txt` of the Godot release.
+
 ## Playable page
 
 The owner plays the web export on a phone at https://claude.ai/artifact/3aRnY8UXWJd63eYdad3PmW, a private claude.ai artifact.
@@ -164,4 +172,4 @@ Not decided, so ask before building one.
 - Crates that block or bridge something in the next world
 - Enemies
 - A power of its own for each world, such as heavy gravity
-- Release: a free web demo on itch.io first, then Steam
+- Release: itch.io, Steam and Google Play, after trying it out on GitHub Pages
