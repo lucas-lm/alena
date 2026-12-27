@@ -13,7 +13,8 @@ This file has what the code does not show.
 - The shift is one smooth opening: no pauses, shaking or flying bits. ([0006](docs/decisions/0006-a-smooth-shift.md))
 - The world fills the whole screen and the controls float over it, never over a tile she can walk on in a 12 by 12 maze,
   and never over her on a big map. ([0005](docs/decisions/0005-full-screen-world.md))
-- Stages are picked from photos in an album, without stars. ([0007](docs/decisions/0007-stages-in-a-photo-album.md))
+- Stages are picked from photos in an album, without stars, and only from the title screen.
+  ([0007](docs/decisions/0007-stages-in-a-photo-album.md), [0009](docs/decisions/0009-stages-only-from-the-title-screen.md))
 - The pause menu is one short list, and the explanations are in its Guide. ([0008](docs/decisions/0008-a-short-pause-menu.md))
 - No keys and doors for now. ([0004](docs/decisions/0004-no-keys-and-doors-for-now.md))
 

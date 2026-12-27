@@ -49,11 +49,10 @@ func _ready() -> void:
 	%Title.shift_due.connect(_play.move)
 	%Album.chosen.connect(open_stage)
 	%Album.build_pressed.connect(build)
-	%Album.closed.connect(_leave_stages)
+	%Album.closed.connect(show_title)
 	_on_paper(%ElementsBack, true)
 	%ToElements.pressed.connect(_show_elements)
 	%ElementsBack.pressed.connect(_show_help)
-	%ToStages.pressed.connect(show_stages)
 	%ToTitle.pressed.connect(show_title)
 	%Menu.pressed.connect(_show_help)
 	%CloseHelp.pressed.connect(%Help.hide)
@@ -113,24 +112,14 @@ func show_title() -> void:
 	%Title.open(not _best.has_section("steps") and not _best.has_section_key("game", "last"), "%d  %s" % [stage + 1, stages[stage].title], _sound.on)
 
 
+## Opened from the title screen only: in a stage, the way on is the next stage.
 func show_stages() -> void:
 	_play.calm()
 	var done: Array[bool] = []
 	for i in stages.size():
 		done.append(_best.has_section_key("steps", _key(i)))
-	var from_title := _titled
 	_change_screen(false, true)
-	_back_to_title = from_title or _board.building
 	%Album.open(stages, done, maxi(stage, 0))
-
-
-var _back_to_title := false
-
-func _leave_stages() -> void:
-	if _back_to_title:
-		show_title()
-	else:
-		_change_screen(false, false)
 
 
 ## The stage she played last if it is not finished yet, otherwise the first one that is not.
@@ -203,7 +192,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if yes:
 			%Album.accept()
 		elif event.is_action_pressed("ui_cancel") or event.is_action_pressed("undo"):
-			_leave_stages()
+			show_title()
 		for action: String in MOVES:
 			if event.is_action_pressed(action) and MOVES[action] in "lrud":
 				%Album.press(MOVES[action])
@@ -490,7 +479,8 @@ func _show_say() -> void:
 		elif stage < stages.size() - 1:
 			_say_button("Next stage", open_stage.bind(stage + 1))
 		_say_button("Replay", _play.restart)
-		_say_button("Stages", show_stages)
+		if stage == stages.size() - 1:
+			_say_button("Quit", show_title)
 	else:
 		%SayTitle.text = "The poison won" if now.dead == "poison" else "Ouch, spikes"
 		%SayText.text = "Undo as far back as you like."
