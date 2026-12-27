@@ -1,6 +1,6 @@
 # 0010: The title screen shows the worlds as landscapes
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-27
 
 ## Why

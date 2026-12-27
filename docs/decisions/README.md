@@ -14,7 +14,7 @@ Each file here is one decision about Alena, whether about the game, its look or 
 | [0007](0007-stages-in-a-photo-album.md) | The stages are photos in an album | Accepted |
 | [0008](0008-a-short-pause-menu.md) | A short pause menu, with the guide on its own page | Accepted, changed in part by 0009 |
 | [0009](0009-stages-only-from-the-title-screen.md) | Stages are picked only from the title screen | Accepted |
-| [0010](0010-landscapes-on-the-title-screen.md) | The title screen shows the worlds as landscapes | Proposed |
+| [0010](0010-landscapes-on-the-title-screen.md) | The title screen shows the worlds as landscapes | Accepted |
 | [0011](0011-github-pages-first.md) | The game is on GitHub Pages first | Accepted |
 
 ## When to write one
