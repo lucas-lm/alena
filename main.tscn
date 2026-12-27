@@ -1,4 +1,4 @@
-[gd_scene load_steps=27 format=3]
+[gd_scene load_steps=29 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1"]
 [ext_resource type="Theme" path="res://theme.tres" id="2"]
@@ -27,6 +27,9 @@
 [ext_resource type="Script" path="res://scripts/icon_button.gd" id="24"]
 
 [ext_resource type="Script" path="res://scripts/air.gd" id="25"]
+
+[ext_resource type="Script" path="res://scripts/title.gd" id="26"]
+[ext_resource type="Script" path="res://scripts/stage_album.gd" id="27"]
 
 [sub_resource type="StyleBoxFlat" id="toast"]
 bg_color = Color(0.1, 0.08, 0.13, 0.78)
@@ -321,64 +324,175 @@ layout_mode = 2
 alignment = 1
 theme_override_constants/separation = 8
 
-[node name="Help" type="PanelContainer" parent="."]
+[node name="Title" type="Control" parent="."]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+script = ExtResource("26")
 
-[node name="HelpScroll" type="ScrollContainer" parent="Help"]
+[node name="Album" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+clip_contents = true
+script = ExtResource("27")
+
+[node name="Help" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.1, 0.08, 0.13, 0.6)
+
+[node name="HelpMiddle" type="CenterContainer" parent="Help"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="HelpPaper" type="PanelContainer" parent="Help/HelpMiddle"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 4
+theme_override_styles/panel = SubResource("paper")
+
+[node name="HelpBox" type="VBoxContainer" parent="Help/HelpMiddle/HelpPaper"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="HelpTitle" type="Label" parent="Help/HelpMiddle/HelpPaper/HelpBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.169, 0.133, 0.2, 1)
+horizontal_alignment = 1
+theme_override_fonts/font = ExtResource("10")
+theme_override_font_sizes/font_size = 24
+
+[node name="HelpScroll" type="ScrollContainer" parent="Help/HelpMiddle/HelpPaper/HelpBox"]
+unique_name_in_owner = true
+layout_mode = 2
 horizontal_scroll_mode = 0
+vertical_scroll_mode = 3
 
-[node name="HelpBox" type="VBoxContainer" parent="Help/HelpScroll"]
+[node name="HelpList" type="VBoxContainer" parent="Help/HelpMiddle/HelpPaper/HelpBox/HelpScroll"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
 
-[node name="CloseHelp" type="Button" parent="Help/HelpScroll/HelpBox"]
+[node name="MenuBox" type="VBoxContainer" parent="Help/HelpMiddle/HelpPaper/HelpBox/HelpScroll/HelpList"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="CloseHelp" type="Button" parent="Help/HelpMiddle/HelpPaper/HelpBox/HelpScroll/HelpList/MenuBox"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 48)
 focus_mode = 0
-text = "Close"
+text = "Resume"
 
-[node name="MenuBox" type="HFlowContainer" parent="Help/HelpScroll/HelpBox"]
+[node name="ToElements" type="Button" parent="Help/HelpMiddle/HelpPaper/HelpBox/HelpScroll/HelpList/MenuBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/h_separation = 8
-theme_override_constants/v_separation = 8
-
-[node name="Mode" type="Button" parent="Help/HelpScroll/HelpBox/MenuBox"]
-unique_name_in_owner = true
-layout_mode = 2
+custom_minimum_size = Vector2(0, 48)
 focus_mode = 0
-text = "Build"
+text = "Guide"
 
-[node name="SoundButton" type="Button" parent="Help/HelpScroll/HelpBox/MenuBox"]
+[node name="ToStages" type="Button" parent="Help/HelpMiddle/HelpPaper/HelpBox/HelpScroll/HelpList/MenuBox"]
 unique_name_in_owner = true
 layout_mode = 2
+custom_minimum_size = Vector2(0, 48)
 focus_mode = 0
-text = "Sound off"
+text = "Stages"
 
-[node name="Stages" type="HBoxContainer" parent="Help/HelpScroll/HelpBox/MenuBox"]
+[node name="SoundButton" type="Button" parent="Help/HelpMiddle/HelpPaper/HelpBox/HelpScroll/HelpList/MenuBox"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 3
+custom_minimum_size = Vector2(0, 48)
+focus_mode = 0
+text = "Sound: off"
 
-[node name="Keys" type="Label" parent="Help/HelpScroll/HelpBox"]
+[node name="ToTitle" type="Button" parent="Help/HelpMiddle/HelpPaper/HelpBox/HelpScroll/HelpList/MenuBox"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 48)
+focus_mode = 0
+text = "Quit"
+
+[node name="About" type="VBoxContainer" parent="Help/HelpMiddle/HelpPaper/HelpBox/HelpScroll/HelpList"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="AboutTitle" type="Label" parent="Help/HelpMiddle/HelpPaper/HelpBox/HelpScroll/HelpList/About"]
 unique_name_in_owner = true
 layout_mode = 2
 text = ""
+theme_override_colors/font_color = Color(0.169, 0.133, 0.2, 1)
+theme_override_fonts/font = ExtResource("10")
+theme_override_font_sizes/font_size = 18
+
+[node name="AboutText" type="Label" parent="Help/HelpMiddle/HelpPaper/HelpBox/HelpScroll/HelpList/About"]
+unique_name_in_owner = true
+layout_mode = 2
+text = ""
+theme_override_colors/font_color = Color(0.169, 0.133, 0.2, 1)
+theme_override_font_sizes/font_size = 15
+autowrap_mode = 2
+
+[node name="AboutLine" type="ColorRect" parent="Help/HelpMiddle/HelpPaper/HelpBox/HelpScroll/HelpList/About"]
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 0)
+
+[node name="Line" type="ColorRect" parent="Help/HelpMiddle/HelpPaper/HelpBox/HelpScroll/HelpList/About/AboutLine"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -2.0
+mouse_filter = 2
+color = Color(0.894, 0.839, 0.741, 1)
+
+[node name="HelpTiles" type="VBoxContainer" parent="Help/HelpMiddle/HelpPaper/HelpBox/HelpScroll/HelpList"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Keys" type="Label" parent="Help/HelpMiddle/HelpPaper/HelpBox/HelpScroll/HelpList"]
+unique_name_in_owner = true
+layout_mode = 2
+text = ""
+theme_override_colors/font_color = Color(0.43, 0.35, 0.31, 1)
 theme_override_font_sizes/font_size = 14
 autowrap_mode = 2
 
-[node name="HelpTiles" type="VBoxContainer" parent="Help/HelpScroll/HelpBox"]
+[node name="ElementsBack" type="Button" parent="Help/HelpMiddle/HelpPaper/HelpBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 12
+custom_minimum_size = Vector2(0, 48)
+focus_mode = 0
+text = "Back"
+
+[node name="Curtain" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.1, 0.08, 0.13, 1)
