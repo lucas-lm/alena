@@ -27,6 +27,7 @@ Each file here is one decision about Alena, whether about the game, its look or 
 | [0020](0020-no-space-key.md) | Space is not a control | Accepted, changed in part by 0021 |
 | [0021](0021-one-key-for-each-shift.md) | One key for each shift, shown on the buttons | Accepted |
 | [0022](0022-the-loading-screen-is-the-title-screen.md) | The loading screen is the title screen | Accepted |
+| [0023](0023-holding-only-looks.md) | Holding a shift button only looks | Accepted |
 
 ## When to write one
 

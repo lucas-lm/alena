@@ -17,7 +17,7 @@ She can only shift to a neighbouring world, and only if that spot is open there.
 | | Touch | Keyboard | Gamepad |
 |---|---|---|---|
 | Walk | Arrow buttons, a swipe, or tap a tile | Arrows or WASD | D-pad |
-| Shift | Round buttons. Hold one to look first, slide away to cancel | E for up, Q for down | RB for up, LB for down |
+| Shift | Tap a round button. Holding it only looks: she stays when you let go | E for up, Q for down | RB for up, LB for down |
 | Undo, restart | Buttons | Z, R | B, Y |
 | Menu: guide, sound, quit | Button | Esc | |
 
