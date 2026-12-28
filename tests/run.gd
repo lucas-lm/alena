@@ -136,6 +136,28 @@ func _check_sceneries(main: Control) -> void:
 			scenery.free()
 
 
+## A bridge ends broken where it stops over the water, and whole where it reaches the ground. The river flows on past the map.
+func _check_bridges() -> void:
+	var scenery := Scenery.new()
+	root.add_child(scenery)
+	for crossing: Array in [["#ww#\n.==.\n#ww#\nS#E#", [0, 0]], ["#www#\n.=w=.\n#www#\nS##E#", [1, 2]], ["#www#\n#w=w#\n#www#\nS##E#", [3]],
+			["S#.#E\nww=ww\nww=ww\nwwwww", [4, 5]], ["wwwww\nww=ww\nww=ww\nS#.#E", [6, 4]]]:
+		var maze := Maze.parse(crossing[0])
+		check(maze.error == "", "a map with a bridge can be read: %s" % maze.error)
+		scenery.paint(maze, 0, Rect2i(-2, -2, maze.width + 4, maze.height + 4))
+		var pieces := []
+		var rows := scenery._rows.keys()
+		rows.sort()
+		for row: int in rows:
+			for thing: Array in scenery._rows[row]:
+				if thing[0] >= Scenery.PIECE:
+					pieces.append(thing[0] - Scenery.PIECE)
+		check(pieces == crossing[1], "the pieces of the bridge fit, got %s for\n%s" % [pieces, crossing[0]])
+	scenery.paint(Maze.parse("#ww#\n.==.\nS#E#"), 0, Rect2i(-2, -2, 8, 7))
+	check(scenery._tile(1, -5) == "w" and scenery._tile(1, 5) == "#" and scenery._tile(-1, 1) == "#", "a river flows on past the edge, and nothing else does")
+	scenery.free()
+
+
 func _run() -> void:
 	var scene: PackedScene = load("res://main.tscn")
 	Builder.file = "user://test_stage.txt"          # leave the player's own files alone
@@ -146,7 +168,7 @@ func _run() -> void:
 	await process_frame
 	var play: Play = main.get_node("%Play")
 	var board: Board = main.get_node("%Board")
-	var big: int = main.stages.size() - 1        # the last stage is the big one
+	var big: int = main.stages.size() - 1        # the last stage is a big one
 
 	# the title screen: the world shifts around her, and Play opens the first stage
 	var title: TitleScreen = main.get_node("%Title")
@@ -207,6 +229,10 @@ func _run() -> void:
 	rule("a herb cures", "######\n#S~+E#\n######", "rr", Vector3i(3, 1, 0))
 	rule("a door is a wall", "#####\n#SDE#\n#k..#\n#####", "r", Vector3i(1, 1, 0))
 	rule("a key opens it", "#####\n#SDE#\n#k..#\n#####", "dur", Vector3i(2, 1, 0), 0, true)
+	rule("water blocks walking", "#####\n#SwE#\n#####", "r", Vector3i(1, 1, 0))
+	rule("and shifting", "####\n#w.#\n####\n\n####\n#SE#\n####", "U", Vector3i(1, 1, 1))
+	rule("a bridge crosses it", "######\n#S==E#\n#wwww#\n######", "rr", Vector3i(3, 1, 0))
+	rule("and goes on in the next world", "######\n#ww=E#\n######\n\n######\n#S==w#\n######", "rrrUr", Vector3i(4, 1, 0), 0, false, "won")
 	rule("the exit wins", "####\n#SE#\n####", "r", Vector3i(2, 1, 0), 0, false, "won")
 
 	# play every stage with real key presses, quickly
@@ -225,7 +251,7 @@ func _run() -> void:
 	check(play.now.won and main._leaving, "nothing gets in between while the curtain falls")
 	await _wait(1.1)
 	check(title.visible and title._ending and not main._leaving and not main.get_node("%Hud").visible, "the ending has its own screen")
-	check(title._home.visible and not title._play.visible and not title._stages.visible and "38 steps" in title._result, "with one button and the steps: %s" % title._result)
+	check(title._home.visible and not title._play.visible and not title._stages.visible and "%d steps" % main.stages[big].shortest in title._result, "with one button and the steps: %s" % title._result)
 	var been := {}
 	for i in TitleScreen.ROUND.size():
 		check(title._wait < 10.0, "the ending goes on to the next world")
@@ -255,7 +281,7 @@ func _run() -> void:
 	tap(KEY_ENTER)
 	await process_frame
 	check(title.visible and not title._ending and title._play.visible and not title._home.visible, "Enter goes from the ending to the title screen")
-	check(title._play.words == "Continue" and title._play.small == "5  Out of sight", "the title does not change after finishing, got %s, %s" % [title._play.words, title._play.small])
+	check(title._play.words == "Continue" and title._play.small == "%d  %s" % [big + 1, main.stages[big].title], "the title does not change after finishing, got %s, %s" % [title._play.words, title._play.small])
 	# from the title, the album opens and closes
 	title._stages.pressed.emit()
 	await process_frame
@@ -315,7 +341,7 @@ func _run() -> void:
 		await _wait(0.05)
 		main._arrange()
 		main.open_stage(big)
-		play.open(Maze.parse("#########\n#S.*~+xE#\n#########"))          # one of every element
+		play.open(Maze.parse("###########\n#S.*~+x=wE#\n###########"))          # one of every element
 		play.move("r")
 		for page: String in ["_ask_restart", "_show_help", "_show_elements"]:
 			main.call(page)
@@ -597,7 +623,7 @@ func _run() -> void:
 				board.still = true
 				for y in play.maze.height:
 					for x in play.maze.width:
-						if play.maze.at(Vector3i(x, y, 1)) != "#":
+						if not play.blocked(Vector3i(x, y, 1)):
 							play.now.pos = Vector3i(x, y, 1)
 							play._reset_view()
 							_check_clear_of_her(main)
@@ -618,55 +644,59 @@ func _run() -> void:
 	main._arrange()
 
 	# a big map scrolls: she stays on screen, and what she has seen is remembered
-	board.still = true
-	main.open_stage(big)
-	await process_frame
-	await process_frame
-	var cells: int = play.seen(1).size()
-	check(cells > 0 and cells < play.maze.width * play.maze.height, "a big map starts partly unseen, saw %d" % cells)
-	check(play.seen(0).is_empty(), "the other world starts unseen")
-	var view := Rect2(Vector2.ZERO, board._window.size)
-	for m in Rules.solve(play.maze):
-		play.move(m)
+	for n: int in main.stages.size():
+		if not Maze.parse(main.stages[n].map).big():
+			continue
+		board.still = true
+		main.open_stage(n)
 		await process_frame
-		var spot := Vector2(play.now.pos.x, play.now.pos.y) * WorldLayer.T + board._world.position
-		check(view.encloses(Rect2(spot, Vector2(16, 16))), "she is on screen at %s" % play.now.pos)
-		_check_clear_of_her(main)
-	check(play.now.won, "the big map can be finished")
-	play.restart()
-	check(play.seen(1).size() > cells, "a restart does not forget what she saw")
-	await process_frame
-	await process_frame
-	var at := board.map_rect().position + (board._world.position + Vector2(1.5, 2.5) * WorldLayer.T) * board._window.scale
-	check(board.cell_at(at) == Vector2i(1, 2), "a tap finds the right tile, got %s" % board.cell_at(at))
-	play.open(Maze.parse(main.stages[big].map))
-	play.peek(0)
-	check(board._rift.visible and play.now.steps == 0 and play.seen(0).size() < 60, "peeking shows only what is near")
-	play.peek(-1)
-	check(not board._rift.visible, "letting go closes the rift")
-	play.look(1)
-	check(play.far and is_equal_approx(board._window.size.x, play.maze.width * 16.0), "a small map opens the whole map")
-	play.walk_to(Vector2i(1, 1))
-	check(not play.far and play.now.steps == 0, "a tap goes back to her")
-	play.look(0)
-	play.move("l")
-	check(not play.far and play.now.steps == 1, "walking goes back to her")
-	for screen: Vector2i in [Vector2i(360, 640), Vector2i(844, 390), Vector2i(1024, 768)]:
-		root.size = screen
-		await _wait(0.1)
-		main._arrange()
-		main.open_stage(big)
 		await process_frame
+		var cells: int = play.seen(1).size()
+		check(cells > 0 and cells < play.maze.width * play.maze.height, "a big map starts partly unseen, saw %d" % cells)
+		check(play.seen(0).is_empty(), "the other world starts unseen")
+		var view := Rect2(Vector2.ZERO, board._window.size)
 		for m in Rules.solve(play.maze):
 			play.move(m)
 			await process_frame
+			var spot := Vector2(play.now.pos.x, play.now.pos.y) * WorldLayer.T + board._world.position
+			check(view.encloses(Rect2(spot, Vector2(16, 16))), "she is on screen at %s" % play.now.pos)
 			_check_clear_of_her(main)
-	root.size = Vector2i(1000, 760)
-	await _wait(0.1)
-	main._arrange()
-	board.still = false
+		check(play.now.won, "the big map can be finished")
+		play.restart()
+		check(play.seen(1).size() > cells, "a restart does not forget what she saw")
+		await process_frame
+		await process_frame
+		var at := board.map_rect().position + (board._world.position + Vector2(1.5, 2.5) * WorldLayer.T) * board._window.scale
+		check(board.cell_at(at) == Vector2i(1, 2), "a tap finds the right tile, got %s" % board.cell_at(at))
+		play.open(Maze.parse(main.stages[n].map))
+		play.peek(0)
+		check(board._rift.visible and play.now.steps == 0 and play.seen(0).size() < 60, "peeking shows only what is near")
+		play.peek(-1)
+		check(not board._rift.visible, "letting go closes the rift")
+		play.look(1)
+		check(play.far and is_equal_approx(board._window.size.x, play.maze.width * 16.0), "a small map opens the whole map")
+		play.walk_to(Vector2i(1, 1))
+		check(not play.far and play.now.steps == 0, "a tap goes back to her")
+		play.look(0)
+		play.move(Rules.solve(play.maze)[0])
+		check(not play.far and play.now.steps == 1, "walking goes back to her")
+		for screen: Vector2i in [Vector2i(360, 640), Vector2i(844, 390), Vector2i(1024, 768)]:
+			root.size = screen
+			await _wait(0.1)
+			main._arrange()
+			main.open_stage(n)
+			await process_frame
+			for m in Rules.solve(play.maze):
+				play.move(m)
+				await process_frame
+				_check_clear_of_her(main)
+		root.size = Vector2i(1000, 760)
+		await _wait(0.1)
+		main._arrange()
+		board.still = false
 
 	_check_sceneries(main)
+	_check_bridges()
 
 	# builder
 	main.build()

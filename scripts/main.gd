@@ -676,7 +676,7 @@ func _show_elements() -> void:
 	%AboutText.text = "" if stage < 0 else stages[stage].hint
 	for c in %HelpTiles.get_children():
 		c.queue_free()
-	for tile in "E#*~+x":   # k and D (key, door) are left out for now
+	for tile in "E#w=*~+x":   # k and D (key, door) are left out for now
 		if not _board.building and not _play.maze.holds(tile):
 			continue
 		var row := HBoxContainer.new()

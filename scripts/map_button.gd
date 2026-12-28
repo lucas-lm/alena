@@ -45,7 +45,7 @@ func _draw() -> void:
 			if state and state.key and c in "kD":
 				c = "."
 			var r := Rect2(at + Vector2(x, y) * q, Vector2(q, q))
-			draw_rect(r, world.wall if c == "#" else world.floor)
+			draw_rect(r, { "#": world.wall, "w": world.water, "=": world.wood }.get(c, world.floor))
 			if MARKS.has(c):
 				draw_rect(r if c == "E" else r.grow(-q * 0.17), MARKS[c])
 	if state:

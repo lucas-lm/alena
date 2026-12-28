@@ -19,7 +19,7 @@ var _stroke := false
 
 
 func _ready() -> void:
-	for tile in ".#*~+xSE":   # k and D (key, door) are left out for now
+	for tile in ".#w=*~+xSE":   # k and D (key, door) are left out for now
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
 		b.toggle_mode = true

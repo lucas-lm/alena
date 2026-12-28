@@ -176,7 +176,8 @@ To open a web export at a certain stage, put `"args":["--","--stage=5"]` in `GOD
 ## Not finished, or not tested
 
 - No stage has the sky now, so its look was only tried on a map made for that.
-- Stages 1 and 2 are drawn by hand, and a search made stages 3 to 5: it changed walls bit by bit and kept what was better, for a
+- Stage 6, with its river and bridges, is a prototype the owner has not decided on yet. ([0024](docs/decisions/0024-bridges-over-a-river.md))
+- Stages 1 and 2 are drawn by hand, and a search made stages 3 to 5 and both banks of stage 6: it changed walls bit by bit and kept what was better, for a
   good length, one shortest way and few dead ends. The search tool is not in the project.
 - No stage has ice, poison, herbs or spikes now. The rules, the art, the guide and the builder still have them.
 - The art has 32 pixels per tile. Only the key and its doors (`k`, `D`) are still the old 16-pixel art, doubled.

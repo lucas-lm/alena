@@ -41,6 +41,8 @@ A map is text, one letter per tile:
 | `x` | Spikes | Down for two steps, up for one |
 | `k` | Key | Opens every door in the stage |
 | `D` | Door | A wall until she has the key |
+| `w` | Water | Blocks walking and shifting, but one can see across. At the edge of the map it flows on |
+| `=` | Bridge | Safe. Next to water it ends broken, next to ground it reaches the bank |
 
 Keys and doors still work in a map, but no stage uses them for now, and the builder does not offer them.
 
@@ -72,7 +74,7 @@ and the small maps show just what she has seen. Tap one to see it large.
 - **Keys and gamepad buttons:** Project > Project Settings > Input Map.
 - **Art:** repaint the files in `art/` in any pixel editor. Keep their size.
   `worlds/` has one picture for each world: four textures that repeat (ground, its edge, the top and the front of the walls), then
-  the things that stand among the walls, then the landmark. `doors.png` and `windows.png` have one door and one window for the
+  the things that stand among the walls, then the landmark, the pieces of a bridge and the water. `doors.png` and `windows.png` have one door and one window for the
   shift buttons for each world. `title/` has the name of the game and a landscape for each world. In `alena.png` the columns are
   front, back and side; the rows are standing, one foot forward, the other foot forward, her hair moving, and a blink.
 - **All of a world at once:** except for `things.png` and `title/`, the art is drawn by `tools/art.py` (`python3 tools/art.py garden`,

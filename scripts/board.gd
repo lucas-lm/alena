@@ -226,6 +226,7 @@ func _feed(layer: WorldLayer, maze: Maze, z: int) -> void:
 	layer.state = _play.now
 	layer.building = building
 	layer.tick = _tick if not _play.busy else 0
+	layer.flow = _tick
 	layer.face = _play.face
 	layer.flip = _play.flip
 	layer.goal = _play.goal if not building else Vector2i(-1, -1)

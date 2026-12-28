@@ -10,7 +10,8 @@ the same way of shading. Repainting the PNG files by hand works just as well.
 A world's picture is 1024 x 576:
     0..255     four textures of 256 x 256 that repeat: the ground, the edge of the ground, the top of the walls, their front
     256..383   two rows of 16 things in boxes of 64 x 64; each stands at (32, 60) of its box
-    384..575   the landmark, 192 x 192, standing around its middle
+    384..575   the landmark, 192 x 192, standing around its middle; then, from 192 on, the bridge in boxes of 64 x 64 (see bridge())
+    320..575   at the right end, from 768 on, the water: one more texture of 256 x 256 that repeats
 """
 import sys
 from pathlib import Path
@@ -118,6 +119,9 @@ class Sheet:
         if slot is not None: s.n = slot
         p = Pic(64, 64); draw(p); s.im.paste(p.image(), (s.n % 16 * 64, 256 + s.n // 16 * 64)); s.n += 1
     def landmark(s, draw): p = Pic(192, 192); draw(p); s.im.paste(p.image(), (0, 384))
+    def river(s, water, wood, moss):
+        s.im.paste(water.image(), (768, 320))
+        for i in range(8): s.im.paste(bridge(wood, moss, i).image(), (192 + i * 64, 384))
 
 
 # ---- Things ----
@@ -175,6 +179,60 @@ def crystal(l, x, y, h, rp, r, n=5):
                 e = (k - cx) / max(w, 1)
                 if abs(k - cx) <= ww + .3: l.px(k, y - j, rp[4 if e < -.45 else 3 if e < .05 else 2 if e < .55 else 1] if q > .12 else rp[0])
 
+def water(seed, rp, light, low=.12, high=.62, flow=1.6, streaks=34):
+    """Runs from top to bottom: long soft bands with small ripples of light."""
+    p, r = tile(seed); v = low + (high - low) * (.55 * p.noise(seed, 20, 20 * flow * 2) + .45 * p.noise(seed + 1, 9, 9 * flow * 2))
+    p.put(p.a < 1, p.quant(v, rp, .5))
+    for x, y in p.spots(seed + 2, streaks):
+        n = r.integers(4, 9); q = rp[-1] * .55 + np.array(hx(light)) * .45
+        for k in range(n): p.px(x + k, y + (k in (0, n - 1)), q)
+    return p
+
+def bridge(wood, moss, i):
+    """One tile of a bridge in a box of 64: the deck is 32 x 32 in the middle, and what hangs below it reaches further down.
+    0-3 lies from left to right, 4-7 from top to bottom. Of each: a whole piece, one that ends broken on its right (or lower) side,
+    one on its left (or upper) side, and one on both."""
+    p = Pic(64, 64); r = np.random.default_rng(900 + i); along, kind = i < 4, i % 4; X, Y = p.x - 16, p.y - 16
+    dark, deep, mid, lit, top = wood
+    def dot(a, b, c):          # a: along the bridge, b: across it
+        p.px(16 + (a if along else b), 16 + (b if along else a), c)
+    if along: p.shade((X >= (6 if kind & 2 else 0)) & (X < (26 if kind & 1 else 32)) & (Y > 30) & (Y < 42), .3)
+    else: p.shade((Y >= (8 if kind & 2 else 0)) & (Y < (26 if kind & 1 else 32)) & (X > 28) & (X < 37), .3)
+    if along:                  # the beam below the front edge, and the posts that stand in the water
+        for a in range(32):
+            if (kind & 1 and a > 25) or (kind & 2 and a < 6): continue
+            for b in range(30, 37): dot(a, b, [mid, deep, deep, deep, dark, dark, dark][b - 30])
+        for a in ((4, 26) if kind == 0 else (4,) if kind == 1 else (26,) if kind == 2 else (14,)):
+            for b in range(35, 45):
+                for k in range(4): dot(a + k, b, [mid, deep, deep, dark][k])
+            for k in range(-2, 6): dot(a + k, 45, light_of(moss))
+    for n in range(8):         # the planks, each with a tone and a length of its own
+        out = 0
+        if kind & 1 and n > 5: out = [0, 0, 0, 0, 0, 0, 9, 32][n]
+        if kind & 2 and n < 2: out = [32, 10][n]
+        if out == 32: continue
+        tone = [mid, lit, lit, mid, lit, top, mid, lit][(n * 3 + i) % 8]; first, last = 2 + r.integers(0, 2), 30 - r.integers(0, 2)
+        if out: first, last = (first, last - out) if n % 2 else (first + out, last)
+        for b in range(first, last):
+            for a in range(4):
+                c = tone if a < 3 else deep
+                if a == 0: c = top
+                if out and b in (first, last - 1) and a % 2: continue
+                if b == last - 1 and along: c = mid
+                dot(n * 4 + a, b, c)
+        for b in (first + 3, last - 4): dot(n * 4 + 1, b, dark)
+        if r.random() < .3: [dot(n * 4 + 1 + k % 2, 9 + int(r.integers(0, 10)) + k, moss) for k in range(3)]
+    for b in (0, 28):          # a rope on each side, on short posts
+        for a in range(32):
+            if (kind & 1 and a > 24) or (kind & 2 and a < 7): continue
+            for k in range(3): dot(a, b + k, [top, lit, deep][k])
+        for a in ((2, 18) if kind == 0 else (2, 20) if kind == 1 else (8, 26) if kind == 2 else (8, 20)):
+            for q in range(4):
+                for h in range(-4, 4): p.px(16 + (a + q if along else b + q - (0 if b else 1)), 16 + (b + h if along else a + h), top if h < -2 else [lit, mid, mid, deep][q])
+    return p
+
+def light_of(c): return tuple(int(v + (255 - v) * .45) for v in hx(c))
+
 VIOLET = ramp("4a2f7a", "6a48b0", "9270dc", "bfa2f4", "f0e2ff"); TEAL = ramp("145a68", "1f8c98", "42c2c2", "93ecdf", "e6fff8")
 GLOWCAP = ramp("14585f", "1f8a86", "3cc0ab", "84ecca", "dcffe9")
 
@@ -218,7 +276,7 @@ def garden():
         p.flower(cx - 18, cy + 2, "ffd1e0", "fff2b0", True); p.flower(cx + 14, cy + 11, "ffffff", "ffe27a", True)
         for i in range(5): [p.px(cx - 26 + i * 12 + k, cy - 14 + (i * 17) % 30, "d8f7ea") for k in range(5)]
         tree(p, cx + 4, cy - 24, 23, pink, r)
-    sh.landmark(pond); return sh.im
+    sh.landmark(pond); sh.river(water(81, ramp("1d5a78", "2a7a94", "3f9dae", "66c0c0"), "a5e2d4"), ("3d2630", "6b4334", "96633f", "bd8650", "e0b070"), "74bb50"); return sh.im
 
 
 def frost():
@@ -250,7 +308,7 @@ def frost():
         p.put((abs(X - x - 20) < 4) & (Y > y + 19) & (Y < y + 31), "3a222c"); p.put((abs(X - x - 22) < 3) & (Y > y - 6) & (Y < y + 4), "6e4a50"); p.put((abs(X - x - 22) < 3.6) & (Y > y - 8) & (Y <= y - 5), "ffffff")
         for a, b, q in ((24, -12, 3), (28, -19, 4), (34, -27, 5)): p.puff(x + a, y + b, q, ramp("b9c9e4", "d6e2f2", "eef4fb"), None, .9)
         for x, y, h in ((50, 86, 34), (140, 92, 40), (128, 140, 30), (66, 142, 26), (150, 128, 30)): pine(p, x, y, h, r, green, snow, .4)
-    sh.landmark(lake); return sh.im
+    sh.landmark(lake); sh.river(water(82, ramp("1f4a78", "2f6698", "4d88ba", "69a6d0"), "bfe4f4"), ("2c2a44", "4c4660", "7b6e84", "b4b4cc", "f4faff"), "ffffff"); return sh.im
 
 
 def marsh():
@@ -282,7 +340,7 @@ def marsh():
         shroom(p, 94, 126, 34, red, r)
         for x, y, R, c in ((58, 122, 6.5, GLOWCAP), (66, 128, 4.5, GLOWCAP), (134, 122, 13, org), (120, 132, 6, vio), (76, 134, 5, red)):
             shroom(p, x, y, R, c, r, "ffffff" if c is GLOWCAP else "ffe9dc", COLD if c is GLOWCAP else STEM)
-    sh.landmark(giant); return sh.im
+    sh.landmark(giant); sh.river(water(83, ramp("1b1440", "28205a", "2f3c78", "2c6a86"), "5fd0b8", .05, .66), ("22163a", "432a50", "6a4660", "93696c", "c39a80"), "3cc0ab"); return sh.im
 
 
 def rocks(p, seed, d, rp, flat, hi):
@@ -320,7 +378,7 @@ def cave():
         p.put(lv, p.quant(.18 + .75 * (1 - f) + .34 * (p.noise(77, 15, 6) - .5), ramp("8a1f1c", "c0321f", "e8581f", "fb8f2a", "ffc24a", "ffeb9a"), .5)); p.put(lv & ~np.roll(lv, 4, 0), "5e1a1c")
         p.put((abs(p.noise(78, 16, 8) - .5) < .035) & lv & (f > .35), "ffeb9a")
         crystal(p, 142, 134, 24, VIOLET, r, 6); crystal(p, 48, 72, 15, TEAL, r, 4)
-    sh.landmark(lava); return sh.im
+    sh.landmark(lava); sh.river(water(84, ramp("8a1f1c", "c0321f", "e8581f", "fb8f2a", "ffc24a"), "ffeb9a", .05, .72, 1.1), ("1c1018", "3a2630", "5d4048", "8a6660", "b98f7c"), "ff9a4a"); return sh.im
 
 
 def balloon(p, cx, cy, R):
@@ -353,7 +411,7 @@ def sky():
         for i, c in enumerate(("f27a7a", "f9a96a", "fbdc7e", "a8dc90", "84c4ee", "b0a0ec")):
             m = (rd >= 60 - i * 3) & (rd < 63 - i * 3) & (p.y < 118) & (p.a >= 0); p.c[m] = np.array(hx(c)); p.a[m] = np.where(p.a[m] >= 1, 1, .7)
         p.shade(p.oval(118, 122, 20, 6), .3, "5f86cc"); balloon(p, 104, 58, 25)
-    sh.landmark(scene); return sh.im
+    sh.landmark(scene); sh.river(water(85, ramp("2f6db4", "3d7fc4", "5596d4", "78b2e4"), "c6e4f8", .05, .6), ("6a4a5c", "9a6a5c", "c89468", "ecc088", "fff0cc"), "ffffff"); return sh.im
 
 WORLDS = dict(sky=sky, frost=frost, garden=garden, marsh=marsh, cave=cave)
 
