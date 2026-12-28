@@ -109,7 +109,11 @@ func show_title() -> void:
 	_make_maps()
 	_layout()
 	_refresh()
-	%Title.open(not _best.has_section("steps") and not _best.has_section_key("game", "last"), "%d  %s" % [stage + 1, stages[stage].title], _sound.on)
+	if _all_done():
+		%Title.open("Play again", "All %d stages finished" % stages.size(), _sound.on)
+	else:
+		var fresh := not _best.has_section("steps") and not _best.has_section_key("game", "last")
+		%Title.open("Play" if fresh else "Continue", "%d  %s" % [stage + 1, stages[stage].title], _sound.on)
 
 
 ## Opened from the title screen only: in a stage, the way on is the next stage.
@@ -120,6 +124,10 @@ func show_stages() -> void:
 		done.append(_best.has_section_key("steps", _key(i)))
 	_change_screen(false, true)
 	%Album.open(stages, done, maxi(stage, 0))
+
+
+func _all_done() -> bool:
+	return range(stages.size()).all(func(i: int) -> bool: return _best.has_section_key("steps", _key(i)))
 
 
 ## The stage she played last if it is not finished yet, otherwise the first one that is not.
@@ -330,11 +338,14 @@ func _layout() -> void:
 	%Maps.vertical = not building
 	if not building:
 		var maze := _play.maze
-		var wall := (size.x - (Board.ACROSS if maze.big() else float(maze.width)) * _board.tile) / 2 + _board.tile
-		var chip := clampf(floorf(wall) - 2, 20, CHIP)
+		# on a big map they may lie over tiles, because the camera keeps her out from under them
+		var wall := (size.x - float(maze.width) * _board.tile) / 2 + _board.tile
+		var chip := CHIP if maze.big() else clampf(floorf(wall) - 2, 20, CHIP)
 		for b: MapButton in %Maps.get_children():
 			b.custom_minimum_size = Vector2(chip, chip)
-		_put(%Maps, Vector2(minf(EDGE, floorf(wall - chip) - 1), top + BUTTON + 6), Vector2.ZERO)
+		var at := Vector2(EDGE if maze.big() else minf(EDGE, floorf(wall - chip) - 1), top + BUTTON + 6)
+		_put(%Maps, at, Vector2.ZERO)
+		_board.corner = Rect2(at, %Maps.get_combined_minimum_size()).grow(4) if %Maps.visible else Rect2()
 	# building: the board on top or on the left, and its tools in what is left
 	%Scroll.visible = building
 	if not building:
@@ -439,10 +450,16 @@ func _refresh() -> void:
 	_show_say()
 
 
+## How to play, for the guide: with fingers or with keys.
 func _keys_text(maze: Maze) -> String:
+	if touch:
+		return "Tap a tile to walk there. Or swipe, or use the arrows, and hold to keep going." \
+			+ ("\nTap a round button to shift. Hold it to look first, and slide away to stay." if maze.maps.size() > 1 else "") \
+			+ ("\nTap a small map to see that world." if maze.maps.size() > 1 else "") \
+			+ "\nAt the top right are Undo, one step at a time, and Restart. Undo takes back a restart too."
 	return "Arrows or WASD walk, hold to keep going. " + ("Space shifts; hold a round button to look first. " if maze.maps.size() > 1 else "") \
 		+ ("If two worlds are open, E goes up and Q goes down. " if maze.maps.size() > 2 else "") \
-		+ "Z undoes, R restarts. Or click where to go."
+		+ "R restarts, Z undoes a step or a restart. Or click where to go."
 
 
 var _said := ""            ## what the toast should say now
@@ -494,6 +511,9 @@ func _show_say() -> void:
 		%SayTitle.text = "Out of the maze"
 		%SayText.text = "%d steps, the shortest way there is." % now.steps if now.steps == _shortest \
 			else "%d steps. The shortest way takes %d." % [now.steps, _shortest]
+		if stage == stages.size() - 1 and _all_done():
+			%SayTitle.text = "Out of every maze"
+			%SayText.text += "\nThat was the last stage. Thank you for playing!"
 		if stage < 0:
 			_say_button("Back to building", build)
 		elif stage < stages.size() - 1:
@@ -605,7 +625,7 @@ func _open_sheet(elements: bool) -> void:
 	%MenuBox.visible = not elements
 	%HelpTiles.visible = elements
 	%About.visible = elements and not _board.building and %AboutText.text != ""
-	%Keys.visible = elements and not touch
+	%Keys.visible = elements
 	%ElementsBack.visible = elements
 	%HelpScroll.scroll_vertical = 0
 	%Help.show()

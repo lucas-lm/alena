@@ -58,10 +58,10 @@ func _ready() -> void:
 	resized.connect(_layout)
 
 
-## next: what the big button says under "Play" or "Continue".
-func open(fresh: bool, next: String, sound_on: bool) -> void:
-	_play.words = "Play" if fresh else "Continue"
-	_play.small = next
+## What the big button says, such as "Continue" with the name of the stage below it.
+func open(words: String, small: String, sound_on: bool) -> void:
+	_play.words = words
+	_play.small = small
 	set_sound(sound_on)
 	_wait = EVERY
 	_turn = 0

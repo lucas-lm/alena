@@ -185,9 +185,11 @@ func _run() -> void:
 	# the last stage has no next one, so its panel leads out; from the title, the album opens and closes
 	var ways_on: Array = main.get_node("%SayButtons").get_children().filter(func(b: Node) -> bool: return not b.is_queued_for_deletion())
 	check(ways_on.map(func(b: Button) -> String: return b.text) == ["Replay", "Quit"], "the last stage offers Replay and Quit")
+	check(main._all_done() and main.get_node("%SayTitle").text == "Out of every maze" and "last stage" in main.get_node("%SayText").text, "the last panel says that the game is finished")
 	ways_on[1].pressed.emit()
 	await process_frame
 	check(title.visible, "Quit goes to the title screen")
+	check(title._play.words == "Play again" and title._play.small == "All 5 stages finished", "the title knows that everything is finished, got %s, %s" % [title._play.words, title._play.small])
 	title._stages.pressed.emit()
 	await process_frame
 	check(album.visible and not title.visible, "the title opens the album")
@@ -204,6 +206,13 @@ func _run() -> void:
 	main.show_stages()
 	check(album._done[2] and not album._done[3], "and what is not")
 	check(main._next_stage() == 3, "Continue goes to the stage that is not finished")
+	main.show_title()
+	check(title._play.words == "Continue" and title._play.small.begins_with("4  "), "and the title names it, got %s, %s" % [title._play.words, title._play.small])
+	main.open_stage(big)
+	for m in Rules.solve(play.maze):
+		play.move(m)
+	check(play.now.won and main.get_node("%SayTitle").text == "Out of the maze", "the last stage is not the end while another one is left")
+	main.show_stages()
 	album._pick(0)
 	for k: Key in [KEY_RIGHT, KEY_RIGHT, KEY_SPACE]:
 		tap(k)
@@ -258,6 +267,15 @@ func _run() -> void:
 	click(Vector2(8, main.size.y - 8))
 	await process_frame
 	check(not main.get_node("%Help").visible, "a click beside the menu closes it")
+	# the guide says how to play, with fingers or with keys
+	for fingers: bool in [true, false]:
+		main.touch = fingers
+		main.open_stage(1)
+		main._show_elements()
+		await _wait(0.1)
+		var how: Label = main.get_node("%Keys")
+		check(how.is_visible_in_tree() and ("swipe" in how.text) == fingers and ("WASD" in how.text) != fingers, "the guide explains the controls, touch %s: %s" % [fingers, how.text])
+		main.get_node("%Help").hide()
 	root.size = Vector2i(1000, 760)
 	await _wait(0.05)
 	main._arrange()
@@ -322,6 +340,39 @@ func _run() -> void:
 	click(place.call(Vector2i(play.now.pos.x, play.now.pos.y)))
 	await create_timer(0.5).timeout
 	check(play.now.pos.z == z and play.now.steps == steps, "tapping Alena does not shift")
+
+	# Undo takes a restart back, but a new stage and a finished one start afresh
+	var undo: Button = main.get_node("%Undo")
+	board.still = true
+	play.open(Maze.parse(one))
+	play.restart()
+	check(play.past.is_empty() and undo.disabled, "a restart before the first step leaves nothing to undo")
+	play.move("r")
+	play.move("r")
+	tap(KEY_R)
+	await process_frame
+	check(play.now.steps == 0 and play.now.pos == Vector3i(1, 1, 0) and not undo.disabled and "Undo" in play.note, "R goes back to the start, and Undo stays")
+	play.restart()
+	tap(KEY_Z)
+	await process_frame
+	check(play.now.steps == 2 and play.now.pos == Vector3i(3, 1, 0), "Undo takes back even two restarts, ended at %s" % play.now.pos)
+	play.undo()
+	check(play.now.steps == 1, "and goes on to the steps before")
+	play.restart()
+	play.open(Maze.parse(one))
+	check(play.past.is_empty() and play.note == "", "a new stage has nothing to undo")
+	for m in Rules.solve(play.maze):
+		play.move(m)
+	play.restart()
+	check(play.now.steps == 0 and play.past.is_empty(), "replaying a finished stage starts afresh")
+	play.open(Maze.parse("#######\n#S..xE#\n#######"))
+	for m in "rrr":
+		play.move(m)
+	check(play.now.dead == "spikes", "the spikes got her")
+	play.restart()
+	play.undo()
+	check(play.now.dead == "" and play.now.steps == 2, "after dying, Undo goes back to the step before that")
+	board.still = false
 
 	# touch: every finger counts once, whatever number the phone gives it
 	main.touch = true
@@ -411,6 +462,19 @@ func _run() -> void:
 			var chips := main.get_node("%Maps").get_children()
 			for n in range(1, chips.size()):
 				check(chips[n].position.y >= chips[n - 1].position.y + chips[n - 1].size.y, "%s stage %d: the small maps are a stack" % [screen, i + 1])
+			if play.maze.big():
+				check(chips[0].size.x >= 44, "%s stage %d: the small maps are large enough to tap: %s" % [screen, i + 1, chips[0].size])
+				play.look(play.now.pos.z)
+				check(not board.map_rect().grow(Board.FRAME - 1).intersects(main.get_node("%Maps").get_global_rect()), "%s: a map shown large is clear of the small ones" % screen)
+				# not only on the way to the door: she is never under a small map
+				board.still = true
+				for y in play.maze.height:
+					for x in play.maze.width:
+						if play.maze.at(Vector3i(x, y, 1)) != "#":
+							play.now.pos = Vector3i(x, y, 1)
+							play._reset_view()
+							_check_clear_of_her(main)
+				board.still = false
 
 	# the same on its side, on tablets and on computers, where the maze has to fit between the controls
 	for screen: Vector2i in [Vector2i(844, 390), Vector2i(667, 375), Vector2i(1024, 768), Vector2i(768, 1024), Vector2i(1280, 800), Vector2i(1000, 760), Vector2i(1920, 1080), Vector2i(800, 800)]:
