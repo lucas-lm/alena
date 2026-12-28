@@ -42,11 +42,16 @@ func _ready() -> void:
 	%ShiftPad.fired.connect(_play.press)
 	%ShiftPad.peeked.connect(_play.peek)
 	%Undo.pressed.connect(_play.undo)
-	%Restart.pressed.connect(_play.restart)
+	%Restart.pressed.connect(_ask_restart)
+	%AskNo.pressed.connect(%Help.hide)
+	%AskYes.pressed.connect(func() -> void:
+		%Help.hide()
+		_play.restart())
 	%SoundButton.pressed.connect(_set_sound.bind(true))
 	%Title.sound_pressed.connect(_set_sound.bind(true))
 	%Title.play_pressed.connect(func() -> void: open_stage(_next_stage()))
 	%Title.stages_pressed.connect(show_stages)
+	%Title.home_pressed.connect(show_title)
 	%Album.chosen.connect(open_stage)
 	%Album.build_pressed.connect(build)
 	%Album.closed.connect(show_title)
@@ -82,23 +87,49 @@ func _first_stage() -> int:
 # ---- Screens: the title, the album of the stages, a stage and the builder ----
 
 var _titled := false       ## the title screen shows
+var _ended := false        ## it shows the ending
+var _leaving := false      ## the last stage is finished, and the curtain falls before the ending
+var _fall: Tween           ## the curtain
 
 ## Hides the other screens and lifts a dark curtain, so nothing changes with a jump.
-func _change_screen(title: bool, album: bool) -> void:
-	var stays: bool = title == _titled and album == %Album.visible
+func _change_screen(title: bool, album: bool, ending := false) -> void:
+	var stays: bool = title == _titled and album == %Album.visible and ending == _ended and not _leaving
 	%Help.hide()
 	_titled = title
+	_ended = ending
+	_leaving = false
 	%Title.visible = title
 	%Album.visible = album
 	%Hud.visible = not title and not album
 	_board.visible = not title and not album
 	if stays:
 		return
+	_draw_curtain(1.0)
+	_fall.tween_property(%Curtain, "modulate:a", 0.0, 0.3)
+	_fall.tween_callback(%Curtain.hide)
+
+
+func _draw_curtain(dark: float) -> void:
+	if _fall:
+		_fall.kill()
+	_fall = create_tween()
 	%Curtain.show()
-	%Curtain.modulate.a = 1.0
-	var lift := create_tween()
-	lift.tween_property(%Curtain, "modulate:a", 0.0, 0.3)
-	lift.tween_callback(%Curtain.hide)
+	%Curtain.modulate.a = dark
+	%Curtain.mouse_filter = MOUSE_FILTER_STOP if _leaving else MOUSE_FILTER_IGNORE
+
+
+## The last stage is finished and so are all the others: she has a moment in the door, and then comes the ending.
+func _leave() -> void:
+	_leaving = true
+	_draw_curtain(0.0)
+	_fall.tween_property(%Curtain, "modulate:a", 1.0, 0.5).set_delay(0.4)
+	_fall.tween_callback(show_ending)
+
+
+func show_ending() -> void:
+	_play.calm()
+	_change_screen(true, false, true)
+	%Title.end(_result())
 
 
 func show_title() -> void:
@@ -122,7 +153,12 @@ func show_stages() -> void:
 	%Album.open(stages, done, maxi(stage, 0))
 
 
+func _all_done() -> bool:
+	return range(stages.size()).all(func(i: int) -> bool: return _best.has_section_key("steps", _key(i)))
+
+
 ## The stage she played last if it is not finished yet, otherwise the first one that is not.
+## With everything finished it stays the last one, so the title does not look as if the game started over.
 func _next_stage() -> int:
 	var last := -1
 	for i in stages.size():
@@ -133,7 +169,7 @@ func _next_stage() -> int:
 	for i in stages.size():
 		if not _best.has_section_key("steps", _key(i)):
 			return i
-	return 0
+	return maxi(last, 0)
 
 
 ## Remembers the choice. Turning it on makes the sounds ahead of time.
@@ -197,10 +233,16 @@ func _forget_numbers() -> void:
 const MOVES := { "walk_left": "l", "walk_right": "r", "walk_up": "u", "walk_down": "d", "shift_up": "U", "shift_down": "D" }
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _leaving:
+		return
 	if %Help.visible:
 		_help_input(event)
 		return
 	var yes := event.is_action_pressed("shift_any") or event.is_action_pressed("ui_accept")
+	if _ended:
+		if yes or event.is_action_pressed("ui_cancel"):
+			show_title()
+		return
 	if _titled:
 		if yes:
 			open_stage(_next_stage())
@@ -227,7 +269,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("undo"):
 		_play.undo()
 	elif event.is_action_pressed("restart"):
-		_play.restart()
+		_ask_restart()
 	elif %Say.visible and yes:
 		(%SayButtons.get_child(0) as Button).pressed.emit()
 	elif event.is_action_pressed("shift_any"):
@@ -258,6 +300,8 @@ func _on_ended() -> void:
 	if stage >= 0 and _play.now.steps < _best.get_value("steps", _key(stage), 100000):
 		_best.set_value("steps", _key(stage), _play.now.steps)
 		_best.save(records)
+	if stage == stages.size() - 1 and _all_done():
+		_leave()
 
 
 func _on_built(rebuilt: bool) -> void:
@@ -330,11 +374,14 @@ func _layout() -> void:
 	%Maps.vertical = not building
 	if not building:
 		var maze := _play.maze
-		var wall := (size.x - (Board.ACROSS if maze.big() else float(maze.width)) * _board.tile) / 2 + _board.tile
-		var chip := clampf(floorf(wall) - 2, 20, CHIP)
+		# on a big map they may lie over tiles, because the camera keeps her out from under them
+		var wall := (size.x - float(maze.width) * _board.tile) / 2 + _board.tile
+		var chip := CHIP if maze.big() else clampf(floorf(wall) - 2, 20, CHIP)
 		for b: MapButton in %Maps.get_children():
 			b.custom_minimum_size = Vector2(chip, chip)
-		_put(%Maps, Vector2(minf(EDGE, floorf(wall - chip) - 1), top + BUTTON + 6), Vector2.ZERO)
+		var at := Vector2(EDGE if maze.big() else minf(EDGE, floorf(wall - chip) - 1), top + BUTTON + 6)
+		_put(%Maps, at, Vector2.ZERO)
+		_board.corner = Rect2(at, %Maps.get_combined_minimum_size()).grow(4) if %Maps.visible else Rect2()
 	# building: the board on top or on the left, and its tools in what is left
 	%Scroll.visible = building
 	if not building:
@@ -425,6 +472,7 @@ func _refresh() -> void:
 
 	%Steps.text = "%d %s%s" % [now.steps, "step" if now.steps == 1 else "steps", ", has key" if now.key else ""]
 	%Undo.disabled = _play.past.is_empty()
+	%Restart.disabled = now.steps == 0
 	var words := _play.note
 	if words == "" and now.poison > 0:
 		words = "Poison: %d %s left" % [now.poison, "move" if now.poison == 1 else "moves"]
@@ -439,7 +487,13 @@ func _refresh() -> void:
 	_show_say()
 
 
+## How to play, for the guide: with fingers or with keys.
 func _keys_text(maze: Maze) -> String:
+	if touch:
+		return "Tap a tile to walk there. Or swipe, or use the arrows, and hold to keep going." \
+			+ ("\nTap a round button to shift. Hold it to look first, and slide away to stay." if maze.maps.size() > 1 else "") \
+			+ ("\nTap a small map to see that world." if maze.maps.size() > 1 else "") \
+			+ "\nAt the top right are Undo, one step at a time, and Restart."
 	return "Arrows or WASD walk, hold to keep going. " + ("Space shifts; hold a round button to look first. " if maze.maps.size() > 1 else "") \
 		+ ("If two worlds are open, E goes up and Q goes down. " if maze.maps.size() > 2 else "") \
 		+ "Z undoes, R restarts. Or click where to go."
@@ -484,7 +538,7 @@ func _draw_toast() -> void:
 
 func _show_say() -> void:
 	var now := _play.now
-	%Say.visible = now.over() and not _play.busy
+	%Say.visible = now.over() and not _play.busy and not _leaving and not _ended
 	if not %Say.visible:
 		return
 	for c in %SayButtons.get_children():
@@ -492,8 +546,7 @@ func _show_say() -> void:
 		c.queue_free()
 	if now.won:
 		%SayTitle.text = "Out of the maze"
-		%SayText.text = "%d steps, the shortest way there is." % now.steps if now.steps == _shortest \
-			else "%d steps. The shortest way takes %d." % [now.steps, _shortest]
+		%SayText.text = _result()
 		if stage < 0:
 			_say_button("Back to building", build)
 		elif stage < stages.size() - 1:
@@ -505,8 +558,13 @@ func _show_say() -> void:
 		%SayTitle.text = "The poison won" if now.dead == "poison" else "Ouch, spikes"
 		%SayText.text = "Undo as far back as you like."
 		_say_button("Undo", _play.undo)
-		_say_button("Restart", _play.restart)
+		_say_button("Restart", _ask_restart)
 	_place_say()
+
+
+func _result() -> String:
+	var steps := _play.now.steps
+	return "%d steps, the shortest way there is." % steps if steps == _shortest else "%d steps. The shortest way takes %d." % [steps, _shortest]
 
 
 func _say_button(text: String, action: Callable) -> void:
@@ -543,18 +601,35 @@ func _place_say() -> void:
 
 ## What the tiles in this stage do.
 var _option := 0           ## the option of the menu that Space presses
+@onready var _options: VBoxContainer = %MenuBox     ## the options on the sheet now: the menu, or the question before a restart
 
 ## The menu during a stage: a list of options on a sheet of paper.
 func _show_help() -> void:
 	%HelpTitle.text = "Build a stage" if _board.building else "Paused"
+	_options = %MenuBox
+	_pick_option(0)
+	_open_sheet(false)
+
+
+## Restarting loses the steps for good, so it asks first, unless there is nothing to lose.
+func _ask_restart() -> void:
+	if _play.now.steps == 0:
+		return
+	if _play.now.won:
+		_play.restart()
+		return
+	_play.calm()
+	%HelpTitle.text = "Restart?"
+	%AskText.text = "You will lose your progress in this stage.\nAre you sure?"
+	_options = %AskBox
 	_pick_option(0)
 	_open_sheet(false)
 
 
 func _pick_option(n: int) -> void:
-	_option = clampi(n, 0, %MenuBox.get_child_count() - 1)
-	for i in %MenuBox.get_child_count():
-		_on_paper(%MenuBox.get_child(i), i == _option)
+	_option = clampi(n, 0, _options.get_child_count() - 1)
+	for i in _options.get_child_count():
+		_on_paper(_options.get_child(i), i == _option)
 
 
 func _help_input(event: InputEvent) -> void:
@@ -568,7 +643,7 @@ func _help_input(event: InputEvent) -> void:
 	elif back:
 		%Help.hide()
 	elif yes:
-		(%MenuBox.get_child(_option) as Button).pressed.emit()
+		(_options.get_child(_option) as Button).pressed.emit()
 	elif way != 0:
 		_pick_option(_option + way)
 
@@ -602,10 +677,12 @@ func _show_elements() -> void:
 
 
 func _open_sheet(elements: bool) -> void:
-	%MenuBox.visible = not elements
+	%MenuBox.visible = not elements and _options == %MenuBox
+	%AskBox.visible = not elements and _options == %AskBox
+	%AskText.visible = %AskBox.visible
 	%HelpTiles.visible = elements
 	%About.visible = elements and not _board.building and %AboutText.text != ""
-	%Keys.visible = elements and not touch
+	%Keys.visible = elements
 	%ElementsBack.visible = elements
 	%HelpScroll.scroll_vertical = 0
 	%Help.show()

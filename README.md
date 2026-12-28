@@ -21,6 +21,7 @@ She can only shift to a neighbouring world, and only if that spot is open there.
 | Undo, restart | Buttons | Z, R | B, Y |
 | Menu: guide, sound, quit | Button | Esc | |
 
+Restart asks first, because Undo cannot bring the steps back.
 In the menus, the arrows choose and Space accepts. Esc goes back.
 Holding a direction keeps her walking, but she stops before ice, poison and spikes.
 
@@ -102,7 +103,7 @@ GitHub Pages. It needs one setting, once: Settings > Pages > Source > **GitHub A
 | `scripts/air.gd` | What drifts through the air of each world: snow, leaves, spores |
 | `scripts/worlds.gd` | Names, colours and pictures of the worlds and tiles |
 | `scripts/main.gd` | Everything that floats over the maze, where it goes on phones and computers, and the pause menu |
-| `scripts/title.gd`, `landscape.gd` | The title screen, and the worlds seen from the side behind it |
+| `scripts/title.gd`, `landscape.gd` | The title screen, the ending, and the worlds seen from the side behind it |
 | `scripts/stage_album.gd` | The album to pick a stage from |
 | `scripts/dpad.gd`, `shift_pad.gd`, `map_button.gd`, `icon_button.gd` | The arrows, the round shift buttons, the small maps, the buttons with a pixel icon |
 | `scripts/builder.gd` | The in-game stage builder |

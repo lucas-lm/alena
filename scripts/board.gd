@@ -20,6 +20,7 @@ var building: bool:
 	get: return edited != null
 var tile := 32.0           ## the size of a tile while playing, in our own units; main.gd picks it
 var clear := Rect2(0, 0, 390, 390)   ## the part of the screen that a map may fill; the controls float around it
+var corner := Rect2()      ## where the small maps float. On a big map they may lie over tiles, so the camera keeps her out from under them
 var still := false         ## no animations
 
 var _play: Play
@@ -143,6 +144,8 @@ func _span(maze: Maze) -> Rect2:
 	var cells := Vector2(maze.width, maze.height) * WorldLayer.T
 	var least := -clear.position / _window.scale
 	var most := cells - clear.end / _window.scale
+	if maze.big():   # beside the small maps there is room for the first tile she can walk on
+		least.x -= maxf(corner.end.x - clear.position.x - tile, 0) / _window.scale.x
 	var middle := (least + most) / 2
 	for i in 2:
 		if not maze.big() or most[i] < least[i]:
@@ -213,7 +216,7 @@ func _fit(maze: Maze) -> void:
 		var span := _span(maze)
 		around = Vector2i(((-span.position).max(span.end + _window.size - cells) / WorldLayer.T).ceil()).max(Vector2i.ZERO) + Vector2i.ONE
 	else:   # the whole map in a frame
-		var room := (Rect2(Vector2.ZERO, size) if building else clear).grow(-FRAME)
+		var room := Rect2(Vector2.ZERO, size).grow(-FRAME) if building else _beside_corner(cells)
 		var zoom := minf(room.size.x / cells.x, room.size.y / cells.y)
 		_window.scale = Vector2(zoom, zoom)
 		_window.size = cells
@@ -221,6 +224,21 @@ func _fit(maze: Maze) -> void:
 	for layer: WorldLayer in [_world, _rift, _front]:
 		layer.around = around
 	queue_redraw()
+
+
+## Where a whole map is shown large: beside the small maps or below them, whichever leaves it larger.
+func _beside_corner(cells: Vector2) -> Rect2:
+	var room := clear.grow(-FRAME)
+	if not room.grow(FRAME).intersects(corner):
+		return room
+	var beside := room
+	beside.position.x = corner.end.x + FRAME
+	beside.end.x = room.end.x - 4
+	var below := room
+	below.position.y = corner.end.y + FRAME
+	below.end.y = room.end.y
+	var zoom := func(r: Rect2) -> float: return minf(r.size.x / cells.x, r.size.y / cells.y)
+	return below if zoom.call(below) > zoom.call(beside) else beside
 
 
 ## The part of this control that shows the world.
