@@ -16,6 +16,11 @@ Each file here is one decision about Alena, whether about the game, its look or 
 | [0009](0009-stages-only-from-the-title-screen.md) | Stages are picked only from the title screen | Accepted |
 | [0010](0010-landscapes-on-the-title-screen.md) | The title screen shows the worlds as landscapes | Accepted |
 | [0011](0011-github-pages-first.md) | The game is on GitHub Pages first | Accepted |
+| [0012](0012-steps-are-the-clock.md) | Steps are the clock of the world | Accepted |
+| [0013](0013-the-first-stage-is-about-the-shift.md) | The first stage is about the shift | Accepted |
+| [0014](0014-the-worlds-look-like-a-stack.md) | The worlds look like a stack, and stage 2 teaches it | Accepted |
+| [0015](0015-real-mazes-before-the-hazards.md) | Real mazes before the hazards | Accepted |
+| [0016](0016-start-again-with-five-stages.md) | Start again with five stages | Accepted |
 
 ## When to write one
 
