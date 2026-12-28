@@ -26,6 +26,8 @@ This file has what the code does not show.
 - Restart asks first and then starts fresh: Undo does not take it back. ([0017](docs/decisions/0017-restart-asks-first.md))
 - The title screen shows the worlds as landscapes from the side, with the same rift as in the game. ([0010](docs/decisions/0010-landscapes-on-the-title-screen.md))
 - The stages are made one at a time with the owner, starting from five. The older ones were taken out. ([0016](docs/decisions/0016-start-again-with-five-stages.md))
+- The first part ends with stage 6: four worlds, a river through all of them, and bridges that she crosses by shifting. Still soft, no hazards.
+  ([0024](docs/decisions/0024-bridges-over-a-river.md))
 - Finishing everything leads to a small ending of its own, and the title screen does not change after it. ([0018](docs/decisions/0018-an-ending-of-its-own.md))
 - The worlds are painted from the map, each at the hour of its landscape on the title screen. Nothing among the walls hides a path.
   ([0019](docs/decisions/0019-worlds-painted-from-the-map.md))
@@ -179,7 +181,6 @@ To open a web export at a certain stage, put `"args":["--","--stage=5"]` in `GOD
 ## Not finished, or not tested
 
 - No stage has the sky now, so its look was only tried on a map made for that.
-- Stage 6, with its river and bridges, is a prototype the owner has not decided on yet. ([0024](docs/decisions/0024-bridges-over-a-river.md))
 - Stages 1 and 2 are drawn by hand, and a search made stages 3 to 5 and both banks of stage 6: it changed walls bit
   by bit and kept what was better, for a good length, one shortest way, few dead ends and no holes of one tile. The search tool is not in the project.
 - No stage has ice, poison, herbs or spikes now. The rules, the art, the guide and the builder still have them.
