@@ -8,6 +8,8 @@ const LANTERN := [0.0, 0.0, 0.0, 0.16, 0.24]    ## in the dark worlds she carrie
 const GLINTS: Array[Color] = [Color("ffffff"), Color("e8fbff"), Color("d8f7ea"), Color("7cf0d0"), Color("fff0a0")]   ## on the river of each world
 const ON_HER: Array[Color] = [Color.WHITE, Color(0.94, 0.97, 1), Color(1, 0.98, 0.94), Color(0.93, 0.87, 1), Color(0.97, 0.90, 0.94)]  ## the light of each world
 
+const FEET := 10.0               ## how far down its tile she stands. The wall in front rises over the last 5 units, so lower she would stand on it
+
 var maze: Maze
 var z := 0
 var state: Rules.State
@@ -107,11 +109,11 @@ func _draw_hero() -> void:
 	var fine := get_screen_transform().get_scale()
 	var here := (hero_at * T * fine).round() / fine
 	for i in 3:
-		draw_rect(Rect2(here + Vector2(3.5 - i, 11.5 + i * 0.5), Vector2(9 + i * 2, 3 - i)), Color(0.1, 0.06, 0.17, 0.2 * hero_alpha))
+		draw_rect(Rect2(here + Vector2(3.5 - i, FEET - 2 + i * 0.5), Vector2(9 + i * 2, 3 - i)), Color(0.1, 0.06, 0.17, 0.2 * hero_alpha))
 	var row := pose
 	if pose == 0:     # her hair moves, and now and then she blinks
 		row = 4 if tick % 9 == 8 else 3 * (tick / 2 % 2)
-	var at := here + Vector2(8, 13.5 - hero_lift) - Vector2(11, 22)
+	var at := here + Vector2(8, FEET - hero_lift) - Vector2(11, 22)
 	var tint := Color(0.6, 0.92, 0.45) if state.poison > 0 else (ON_HER[maze.worlds[z]] if maze else Color.WHITE)
 	tint.a = hero_alpha
 	if flip and face == "r":

@@ -56,7 +56,7 @@ float open(vec2 p) {
 	float a = cell(i).r, b = cell(i + ivec2(1, 0)).r, c = cell(i + ivec2(0, 1)).r, d = cell(i + ivec2(1, 1)).r;
 	float o = mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 	if (a == d && b == c && a != b) {   // two tiles that only touch with a corner: there is no way through
-		o -= 0.3 * (1.0 - smoothstep(0.0, 0.45, length(f - 0.5)));
+		o -= 0.43 * (1.0 - smoothstep(0.0, 0.45, length(f - 0.5)));
 	}
 	return o + (texture(noise, p / 256.0).r - 0.5) * 0.36;
 }
@@ -126,7 +126,7 @@ vec3 down_the_cliff(vec2 p, float dots) {
 	return bottom;
 }
 
-const float EDGE = 0.38;          // the paths are a little wider than their tiles, so that she does not hide one she is shut in on
+const float EDGE = 0.25;          // the paths are 4 dots wider than their tiles on each side, so that there is air between her and the walls
 
 void fragment() {
 	vec2 p = floor(spot) + 0.5;

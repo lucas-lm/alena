@@ -6,6 +6,8 @@ extends SubViewport
 
 const T := 32
 const UP := 10                 ## how high the walls are; UP in scenery.gdshader
+const WIDER := 4                ## in dots: the paths reach this much beyond their tiles, so that there is air around her; see EDGE in scenery.gdshader
+const BRINK := 0.5 - float(WIDER) / T    ## how open the edge of a path is
 const FAR := 8                 ## in tiles: what is further from the paths than this looks the same
 const LAMPS := 12              ## the door and the landmarks; LAMPS in scenery.gdshader
 const BOX := 64                ## a thing in art/worlds/; it stands at FOOT
@@ -175,8 +177,8 @@ func _depth(at: Vector2) -> float:
 	var i := y * _wide + x
 	var open := lerpf(lerpf(_open[i], _open[i + 1], f.x), lerpf(_open[i + _wide], _open[i + _wide + 1], f.x), f.y) / 255.0
 	if open > 0.0:
-		return (0.46 - open) * T
-	return 0.46 * T + lerpf(lerpf(_away[i], _away[i + 1], f.x), lerpf(_away[i + _wide], _away[i + _wide + 1], f.x), f.y) * T - T
+		return (BRINK - open) * T
+	return BRINK * T + lerpf(lerpf(_away[i], _away[i + 1], f.x), lerpf(_away[i + _wide], _away[i + _wide + 1], f.x), f.y) * T - T
 
 
 ## How many dots are free behind a thing that stands here and is this wide on each side, before it would hide a path.
@@ -185,7 +187,7 @@ func _room(at: Vector2, wide := 7.0) -> float:
 	for up in 3:
 		for side: float in [-wide, 0.0, wide]:
 			if _is_open(floori((at.x + side) / T), y - up):
-				return at.y - ((y - up + 1) * T - UP)
+				return at.y - ((y - up + 1) * T - UP + WIDER)
 	return 99.0
 
 
@@ -335,8 +337,8 @@ func _place_things() -> void:
 
 func _place_garden() -> void:
 	_scatter(7.5, 1, func(at: Vector2, depth: float, n: int) -> void:      # bushes along the paths
-		if depth < 15.0:
-			_add(n % 10 if depth > 4.0 else n % 4, at + Vector2(0, 8)))
+		if depth > 5.0 and depth < 15.0:
+			_add(n % 10 if depth > 7.0 else n % 4, at + Vector2(0, 8)))
 	_scatter(46.0, 2, func(at: Vector2, depth: float, n: int) -> void:
 		if depth > 6.0 and not _taken(at, 58.0):
 			_add(15 + n % 4, at + Vector2(0, 6)))
@@ -367,8 +369,8 @@ func _place_frost() -> void:
 
 func _place_marsh() -> void:
 	_scatter(8.5, 1, func(at: Vector2, depth: float, n: int) -> void:
-		if depth < 14.0:
-			_add(n % 6 if depth > 4.0 else n % 3, at + Vector2(0, 8)))
+		if depth > 5.0 and depth < 14.0:
+			_add(n % 6 if depth > 7.0 else n % 3, at + Vector2(0, 8)))
 	var near := func(at: Vector2, depth: float, n: int) -> void:
 		if depth < 7.0 or _taken(at, 62.0):
 			return
@@ -408,7 +410,7 @@ func _place_sky() -> void:
 		var n := NOISE_IMAGE.get_pixel(posmod(int(at.x), 512) / 2, posmod(int(at.y), 512) / 2)
 		return depth < 26.0 + n.b * 22.0 - 6.0 or n.b > 0.77
 	_scatter(9.0, 1, func(at: Vector2, depth: float, n: int) -> void:
-		if cloudy.call(at, depth) and not _taken(at, 34.0):
+		if depth > 4.0 and cloudy.call(at, depth) and not _taken(at, 34.0):
 			_add(10 if depth < 12.0 else 11, at + Vector2(0, 7), false, 22)
 			var rosy := NOISE_IMAGE.get_pixel(posmod(int(at.x) + 90, 256), posmod(int(at.y) + 40, 256)).b > 0.56
 			var most := 2 if depth < 7.0 else (3 if depth < 13.0 else 5)
