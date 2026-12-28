@@ -75,6 +75,19 @@ func _ready() -> void:
 		show_title()
 	else:
 		open_stage(_first_stage())
+	if OS.has_feature("web"):
+		_end_loading()
+
+
+## The web page shows a picture of the title screen while the game loads: addons/loading_screen/loading.html.
+## It fades once the game is on the screen, so the first curtain is not needed.
+func _end_loading() -> void:
+	%Curtain.hide()
+	for i in 2:
+		await RenderingServer.frame_post_draw
+	var page := JavaScriptBridge.get_interface("loading")
+	if page:
+		page.done()
 
 
 ## -1 for the title screen, or a stage with "-- --stage=5" on the command line or in the args of a web page.

@@ -114,6 +114,7 @@ GitHub Pages. It needs one setting, once: Settings > Pages > Source > **GitHub A
 | `scripts/dpad.gd`, `shift_pad.gd`, `map_button.gd`, `icon_button.gd` | The arrows, the round shift buttons, the small maps, the buttons with a pixel icon |
 | `scripts/builder.gd` | The in-game stage builder |
 | `scripts/sound.gd` | Synthesised sounds, with one for shifting into each world; there are no sound files |
+| `addons/loading_screen/` | The page of the web export, which shows the loading screen, and the plugin that puts the pictures into it |
 | `tools/art.py` | Draws the art of the worlds, the doors, the windows and Alena |
 | `tests/` | The tests, and a script that takes screenshots |
 | `.github/workflows/web.yml` | Tests every pull request and publishes `main` on GitHub Pages |

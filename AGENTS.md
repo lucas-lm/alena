@@ -132,6 +132,10 @@ mkdir -p build/web
 godot --headless --path . --export-release Web build/web/index.html
 ```
 
+The page comes from `addons/loading_screen/loading.html`. It draws the title screen before the game is there, so after a change to
+the layout of the title screen, change it there too, and compare the two in a browser with a slowed-down connection.
+([0022](docs/decisions/0022-the-loading-screen-is-the-title-screen.md))
+
 To try the result, serve `build/web` with any web server. Opening the file directly does not work.
 
 ## GitHub Pages
