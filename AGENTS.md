@@ -15,6 +15,8 @@ This file has what the code does not show.
 - Shifting replaces the world around Alena. She does not jump, and can only shift to a neighbouring world. ([0001](docs/decisions/0001-the-world-shifts-not-alena.md))
 - The worlds are a stack, and the screen shows it: the small maps stand from top to bottom, and the shift buttons say up or down.
   ([0014](docs/decisions/0014-the-worlds-look-like-a-stack.md))
+- A short press on a shift button shifts. Holding it only looks, and letting go never shifts then.
+  ([0023](docs/decisions/0023-holding-only-looks.md))
 - The shift is one smooth opening: no pauses, shaking or flying bits. ([0006](docs/decisions/0006-a-smooth-shift.md))
 - The world fills the whole screen and the controls float over it, never over a tile she can walk on in a 12 by 12 maze,
   and never over her on a big map. ([0005](docs/decisions/0005-full-screen-world.md))

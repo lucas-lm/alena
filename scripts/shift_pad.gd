@@ -1,12 +1,12 @@
 class_name ShiftPad
 extends Control
-## Round buttons, one for each neighbouring world. Tap to shift. Hold to look into that world first:
-## let go to shift there, or slide away to stay.
+## Round buttons, one for each neighbouring world. Tap to shift. Hold to only look into that world:
+## letting go closes the view again. Sliding away cancels both.
 
 signal fired(dir: String)
 signal peeked(z: int)          ## show this map; -1 means back to where Alena is
 
-const PEEK_AFTER := 0.2
+const PEEK_AFTER := 0.3        ## seconds. A shorter press shifts, a longer one only looks
 const CANCEL := 1.5            ## how far to slide away, in button sizes
 const KEYS := { "U": "E", "D": "Q" }     ## shift_up and shift_down in the input map
 
@@ -20,6 +20,7 @@ var _finger := -2              ## -2 nobody, -1 the mouse, otherwise a touch num
 var _dir := ""
 var _held := 0.0
 var _peeking := false
+var _looked := false           ## this press has shown the other world, so it does not shift any more
 var _away := false
 
 
@@ -59,6 +60,7 @@ func _process(delta: float) -> void:
 	_held += delta
 	if _held >= PEEK_AFTER and not _peeking and not _play.busy:
 		_peeking = true
+		_looked = true
 		peeked.emit(_z(_dir))
 
 
@@ -172,6 +174,7 @@ func _grab(finger: int, at: Vector2) -> void:
 			_dir = dir
 			_held = 0.0
 			_peeking = false
+			_looked = false
 			_away = false
 			queue_redraw()
 			return
@@ -194,7 +197,7 @@ func _let_go(finger: int) -> void:
 	if finger != _finger:
 		return
 	var dir := _dir
-	var go := not _away
+	var go := not _away and not _looked
 	if _peeking:
 		peeked.emit(-1)
 	_finger = -2

@@ -513,10 +513,10 @@ func _refresh() -> void:
 func _keys_text(maze: Maze) -> String:
 	if touch:
 		return "Tap a tile to walk there. Or swipe, or use the arrows, and hold to keep going." \
-			+ ("\nTap a round button to shift. Hold it to look first, and slide away to stay." if maze.maps.size() > 1 else "") \
+			+ ("\nTap a round button to shift. Hold it to only look: let go, and you are back." if maze.maps.size() > 1 else "") \
 			+ ("\nTap a small map to see that world." if maze.maps.size() > 1 else "") \
 			+ "\nAt the top right are Undo, one step at a time, and Restart."
-	return "Arrows or WASD walk, hold to keep going. " + ("E shifts to the world above, Q to the one below; hold a round button to look first. " if maze.maps.size() > 1 else "") \
+	return "Arrows or WASD walk, hold to keep going. " + ("E shifts to the world above, Q to the one below; hold a round button to only look. " if maze.maps.size() > 1 else "") \
 		+ "Z undoes, R restarts. Or click where to go."
 
 
