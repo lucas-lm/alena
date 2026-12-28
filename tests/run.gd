@@ -40,6 +40,14 @@ func tap(code: Key) -> void:
 	key(code, false)
 
 
+func press(button: JoyButton) -> void:
+	for down: bool in [true, false]:
+		var e := InputEventJoypadButton.new()
+		e.button_index = button
+		e.pressed = down
+		Input.parse_input_event(e)
+
+
 func click(at: Vector2) -> void:
 	for down: bool in [true, false]:
 		var e := InputEventMouseButton.new()
@@ -334,17 +342,23 @@ func _run() -> void:
 	await process_frame
 	check(not main.get_node("%Help").visible and play.now.steps == 0, "Enter keeps playing")
 	main._show_help()
+	press(JOY_BUTTON_A)
+	await process_frame
+	check(not main.get_node("%Help").visible, "A on a gamepad accepts in the menu")
+	main._show_help()
 	click(Vector2(8, main.size.y - 8))
 	await process_frame
 	check(not main.get_node("%Help").visible, "a click beside the menu closes it")
 	# the guide says how to play, with fingers or with keys
 	for fingers: bool in [true, false]:
 		main.touch = fingers
+		main._arrange()
 		main.open_stage(1)
 		main._show_elements()
 		await _wait(0.1)
 		var how: Label = main.get_node("%Keys")
-		check(how.is_visible_in_tree() and ("swipe" in how.text) == fingers and ("WASD" in how.text) != fingers and ("E shifts" in how.text) != fingers and not "Space" in how.text, "the guide explains the controls, touch %s: %s" % [fingers, how.text])
+		check(how.is_visible_in_tree() and ("swipe" in how.text) == fingers and ("WASD" in how.text) != fingers and ("E shifts" in how.text) != fingers and not "Space" in how.text \
+			and main.get_node("%ShiftPad").keys != fingers, "the guide explains the controls, touch %s: %s" % [fingers, how.text])
 		main.get_node("%Help").hide()
 	root.size = Vector2i(1000, 760)
 	await _wait(0.05)
@@ -402,12 +416,12 @@ func _run() -> void:
 	await create_timer(0.5).timeout
 	check(play.now.pos.z != z, "E shifts")
 	play.undo()
-	var a := InputEventJoypadButton.new()
-	a.button_index = JOY_BUTTON_A
-	a.pressed = true
-	Input.parse_input_event(a)
+	press(JOY_BUTTON_A)
+	await create_timer(0.5).timeout
+	check(play.now.pos.z == z, "A on a gamepad does not shift")
+	press(JOY_BUTTON_RIGHT_SHOULDER)
 	await process_frame
-	check(play.now.pos.z != z, "A on a gamepad shifts")
+	check(play.now.pos.z != z, "RB on a gamepad shifts")
 	var opening: Vector2 = board._rift.material.get_shader_parameter("opening")
 	check(opening.x < 10.0 and board._world.modulate == Color.WHITE, "a second shift starts closed and without a jump, got %s" % opening)
 	await create_timer(0.5).timeout

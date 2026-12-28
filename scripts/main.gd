@@ -230,7 +230,7 @@ func _forget_numbers() -> void:
 
 
 # ---- Keyboard and gamepad. The keys are in Project > Project Settings > Input Map. ----
-# "ui_accept" is Enter: it is listed there because Godot's own has Space too. "shift_any" is only A on a gamepad.
+# "ui_accept" is Enter, and A on a gamepad: it is listed there because Godot's own has Space too.
 
 const MOVES := { "walk_left": "l", "walk_right": "r", "walk_up": "u", "walk_down": "d", "shift_up": "U", "shift_down": "D" }
 
@@ -240,7 +240,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if %Help.visible:
 		_help_input(event)
 		return
-	var yes := event.is_action_pressed("shift_any") or event.is_action_pressed("ui_accept")
+	var yes := event.is_action_pressed("ui_accept")
 	if _ended:
 		if yes or event.is_action_pressed("ui_cancel"):
 			show_title()
@@ -274,8 +274,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		_ask_restart()
 	elif %Say.visible and yes:
 		(%SayButtons.get_child(0) as Button).pressed.emit()
-	elif event.is_action_pressed("shift_any"):
-		_play.shift_any()
 
 
 func _notification(what: int) -> void:
@@ -331,6 +329,7 @@ func _arrange() -> void:
 	var win := get_window()
 	var flat_phone := touch and win.size.x > win.size.y * 1.6
 	var phone := win.size.x < win.size.y * 0.7
+	%ShiftPad.keys = not touch
 	var units := Vector2i(760, 430) if flat_phone else (Vector2i(390, 400) if phone else Vector2i(390, 760))
 	if win.content_scale_size != units:
 		win.content_scale_size = units
@@ -642,7 +641,7 @@ func _pick_option(n: int) -> void:
 
 
 func _help_input(event: InputEvent) -> void:
-	var yes := event.is_action_pressed("shift_any") or event.is_action_pressed("ui_accept")
+	var yes := event.is_action_pressed("ui_accept")
 	var back := event.is_action_pressed("ui_cancel")
 	var way := int(event.is_action_pressed("walk_down", true)) - int(event.is_action_pressed("walk_up", true))
 	if %HelpTiles.visible:

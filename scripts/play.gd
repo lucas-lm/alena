@@ -193,27 +193,6 @@ func settle() -> void:
 		_go_on()   # right away, not a frame later, or walking would stutter
 
 
-## A on a gamepad: shift if there is only one way to go.
-func shift_any() -> void:
-	if now.over() or busy:
-		return
-	var all: Array[String] = []
-	var free: Array[String] = []
-	for d: String in ["U", "D"]:
-		var p: Vector3i = now.pos + Rules.DIRS[d]
-		if maze.has(p):
-			all.append(d)
-			if not blocked(p):
-				free.append(d)
-	if free.size() == 1:
-		press(free[0])
-	elif all.size() == 1:
-		press(all[0])
-	elif all.size() == 2:
-		note = "Both worlds are blocked here." if free.is_empty() else "Two worlds are open. Pick one."
-		changed.emit()
-
-
 ## Tap a tile: walk there over safe floor, never through a hazard.
 func walk_to(cell: Vector2i) -> void:
 	if now.over() or busy:

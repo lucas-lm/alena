@@ -1,6 +1,6 @@
 # 0020: Space is not a control
 
-- Status: Accepted
+- Status: Accepted, but A on a gamepad no longer shifts and the letters are on the buttons with [0021](0021-one-key-for-each-shift.md)
 - Date: 2026-12-28
 
 ## Why

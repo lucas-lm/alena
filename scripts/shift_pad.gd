@@ -8,6 +8,12 @@ signal peeked(z: int)          ## show this map; -1 means back to where Alena is
 
 const PEEK_AFTER := 0.2
 const CANCEL := 1.5            ## how far to slide away, in button sizes
+const KEYS := { "U": "E", "D": "Q" }     ## shift_up and shift_down in the input map
+
+var keys := false:             ## show the key on each button, for computers
+	set(value):
+		keys = value
+		queue_redraw()
 
 var _play: Play
 var _finger := -2              ## -2 nobody, -1 the mouse, otherwise a touch number
@@ -94,6 +100,8 @@ func _draw() -> void:
 			draw_line(at + Vector2(13, -15) * zoom / 1.7, at + Vector2(-13, 11) * zoom / 1.7, Color("e0301e"), 5.0, true)
 		_draw_name(at + Vector2(0, s.z - 13), Worlds.ALL[w].name, 17 if big else 15, color)
 		_draw_arrow(at + Vector2(0, -s.z + 2 if dir == "U" else s.z + 4), dir, color)
+		if keys:
+			_draw_key(at + Vector2(0.74 if dir == "U" else -0.74, -0.74) * s.z, KEYS[dir], color)
 
 
 ## On a slip of paper, so that it can be read over every landscape.
@@ -113,6 +121,16 @@ func _draw_arrow(at: Vector2, dir: String, color: Color) -> void:
 	draw_circle(at, 9.5, IconButton.INK, true, -1, true)
 	draw_circle(at, 8.0, IconButton.RIM * color, true, -1, true)
 	draw_colored_polygon(PackedVector2Array([at + Vector2(-5, -y), at + Vector2(5, -y), at + Vector2(0, y)]), Color("3a2450"))
+
+
+## The key that does the same, as a key cap on the outer side of the button. In the plain font: the E of the other one looks odd alone.
+func _draw_key(at: Vector2, letter: String, color: Color) -> void:
+	var cap := Rect2((at - Vector2(11, 12)).round(), Vector2(22, 24))
+	draw_rect(cap.grow_individual(0, -2, 0, -2), IconButton.INK)
+	draw_rect(cap.grow_individual(-2, 0, -2, 0), IconButton.INK)
+	draw_rect(cap.grow_individual(-2, -2, -2, -2), Color("b9a58c") * color)
+	draw_rect(cap.grow_individual(-2, -2, -2, -5), IconButton.RIM * color)
+	draw_string(get_theme_font("font", "Label"), cap.position + Vector2(0, 17), letter, HORIZONTAL_ALIGNMENT_CENTER, 22, 16, Color("3a2450"))
 
 
 ## An empty place: she is in the top or the bottom world, and nothing comes after it.
