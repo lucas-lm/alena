@@ -46,7 +46,7 @@ func _draw() -> void:
 		_draw_lamp(hero_at + Vector2(0.5, 0.45), 1.0, Color(1, 0.84, 0.62, LANTERN[w]))
 	for y in maze.height:
 		for x in maze.width:
-			if _shown(x, y) and maze.maps[z][y][x] not in "#.=":
+			if _shown(x, y) and maze.maps[z][y][x] not in "#.=v":
 				_draw_tile(w, x, y)
 		if hero and roundi(hero_at.y) == y:
 			_draw_hero()

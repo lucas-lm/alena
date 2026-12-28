@@ -26,6 +26,7 @@ const TILES := {
 	"k": ["Key", "Opens every door in the stage."],
 	"D": ["Door", "A wall until you have the key."],
 	"w": ["River", "It runs through the worlds, and blocks walking and shifting. Look for a bridge."],
+	"v": ["Cliff", "Too deep to climb down. It blocks walking and shifting. Look for a bridge."],
 	"=": ["Bridge", "Safe to walk on. Where it is broken, the world above or below may have the next piece."],
 }
 const ROWS := "S*~+kDdx"      ## rows of art/things.png; "d" is an open door. The exit is in art/doors.png, one for each world
@@ -62,6 +63,10 @@ static func draw_icon(on: CanvasItem, tile: String, at: Vector2, zoom: float, wo
 		on.draw_texture_rect_region(sheet, Rect2(at + Vector2(0, 1) * zoom, Vector2(16, 14) * zoom), Rect2(576, 64, 32, 28))
 		on.draw_texture_rect_region(sheet, Rect2(at + Vector2(0, 15) * zoom, Vector2(16, 5) * zoom), Rect2(832, 64, 32, 10))
 		on.draw_texture_rect_region(sheet, Rect2(at + Vector2(0, -5) * zoom, Vector2(16, 20) * zoom), Rect2(ON_WALL[w] * 64 + 16, 256 + 22, 32, 40))
+	elif tile == "v":      # the edge, and the rock below it going down into the dark
+		on.draw_rect(Rect2(at + Vector2(0, 8) * zoom, Vector2(16, 12) * zoom), Scenery.LOOKS[w].abyss)
+		for i in 3:
+			on.draw_texture_rect_region(sheet, Rect2(at + Vector2(0, 8 + i * 3) * zoom, Vector2(16, 3) * zoom), Rect2(832, 64 + i * 6, 32, 6), Color(1, 1, 1, 1.0 - i * 0.3))
 	elif tile in "w=":
 		on.draw_texture_rect_region(sheet, Rect2(at + Vector2(0, 4) * zoom, Vector2(16, 16) * zoom), Rect2(Scenery.WATER, Vector2(32, 32)))
 		if tile == "=":

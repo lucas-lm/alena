@@ -42,7 +42,8 @@ A map is text, one letter per tile:
 | `k` | Key | Opens every door in the stage |
 | `D` | Door | A wall until she has the key |
 | `w` | Water | Blocks walking and shifting, but one can see across. At the edge of the map it flows on |
-| `=` | Bridge | Safe. Next to water it ends broken, next to ground it reaches the bank |
+| `v` | Cliff | Like water, but a deep drop with rock on its sides |
+| `=` | Bridge | Safe, over water or a cliff. Next to them it ends broken, next to ground it reaches the bank |
 
 Keys and doors still work in a map, but no stage uses them for now, and the builder does not offer them.
 

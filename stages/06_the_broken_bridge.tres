@@ -5,31 +5,31 @@
 [resource]
 script = ExtResource("1")
 title = "The broken bridge"
-hint = "A river runs through all four worlds. Where a bridge ends, hold a round button to look for its next piece above or below."
+hint = "Water and cliffs cut through all four worlds. Where a bridge ends, hold a round button to look for its next piece above or below."
 map = "@ frost garden marsh cave
-###########www#########
-#.###...###www#####.#.#
-#.########www######.#.#
-#.#...####www##...#...#
-#.#.######www##.#######
-#.....####www##.....###
-#####.####www####.#####
-#...#.###wwww##...#####
-#########wwwww#.#######
-#...###.#wwwww#.#####.#
-#######.#wwwww#.#####.#
-###.....#www==....###.#
-#####.#.#wwwww#######.#
-#.#.....#wwwwww####...#
-#.#######wwwwww########
-#.######wwwwwww##...#.#
-########wwwwwww######.#
-#####.##wwwwwww####...#
-#####.##wwwwwww######.#
-#.###.#.==ww===.#.#...#
-#.###.##wwwwwww##.###.#
-#.#...##wwwwwww##.###.#
-########wwwwwww########
+###########vvv#########
+#.###...###vvv#####.#.#
+#.########vvv######.#.#
+#.#...####vvv##...#...#
+#.#.######vvv##.#######
+#.....####vvv##.....###
+#####.####vvv####.#####
+#...#.###vvvv##...#####
+#########vvvvv#.#######
+#...###.#vvvvv#.#####.#
+#######.#vvvvv#.#####.#
+###.....#vvv==....###.#
+#####.#.#vvvvv#######.#
+#.#.....#vvvvvv####...#
+#.#######vvvvvv########
+#.######vvvvvvv##...#.#
+########vvvvvvv######.#
+#####.##vvvvvvv####...#
+#####.##vvvvvvv######.#
+#.###.#.==vv===.#.#...#
+#.###.##vvvvvvv##.###.#
+#.#...##vvvvvvv##.###.#
+########vvvvvvv########
 
 ###########www#########
 #S#####.###www#.#...###

@@ -248,6 +248,8 @@ func describe(z: int) -> String:
 		return "Blocked by %s" % Worlds.ALL[maze.worlds[z]].block
 	if c == "w":
 		return "Blocked by %s" % Worlds.ALL[maze.worlds[z]].river
+	if c == "v":
+		return "Blocked by a cliff"
 	if c == "D" and not now.key:
 		return "Locked door"
 	if c == "x":

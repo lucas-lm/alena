@@ -143,7 +143,7 @@ func _holes(maze: Maze) -> int:
 	for z in maze.maps.size():
 		for y in maze.height:
 			for x in maze.width:
-				var shut := maze.at(Vector3i(x, y, z)) not in "#wS"
+				var shut := maze.at(Vector3i(x, y, z)) not in "#wvS"
 				for d: String in ["l", "r", "u", "d"]:
 					shut = shut and Rules.solid(maze.at(Vector3i(x, y, z) + Rules.DIRS[d]), true)
 				count += int(shut)
@@ -154,7 +154,7 @@ func _holes(maze: Maze) -> int:
 func _check_bridges() -> void:
 	var scenery := Scenery.new()
 	root.add_child(scenery)
-	for crossing: Array in [["#ww#\n.==.\n#ww#\nS#E#", [0, 0]], ["#www#\n.=w=.\n#www#\nS##E#", [1, 2]], ["#www#\n#w=w#\n#www#\nS##E#", [3]],
+	for crossing: Array in [["#ww#\n.==.\n#ww#\nS#E#", [0, 0]], ["#www#\n.=w=.\n#www#\nS##E#", [1, 2]], ["#www#\n#w=w#\n#www#\nS##E#", [3]], ["#vvv#\n.=v=.\n#vvv#\nS##E#", [1, 2]],
 			["S#.#E\nww=ww\nww=ww\nwwwww", [4, 5]], ["wwwww\nww=ww\nww=ww\nS#.#E", [6, 4]]]:
 		var maze := Maze.parse(crossing[0])
 		check(maze.error == "", "a map with a bridge can be read: %s" % maze.error)
@@ -169,6 +169,9 @@ func _check_bridges() -> void:
 		check(pieces == crossing[1], "the pieces of the bridge fit, got %s for\n%s" % [pieces, crossing[0]])
 	scenery.paint(Maze.parse("#ww#\n.==.\nS#E#"), 0, Rect2i(-2, -2, 8, 7))
 	check(scenery._tile(1, -5) == "w" and scenery._tile(1, 5) == "#" and scenery._tile(-1, 1) == "#", "a river flows on past the edge, and nothing else does")
+	check(scenery._gap(1, 1) == "w" and scenery._gap(0, 1) == "", "there is water below a bridge over a river")
+	scenery.paint(Maze.parse("#vv#\n.==.\nS#E#"), 0, Rect2i(-2, -2, 8, 7))
+	check(scenery._gap(2, 1) == "v" and scenery._tile(1, -5) == "v", "and a cliff below one over a cliff, which goes on past the edge too")
 	scenery.free()
 
 
@@ -246,6 +249,9 @@ func _run() -> void:
 	rule("a key opens it", "#####\n#SDE#\n#k..#\n#####", "dur", Vector3i(2, 1, 0), 0, true)
 	rule("water blocks walking", "#####\n#SwE#\n#####", "r", Vector3i(1, 1, 0))
 	rule("and shifting", "####\n#w.#\n####\n\n####\n#SE#\n####", "U", Vector3i(1, 1, 1))
+	rule("a cliff blocks walking", "#####\n#SvE#\n#####", "r", Vector3i(1, 1, 0))
+	rule("and shifting", "####\n#v.#\n####\n\n####\n#SE#\n####", "U", Vector3i(1, 1, 1))
+	rule("a bridge crosses a cliff too", "######\n#S==E#\n#vvvv#\n######", "rrr", Vector3i(4, 1, 0), 0, false, "won")
 	rule("a bridge crosses it", "######\n#S==E#\n#wwww#\n######", "rr", Vector3i(3, 1, 0))
 	rule("and goes on in the next world", "######\n#ww=E#\n######\n\n######\n#S==w#\n######", "rrrUr", Vector3i(4, 1, 0), 0, false, "won")
 	rule("the exit wins", "####\n#SE#\n####", "r", Vector3i(2, 1, 0), 0, false, "won")

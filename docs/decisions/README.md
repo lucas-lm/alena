@@ -29,6 +29,7 @@ Each file here is one decision about Alena, whether about the game, its look or 
 | [0022](0022-the-loading-screen-is-the-title-screen.md) | The loading screen is the title screen | Accepted |
 | [0023](0023-holding-only-looks.md) | Holding a shift button only looks | Accepted |
 | [0024](0024-bridges-over-a-river.md) | Bridges over a river, for the last stage of the first part | Accepted |
+| [0025](0025-bridges-over-cliffs-too.md) | Bridges cross cliffs too, not only rivers | Proposed |
 
 ## When to write one
 

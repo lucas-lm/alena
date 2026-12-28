@@ -20,15 +20,20 @@ const WARM := Color(1, 0.75, 0.35)
 ## The light of each world is the hour of its landscape on the title screen.
 ## sun, shade and deep: the colour of the light, of a shadow, and of what is far from the paths. The rest is explained in the shader.
 const LOOKS: Array[Dictionary] = [
-	{ sun = Vector3(1.03, 1.0, 0.95), shade = Vector3(0.70, 0.70, 0.94), deep = Vector3(0.80, 0.88, 1.0), tint = 0.10,
+	{ abyss = Color("3f7cc0"), mist = Color("b9dbf6"),
+		sun = Vector3(1.03, 1.0, 0.95), shade = Vector3(0.70, 0.70, 0.94), deep = Vector3(0.80, 0.88, 1.0), tint = 0.10,
 		beams = Color(1, 0.96, 0.84, 0.12), edge = Vector2(2, 3) },
-	{ sun = Vector3(0.86, 0.93, 1.0), shade = Vector3(0.62, 0.72, 0.88), deep = Vector3(0.56, 0.72, 0.82), tint = 0.10,
+	{ abyss = Color("0f1c3c"), mist = Color("5f86b4"),
+		sun = Vector3(0.86, 0.93, 1.0), shade = Vector3(0.62, 0.72, 0.88), deep = Vector3(0.56, 0.72, 0.82), tint = 0.10,
 		aurora = 0.14, edge = Vector2(2, 3), rim = Color("f4faff"), rim_width = 3.0 },
-	{ sun = Vector3(1.03, 0.96, 0.82), shade = Vector3(0.56, 0.61, 0.84), deep = Vector3(0.60, 0.72, 0.80), tint = 0.10,
+	{ abyss = Color("0e272e"), mist = Color("4a8580"),
+		sun = Vector3(1.03, 0.96, 0.82), shade = Vector3(0.56, 0.61, 0.84), deep = Vector3(0.60, 0.72, 0.80), tint = 0.10,
 		beams = Color(1, 0.84, 0.51, 0.16), edge = Vector2(1.2, 4.4) },
-	{ sun = Vector3(0.92, 0.80, 1.0), shade = Vector3(0.47, 0.40, 0.72), deep = Vector3(0.46, 0.38, 0.68), tint = 0.30, edge = Vector2(1, 4),
+	{ abyss = Color("120c2c"), mist = Color("4a3a86"),
+		sun = Vector3(0.92, 0.80, 1.0), shade = Vector3(0.47, 0.40, 0.72), deep = Vector3(0.46, 0.38, 0.68), tint = 0.30, edge = Vector2(1, 4),
 		glare = Color(0.31, 0.94, 0.78, 0.14) },
-	{ sun = Vector3(0.92, 0.80, 0.85), shade = Vector3(0.62, 0.56, 0.68), deep = Vector3(0.55, 0.42, 0.56), tint = 0.30,
+	{ abyss = Color("150a14"), mist = Color("6a2a26"),
+		sun = Vector3(0.92, 0.80, 0.85), shade = Vector3(0.62, 0.56, 0.68), deep = Vector3(0.55, 0.42, 0.56), tint = 0.30,
 		edge = Vector2(2.5, 3.5), rim = Color("a27c72"), rim_width = 1.6, glare = Color(1, 0.45, 0.14, 0.55) },
 ]
 const SHEETS: Array[Texture2D] = [
@@ -90,7 +95,8 @@ func paint(m: Maze, map: int, tiles: Rect2i) -> void:
 	var image := Image.create_empty(_wide, _tall, false, Image.FORMAT_RGBA8)
 	for i in _open.size():
 		var tile := _tile(i % _wide - FAR, i / _wide - FAR)
-		image.set_pixel(i % _wide, i / _wide, Color(_open[i] / 255.0, minf(_away[i] / FAR, 1.0), float(tile in "w="), float(tile == "=")))
+		image.set_pixel(i % _wide, i / _wide, Color(_open[i] / 255.0, minf(_away[i] / FAR, 1.0), float(tile in "wv="),
+			(2.0 * float(tile == "=") + float(_gap(i % _wide - FAR, i / _wide - FAR) == "v")) / 3.0))
 	var cells := ImageTexture.create_from_image(image)
 	var look := LOOKS[maze.worlds[z]]
 	var spots := PackedVector4Array()
@@ -101,7 +107,7 @@ func paint(m: Maze, map: int, tiles: Rect2i) -> void:
 	for layer: Node2D in [_ground, _things]:
 		layer.position = -part.position * T
 		var material: ShaderMaterial = layer.material
-		for key: String in ["sun", "shade", "deep", "tint", "beams", "aurora", "edge", "rim", "rim_width", "glare"]:
+		for key: String in ["sun", "shade", "deep", "tint", "beams", "aurora", "edge", "rim", "rim_width", "glare", "abyss", "mist"]:
 			material.set_shader_parameter(key, look.get(key))
 		material.set_shader_parameter("ground", layer == _ground)
 		material.set_shader_parameter("cells", cells)
@@ -148,14 +154,14 @@ func _step_away(i: int, straight: Array, across: Array) -> void:
 			_away[i] = minf(_away[i], _away[i + n] + 1.4)
 
 
-## Around the map everything is wall, but a river that reaches its edge flows on.
+## Around the map everything is wall, but a river or a cliff that reaches its edge goes on.
 func _tile(x: int, y: int) -> String:
 	var at := Vector2i(clampi(x, 0, maze.width - 1), clampi(y, 0, maze.height - 1))
 	var tile: String = maze.maps[z][at.y][at.x]
-	return tile if tile == "w" or at == Vector2i(x, y) else "#"
+	return tile if tile in "wv" or at == Vector2i(x, y) else "#"
 
 
-## Whether no wall is there: one can walk here, or it is water.
+## Whether no wall is there: one can walk here, or it is water or a cliff.
 func _is_open(x: int, y: int) -> bool:
 	return _tile(x, y) != "#"
 
@@ -212,14 +218,27 @@ func _draw_things() -> void:
 			_things.draw_texture_rect_region(sheet, Rect2(at - FOOT, Vector2(BOX, BOX) * Vector2(-1 if thing[2] else 1, 1)), from)
 
 
-## Bridges lie on the water. Which piece it is comes from the tiles around it, so a gap in the bridge gets broken ends.
+## What is below this tile: "w" water, "v" a cliff, or "" for neither. Below a bridge it is the nearest of them.
+func _gap(x: int, y: int) -> String:
+	var tile := _tile(x, y)
+	if tile != "=":
+		return tile if tile in "wv" else ""
+	for far in range(1, 5):
+		for d: Vector2i in [Vector2i.DOWN, Vector2i.UP, Vector2i.LEFT, Vector2i.RIGHT]:
+			var next := _tile(x + d.x * far, y + d.y * far)
+			if next in "wv":
+				return next
+	return "w"
+
+
+## Bridges lie over water or a cliff. Which piece it is comes from the tiles around it, so a gap in the bridge gets broken ends.
 func _place_bridges() -> void:
 	for y in maze.height:
 		for x in maze.width:
 			if _tile(x, y) != "=":
 				continue
 			var ways := [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN].map(func(d: Vector2i) -> bool:
-				return _tile(x + d.x, y + d.y) not in "#w")
+				return _tile(x + d.x, y + d.y) not in "#wv")
 			var down: bool = (ways[2] or ways[3]) and not (ways[0] or ways[1])
 			var back: bool = ways[2] if down else ways[0]
 			var on: bool = ways[3] if down else ways[1]
@@ -236,7 +255,7 @@ func _draw_bridge(sheet: Texture2D, cell: Vector2i, piece: int) -> void:
 	var whole := BRIDGE + Vector2(0 if piece < 4 else 4 * BOX, 0) + Vector2(16, 16)
 	for side: int in [-1, 1]:
 		var next := cell + along * side
-		if _tile(next.x, next.y) in "#w=":
+		if _tile(next.x, next.y) in "#wv=":
 			continue
 		var on := Vector2(8, 32) if piece < 4 else Vector2(32, 8)
 		var start := Vector2(along) * (T - 8 if side < 0 else 0)

@@ -5,10 +5,10 @@ extends RefCounted
 ##   @ frost garden     optional first line: the world of each map
 ##   #######            # wall   . floor   S start   E exit   * ice
 ##   #S.*..#            ~ poison   + herb   x spikes   k key   D door
-##   #######            w water   = bridge
+##   #######            w water   v cliff   = bridge
 ##                      a blank line separates two maps
 
-const TILES := "#.SE*~+xkDw="
+const TILES := "#.SE*~+xkDwv="
 const MAX := 24           ## tiles on the longest side
 const ONE_SCREEN := 12    ## larger maps scroll
 const WORLDS: Array[String] = ["sky", "frost", "garden", "marsh", "cave"]
