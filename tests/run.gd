@@ -350,7 +350,10 @@ func _run() -> void:
 	play.open(Maze.parse(one))
 	tap(KEY_R)
 	await process_frame
-	check(not sheet.visible, "no question before the first step")
+	var again: Button = main.get_node("%Restart")
+	check(not sheet.visible and again.disabled, "Restart is disabled before the first step")
+	play.move("r")
+	check(not again.disabled, "and enabled after it")
 	for how: String in ["Esc", "Space", "beside"]:
 		play.open(Maze.parse(one))
 		play.move("r")
@@ -372,7 +375,7 @@ func _run() -> void:
 	tap(KEY_SPACE)
 	await process_frame
 	check(not sheet.visible and play.now.steps == 0 and play.now.pos == Vector3i(1, 1, 0), "the second option restarts")
-	check(play.past.is_empty() and undo.disabled, "and leaves nothing to undo")
+	check(play.past.is_empty() and undo.disabled and again.disabled, "and leaves nothing to undo")
 	tap(KEY_ESCAPE)
 	await process_frame
 	check(main.get_node("%MenuBox").is_visible_in_tree() and not main.get_node("%AskBox").visible, "the menu still has its own options")

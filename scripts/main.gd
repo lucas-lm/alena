@@ -440,6 +440,7 @@ func _refresh() -> void:
 
 	%Steps.text = "%d %s%s" % [now.steps, "step" if now.steps == 1 else "steps", ", has key" if now.key else ""]
 	%Undo.disabled = _play.past.is_empty()
+	%Restart.disabled = now.steps == 0
 	var words := _play.note
 	if words == "" and now.poison > 0:
 		words = "Poison: %d %s left" % [now.poison, "move" if now.poison == 1 else "moves"]
@@ -579,7 +580,9 @@ func _show_help() -> void:
 
 ## Restarting loses the steps for good, so it asks first, unless there is nothing to lose.
 func _ask_restart() -> void:
-	if _play.now.steps == 0 or _play.now.won:
+	if _play.now.steps == 0:
+		return
+	if _play.now.won:
 		_play.restart()
 		return
 	_play.calm()

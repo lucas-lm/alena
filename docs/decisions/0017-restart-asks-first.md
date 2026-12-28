@@ -19,6 +19,7 @@ Undo is not supposed to work on a restart. The reason was not recorded.
 
 ## What follows
 
-- There is no question when nothing can be lost: before the first step, and for Replay after a finished stage.
+- Before the first step the button is disabled, just like Undo. The owner asked for this.
+- There is no question for Replay after a finished stage, because nothing can be lost.
   This was not asked for, so change it if it feels inconsistent.
 - "Keep playing" is the first option, so that pressing Space, which also shifts, does not lose the run.
