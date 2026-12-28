@@ -67,6 +67,7 @@ jobs:
           mkdir -p build/web
           ~/godot/godot --headless --path . --export-release Web build/web/index.html
           for file in index.html index.js index.wasm index.pck; do test -s "build/web/$file"; done
+          if grep -o 'res://art/[a-z/]*' build/web/index.html; then echo "These pictures are not in the loading screen."; exit 1; fi
 
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:

@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<title>$GODOT_PROJECT_NAME</title>
+		<style>
+html, body, #canvas, #loading {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+body {
+	background-color: #58a4ba;
+	overflow: hidden;
+	touch-action: none;
+}
+
+#canvas {
+	display: block;
+}
+
+#canvas:focus {
+	outline: none;
+}
+
+#loading {
+	position: fixed;
+	inset: 0;
+	background-color: #58a4ba;
+	transition: opacity 0.35s;
+}
+
+#loading.done {
+	opacity: 0;
+	pointer-events: none;
+}
+
+#picture {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+#notice, noscript {
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	transform: translate(-50%, -50%);
+	box-sizing: border-box;
+	width: min(100% - 2rem, 26rem);
+	max-height: calc(100% - 2rem);
+	overflow: auto;
+	padding: 1rem;
+	border: 2px solid #fff3d6;
+	border-radius: 6px;
+	background-color: #422e60;
+	color: #fff6e0;
+	font: 1rem/1.4 'Atkinson Hyperlegible', 'Noto Sans', Arial, sans-serif;
+	text-align: center;
+	white-space: pre-line;
+	overflow-wrap: anywhere;
+}
+		</style>
+		$GODOT_HEAD_INCLUDE
+	</head>
+	<body>
+		<canvas id="canvas"></canvas>
+		<div id="loading" role="progressbar" aria-label="Loading $GODOT_PROJECT_NAME" aria-valuemin="0" aria-valuemax="100">
+			<canvas id="picture"></canvas>
+			<div id="notice" role="alert" hidden></div>
+			<noscript>The game needs JavaScript, which is turned off in this browser.</noscript>
+		</div>
+
+		<script>
+// The loading screen is the title screen in the garden, drawn before the game is there, with a bar where the Play button
+// will be. So nothing jumps when the real one takes over. The sizes are those of scripts/title.gd (_layout),
+// scripts/landscape.gd (STRIPS) and scripts/main.gd (_arrange): change them together.
+// It is a "var" so that the game finds it as window.loading.
+var loading = (function () {
+	// plugin.gd puts the pictures themselves here when the game is exported
+	const ART = {
+		land: 'res://art/title/garden.png',
+		name: 'res://art/title/name.png',
+		her: 'res://art/alena.png',
+		doors: 'res://art/doors.png',
+		things: 'res://art/things.png',
+	};
+	// from: the row in the picture; tall: how many; under: how far they reach below the horizon
+	const STRIPS = [[0, 330, 12], [330, 130, 6], [460, 110, 8], [570, 90, 12], [660, 230, 214]];
+	const WORD = [
+		'#...............#.#...........',
+		'#...............#.............',
+		'#....##...###..##.#.###...###.',
+		'#...#..#.#..#.#.#.#.#..#.#..#.',
+		'#...#..#.#..#.#.#.#.#..#.#..#.',
+		'#...#..#.#..#.#.#.#.#..#.#..#.',
+		'####.##...###..##.#.#..#..###.',
+		'............................#.',
+		'..........................##..'];
+	const screen = document.getElementById('loading');
+	const picture = document.getElementById('picture');
+	const notice = document.getElementById('notice');
+	const land = document.createElement('canvas');
+	const start = performance.now();
+	let part = 0;          // how much is loaded, 0 to 1
+	let ready = false;     // the pictures are there
+	let failed = false;
+	let timer = 0;
+
+	// Our own units, as in the game: where everything is, for this window.
+	function layout() {
+		const w = window.innerWidth;
+		const h = window.innerHeight;
+		const flat = 'ontouchstart' in window && w > h * 1.6;
+		const units = flat ? [760, 430] : (w < h * 0.7 ? [390, 400] : [390, 760]);
+		const scale = Math.min(w / units[0], h / units[1]);
+		const x = Math.floor(w / scale);
+		const y = Math.floor(h / scale);
+		const low = y < 500;
+		const row = Math.min(x - 64, 270);
+		const tall = low ? 54 : 66;
+		const bar = low ? [Math.round((x - row - 140) / 2), Math.round(y - 14 - tall), row, tall]
+			: [Math.round((x - row) / 2), Math.round(y * 0.92 - tall - 58), row, tall];
+		const horizon = Math.floor((bar[1] - (low ? 32 : 54)) / 2);        // in dots, and a dot is 2 units
+		const over = horizon * 2 - 70;
+		const dot = x > 560 && over > 330 ? 3 : 2;
+		const name = [156 * dot, 70 * dot];
+		const top = low ? 8 : Math.max((over - name[1]) * 0.36, x < name[0] + 120 ? 58 : 16);
+		return { scale: scale, x: x, y: y, bar: bar, horizon: horizon, name: [Math.round((x - name[0]) / 2), Math.round(top), name[0], name[1]] };
+	}
+
+	function drawLand(at) {
+		const x = land.width = Math.ceil(at.x / 2);
+		const y = land.height = Math.ceil(at.y / 2);
+		const pen = land.getContext('2d');
+		const middle = Math.round(x / 2);
+		const horizon = at.horizon;
+		pen.fillStyle = '#0c1811';
+		pen.fillRect(0, 0, x, y);
+		for (const [from, tall, under] of STRIPS) {
+			const top = horizon + under - tall;
+			let left = middle - 256;
+			left -= Math.ceil(Math.max(left, 0) / 512) * 512;
+			for (; left < x; left += 512) {
+				if (from === 0 && top > 0) {
+					pen.drawImage(ART.land, 0, 0, 512, 1, left, 0, 512, top);
+				}
+				pen.drawImage(ART.land, 0, from, 512, tall, left, top, 512, tall);
+			}
+		}
+		pen.drawImage(ART.things, 0, 120, 32, 40, middle - 70, horizon - 30, 32, 40);
+		pen.drawImage(ART.doors, 88, 0, 44, 54, middle + 32, horizon - 44, 44, 54);
+		pen.fillStyle = 'rgba(26, 13, 38, 0.2)';
+		for (let i = 0; i < 3; i++) {
+			pen.fillRect(middle - 8 - i * 2, horizon + 5 + i, 16 + i * 4, 5 - i * 2);
+		}
+		const beat = Math.floor((performance.now() - start) / 450);        // her hair moves, and now and then she blinks
+		const pose = beat % 9 === 8 ? 4 : 3 * (Math.floor(beat / 2) % 2);
+		pen.drawImage(ART.her, 0, pose * 44, 44, 44, middle - 22, horizon - 35, 44, 44);
+	}
+
+	// A box whose corners are cut in steps, like the buttons in the game.
+	function box(pen, x, y, w, h, color) {
+		pen.fillStyle = color;
+		pen.fillRect(x + 6, y, w - 12, h);
+		pen.fillRect(x + 2, y + 2, w - 4, h - 4);
+		pen.fillRect(x, y + 6, w, h - 12);
+	}
+
+	// One side of the bar: the face, its light above and its lip below, and the word on it.
+	function face(pen, bar, colors, from, to) {
+		const [x, y, w, h] = bar;
+		pen.save();
+		pen.beginPath();
+		pen.rect(from, y, to - from, h);
+		pen.clip();
+		box(pen, x + 2, y + 2, w - 4, h - 4, colors[0]);
+		box(pen, x + 2, y + 2, w - 4, h - 10, colors[1]);
+		box(pen, x + 2, y + 4, w - 4, h - 12, colors[2]);
+		pen.fillStyle = colors[3];
+		const left = x + Math.round((w - WORD[0].length * 3) / 2);
+		const top = y + Math.round((h - 6 - 21) / 2);
+		WORD.forEach((line, j) => [...line].forEach((c, i) => {
+			if (c === '#') {
+				pen.fillRect(left + i * 3, top + j * 3, 3, 3);
+			}
+		}));
+		pen.restore();
+	}
+
+	function draw() {
+		if (!ready) {
+			return;
+		}
+		const at = layout();
+		const fine = window.devicePixelRatio || 1;
+		picture.width = Math.round(window.innerWidth * fine);
+		picture.height = Math.round(window.innerHeight * fine);
+		drawLand(at);
+		const pen = picture.getContext('2d');
+		pen.imageSmoothingEnabled = false;
+		pen.scale(at.scale * fine, at.scale * fine);
+		pen.drawImage(land, 0, 0, land.width * 2, land.height * 2);
+		pen.drawImage(ART.name, ...at.name);
+		if (failed) {
+			return;
+		}
+		const [x, y, w, h] = at.bar;
+		const full = x + 2 + Math.round((w - 4) * part / 2) * 2;
+		box(pen, x, y, w, h, '#1a1420');
+		face(pen, at.bar, ['#1f142e', '#241737', '#2e1f49', '#fff6e0'], x, x + w);
+		face(pen, at.bar, ['#b8603a', '#fff0b8', '#ffcf6b', '#4a2330'], x, full);
+	}
+
+	Promise.all(Object.keys(ART).map((key) => {
+		const image = new Image();
+		image.src = ART[key];
+		ART[key] = image;
+		return image.decode();
+	})).then(() => {
+		ready = true;
+		draw();
+		timer = setInterval(draw, 225);
+		window.addEventListener('resize', draw);
+	}, console.error);
+
+	return {
+		progress: function (now, all) {
+			if (now > 0 && all > 0) {
+				part = Math.min(now / all * 1.03, 1);        // full a little early: starting the game stops the drawing
+				screen.setAttribute('aria-valuenow', Math.round(part * 100));
+			}
+		},
+		// scripts/main.gd calls this when its first picture is on the screen.
+		done: function () {
+			if (failed || screen.classList.contains('done')) {
+				return;
+			}
+			clearInterval(timer);
+			window.removeEventListener('resize', draw);
+			part = 1;
+			draw();
+			screen.classList.add('done');
+			setTimeout(() => screen.remove(), 500);
+		},
+		fail: function (text) {
+			failed = true;
+			draw();
+			screen.removeAttribute('role');
+			notice.textContent = text;
+			notice.hidden = false;
+		},
+	};
+}());
+		</script>
+		<script src="$GODOT_URL"></script>
+		<script>
+const GODOT_CONFIG = $GODOT_CONFIG;
+const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
+
+(function () {
+	function fail(err) {
+		console.error(err);
+		loading.fail('The game could not start. Reload the page to try again.\n\n' + (err && err.message || err || 'Unknown error'));
+	}
+
+	if (typeof Engine === 'undefined') {
+		fail('$GODOT_URL did not load.');
+		return;
+	}
+	const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
+	if (missing.length !== 0) {
+		loading.fail('This browser cannot run the game. It is missing:\n' + missing.join('\n'));
+		return;
+	}
+	// Godot keeps this one to itself when index.wasm does not arrive, and would go on waiting.
+	window.addEventListener('unhandledrejection', (event) => {
+		if (String(event.reason).includes('Failed loading file')) {
+			fail(event.reason);
+		}
+	});
+	new Engine(GODOT_CONFIG).startGame({ onProgress: loading.progress }).then(() => {
+		setTimeout(loading.done, 8000);      // in case the game does not say that it is there
+	}, fail);
+}());
+		</script>
+	</body>
+</html>

@@ -27,6 +27,8 @@ This file has what the code does not show.
 - Finishing everything leads to a small ending of its own, and the title screen does not change after it. ([0018](docs/decisions/0018-an-ending-of-its-own.md))
 - The worlds are painted from the map, each at the hour of its landscape on the title screen. Nothing among the walls hides a path.
   ([0019](docs/decisions/0019-worlds-painted-from-the-map.md))
+- Space does nothing. E and Q shift, and on computers the shift buttons show these letters. Enter accepts in the menus, and so does
+  A on a gamepad, which does not shift. ([0020](docs/decisions/0020-no-space-key.md), [0021](docs/decisions/0021-one-key-for-each-shift.md))
 - No keys and doors for now. ([0004](docs/decisions/0004-no-keys-and-doors-for-now.md))
 
 ## Decisions
@@ -129,6 +131,10 @@ Then, in the project folder:
 mkdir -p build/web
 godot --headless --path . --export-release Web build/web/index.html
 ```
+
+The page comes from `addons/loading_screen/loading.html`. It draws the title screen before the game is there, so after a change to
+the layout of the title screen, change it there too, and compare the two in a browser with a slowed-down connection.
+([0022](docs/decisions/0022-the-loading-screen-is-the-title-screen.md))
 
 To try the result, serve `build/web` with any web server. Opening the file directly does not work.
 

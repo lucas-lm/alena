@@ -75,6 +75,19 @@ func _ready() -> void:
 		show_title()
 	else:
 		open_stage(_first_stage())
+	if OS.has_feature("web"):
+		_end_loading()
+
+
+## The web page shows a picture of the title screen while the game loads: addons/loading_screen/loading.html.
+## It fades once the game is on the screen, so the first curtain is not needed.
+func _end_loading() -> void:
+	%Curtain.hide()
+	for i in 2:
+		await RenderingServer.frame_post_draw
+	var page := JavaScriptBridge.get_interface("loading")
+	if page:
+		page.done()
 
 
 ## -1 for the title screen, or a stage with "-- --stage=5" on the command line or in the args of a web page.
@@ -230,6 +243,7 @@ func _forget_numbers() -> void:
 
 
 # ---- Keyboard and gamepad. The keys are in Project > Project Settings > Input Map. ----
+# "ui_accept" is Enter, and A on a gamepad: it is listed there because Godot's own has Space too.
 
 const MOVES := { "walk_left": "l", "walk_right": "r", "walk_up": "u", "walk_down": "d", "shift_up": "U", "shift_down": "D" }
 
@@ -239,7 +253,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if %Help.visible:
 		_help_input(event)
 		return
-	var yes := event.is_action_pressed("shift_any") or event.is_action_pressed("ui_accept")
+	var yes := event.is_action_pressed("ui_accept")
 	if _ended:
 		if yes or event.is_action_pressed("ui_cancel"):
 			show_title()
@@ -273,8 +287,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		_ask_restart()
 	elif %Say.visible and yes:
 		(%SayButtons.get_child(0) as Button).pressed.emit()
-	elif event.is_action_pressed("shift_any"):
-		_play.shift_any()
 
 
 func _notification(what: int) -> void:
@@ -330,6 +342,7 @@ func _arrange() -> void:
 	var win := get_window()
 	var flat_phone := touch and win.size.x > win.size.y * 1.6
 	var phone := win.size.x < win.size.y * 0.7
+	%ShiftPad.keys = not touch
 	var units := Vector2i(760, 430) if flat_phone else (Vector2i(390, 400) if phone else Vector2i(390, 760))
 	if win.content_scale_size != units:
 		win.content_scale_size = units
@@ -503,8 +516,7 @@ func _keys_text(maze: Maze) -> String:
 			+ ("\nTap a round button to shift. Hold it to look first, and slide away to stay." if maze.maps.size() > 1 else "") \
 			+ ("\nTap a small map to see that world." if maze.maps.size() > 1 else "") \
 			+ "\nAt the top right are Undo, one step at a time, and Restart."
-	return "Arrows or WASD walk, hold to keep going. " + ("Space shifts; hold a round button to look first. " if maze.maps.size() > 1 else "") \
-		+ ("If two worlds are open, E goes up and Q goes down. " if maze.maps.size() > 2 else "") \
+	return "Arrows or WASD walk, hold to keep going. " + ("E shifts to the world above, Q to the one below; hold a round button to look first. " if maze.maps.size() > 1 else "") \
 		+ "Z undoes, R restarts. Or click where to go."
 
 
@@ -609,7 +621,7 @@ func _place_say() -> void:
 
 
 ## What the tiles in this stage do.
-var _option := 0           ## the option of the menu that Space presses
+var _option := 0           ## the option of the menu that Enter presses
 @onready var _options: VBoxContainer = %MenuBox     ## the options on the sheet now: the menu, or the question before a restart
 
 ## The menu during a stage: a list of options on a sheet of paper.
@@ -642,7 +654,7 @@ func _pick_option(n: int) -> void:
 
 
 func _help_input(event: InputEvent) -> void:
-	var yes := event.is_action_pressed("shift_any") or event.is_action_pressed("ui_accept")
+	var yes := event.is_action_pressed("ui_accept")
 	var back := event.is_action_pressed("ui_cancel")
 	var way := int(event.is_action_pressed("walk_down", true)) - int(event.is_action_pressed("walk_up", true))
 	if %HelpTiles.visible:

@@ -40,6 +40,14 @@ func tap(code: Key) -> void:
 	key(code, false)
 
 
+func press(button: JoyButton) -> void:
+	for down: bool in [true, false]:
+		var e := InputEventJoypadButton.new()
+		e.button_index = button
+		e.pressed = down
+		Input.parse_input_event(e)
+
+
 func click(at: Vector2) -> void:
 	for down: bool in [true, false]:
 		var e := InputEventMouseButton.new()
@@ -172,7 +180,11 @@ func _run() -> void:
 	check(play.now.steps == 0, "she does not walk on the title screen")
 	tap(KEY_SPACE)
 	await process_frame
-	check(not title.visible and main.get_node("%Hud").visible and main.stage == 0, "Space starts stage 1")
+	check(title.visible, "Space does nothing on the title screen")
+	tap(KEY_ENTER)
+	await process_frame
+	check(not title.visible and main.get_node("%Hud").visible and main.stage == 0, "Enter starts stage 1")
+	check("E shifts" in main._words and "Q" in main._words and not "Space" in main._words, "stage 1 names the keys to shift on a computer: %s" % main._words)
 	_check_controls(main, "right after the start")
 
 	# every stage can be read, written back and solved in the number of steps it claims
@@ -239,7 +251,10 @@ func _run() -> void:
 	main._arrange()
 	tap(KEY_SPACE)
 	await process_frame
-	check(title.visible and not title._ending and title._play.visible and not title._home.visible, "Space goes from the ending to the title screen")
+	check(title._ending, "Space does nothing at the ending")
+	tap(KEY_ENTER)
+	await process_frame
+	check(title.visible and not title._ending and title._play.visible and not title._home.visible, "Enter goes from the ending to the title screen")
 	check(title._play.words == "Continue" and title._play.small == "5  Out of sight", "the title does not change after finishing, got %s, %s" % [title._play.words, title._play.small])
 	# from the title, the album opens and closes
 	title._stages.pressed.emit()
@@ -272,10 +287,10 @@ func _run() -> void:
 	check(title.visible and not title._ending, "Quit goes to the title screen")
 	main.show_stages()
 	album._pick(0)
-	for k: Key in [KEY_RIGHT, KEY_RIGHT, KEY_SPACE]:
+	for k: Key in [KEY_SPACE, KEY_RIGHT, KEY_RIGHT, KEY_ENTER]:
 		tap(k)
 	await process_frame
-	check(main.stage == 2 and not album.visible, "the arrow keys and Space pick a stage, got %d" % (main.stage + 1))
+	check(main.stage == 2 and not album.visible, "the arrow keys and Enter pick a stage, got %d" % (main.stage + 1))
 	for screen: Vector2i in [Vector2i(360, 640), Vector2i(844, 390), Vector2i(1024, 768), Vector2i(1280, 800)]:
 		root.size = screen
 		await _wait(0.05)
@@ -291,7 +306,7 @@ func _run() -> void:
 	check(main.stage == 1 and not album.visible, "a click on a photo opens that stage")
 	main.show_stages()
 	album._pick(main.stages.size())
-	tap(KEY_SPACE)
+	tap(KEY_ENTER)
 	await process_frame
 	check(board.building and not album.visible, "the last card opens the builder")
 	main.open_stage(1)
@@ -310,19 +325,26 @@ func _run() -> void:
 			if page != "_show_elements":
 				check(main.get_node("%HelpList").size.y <= main.get_node("%HelpScroll").size.y + 1, "%s: every option shows without scrolling" % screen)
 	play.restart()
-	# the menu by keyboard: down to the elements, back, and Space on the first option goes on playing
+	# the menu by keyboard: down to the elements, back, and Enter on the first option goes on playing
 	main._show_help()
 	tap(KEY_DOWN)
 	tap(KEY_SPACE)
+	await process_frame
+	check(main.get_node("%Help").visible and not main.get_node("%HelpTiles").visible, "Space does nothing in the menu")
+	tap(KEY_ENTER)
 	await process_frame
 	check(main.get_node("%HelpTiles").visible and main.get_node("%HelpTiles").get_child_count() > 0, "the menu opens the guide")
 	check(main.get_node("%AboutText").text == main.stages[main.stage].hint and main.get_node("%About").visible, "the guide has the text about the stage")
 	tap(KEY_ESCAPE)
 	await process_frame
 	check(main.get_node("%Help").visible and main.get_node("%MenuBox").visible, "Esc goes back to the menu")
-	tap(KEY_SPACE)
+	tap(KEY_ENTER)
 	await process_frame
-	check(not main.get_node("%Help").visible and play.now.steps == 0, "Space keeps playing")
+	check(not main.get_node("%Help").visible and play.now.steps == 0, "Enter keeps playing")
+	main._show_help()
+	press(JOY_BUTTON_A)
+	await process_frame
+	check(not main.get_node("%Help").visible, "A on a gamepad accepts in the menu")
 	main._show_help()
 	click(Vector2(8, main.size.y - 8))
 	await process_frame
@@ -330,11 +352,13 @@ func _run() -> void:
 	# the guide says how to play, with fingers or with keys
 	for fingers: bool in [true, false]:
 		main.touch = fingers
+		main._arrange()
 		main.open_stage(1)
 		main._show_elements()
 		await _wait(0.1)
 		var how: Label = main.get_node("%Keys")
-		check(how.is_visible_in_tree() and ("swipe" in how.text) == fingers and ("WASD" in how.text) != fingers, "the guide explains the controls, touch %s: %s" % [fingers, how.text])
+		check(how.is_visible_in_tree() and ("swipe" in how.text) == fingers and ("WASD" in how.text) != fingers and ("E shifts" in how.text) != fingers and not "Space" in how.text \
+			and main.get_node("%ShiftPad").keys != fingers, "the guide explains the controls, touch %s: %s" % [fingers, how.text])
 		main.get_node("%Help").hide()
 	root.size = Vector2i(1000, 760)
 	await _wait(0.05)
@@ -387,9 +411,17 @@ func _run() -> void:
 	var z := play.now.pos.z
 	tap(KEY_SPACE)
 	await create_timer(0.5).timeout
-	check(play.now.pos.z != z, "Space shifts")
+	check(play.now.pos.z == z and play.note == "", "Space does not shift")
+	tap(KEY_E)
+	await create_timer(0.5).timeout
+	check(play.now.pos.z != z, "E shifts")
 	play.undo()
-	play.shift_any()
+	press(JOY_BUTTON_A)
+	await create_timer(0.5).timeout
+	check(play.now.pos.z == z, "A on a gamepad does not shift")
+	press(JOY_BUTTON_RIGHT_SHOULDER)
+	await process_frame
+	check(play.now.pos.z != z, "RB on a gamepad shifts")
 	var opening: Vector2 = board._rift.material.get_shader_parameter("opening")
 	check(opening.x < 10.0 and board._world.modulate == Color.WHITE, "a second shift starts closed and without a jump, got %s" % opening)
 	await create_timer(0.5).timeout
@@ -412,7 +444,7 @@ func _run() -> void:
 	check(not sheet.visible and again.disabled, "Restart is disabled before the first step")
 	play.move("r")
 	check(not again.disabled, "and enabled after it")
-	for how: String in ["Esc", "Space", "beside"]:
+	for how: String in ["Esc", "Enter", "beside"]:
 		play.open(Maze.parse(one))
 		play.move("r")
 		play.move("r")
@@ -425,12 +457,15 @@ func _run() -> void:
 		if how == "beside":
 			click(Vector2(8, main.size.y - 8))
 		else:
-			tap(KEY_ESCAPE if how == "Esc" else KEY_SPACE)
+			tap(KEY_ESCAPE if how == "Esc" else KEY_ENTER)
 		await process_frame
 		check(not sheet.visible and play.now.steps == 2 and play.past.size() == 2, "%s keeps the run" % how)
 	tap(KEY_R)
 	tap(KEY_DOWN)
 	tap(KEY_SPACE)
+	await process_frame
+	check(sheet.visible and play.now.steps == 2, "Space does not restart")
+	tap(KEY_ENTER)
 	await process_frame
 	check(not sheet.visible and play.now.steps == 0 and play.now.pos == Vector3i(1, 1, 0), "the second option restarts")
 	check(play.past.is_empty() and undo.disabled and again.disabled, "and leaves nothing to undo")
@@ -440,6 +475,9 @@ func _run() -> void:
 	sheet.hide()
 	for m in Rules.solve(play.maze):
 		play.move(m)
+	tap(KEY_SPACE)
+	await process_frame
+	check(play.now.won and main.get_node("%Say").visible, "Space does nothing on the panel after a stage")
 	(main.get_node("%SayButtons").get_children().filter(func(b: Button) -> bool: return b.text == "Replay")[0] as Button).pressed.emit()
 	check(not sheet.visible and play.now.steps == 0 and play.past.is_empty(), "Replay after a win does not ask")
 	play.open(Maze.parse("#######\n#S..xE#\n#######"))
