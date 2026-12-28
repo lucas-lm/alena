@@ -1,4 +1,4 @@
-[gd_scene load_steps=23 format=3]
+[gd_scene load_steps=24 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1"]
 [ext_resource type="Theme" path="res://theme.tres" id="2"]
@@ -16,6 +16,7 @@
 [ext_resource type="Resource" path="res://stages/03_the_long_way.tres" id="28"]
 [ext_resource type="Resource" path="res://stages/04_all_the_way_down.tres" id="29"]
 [ext_resource type="Resource" path="res://stages/05_out_of_sight.tres" id="30"]
+[ext_resource type="Resource" path="res://stages/06_the_broken_bridge.tres" id="31"]
 [ext_resource type="Script" path="res://scripts/shift_pad.gd" id="22"]
 
 [ext_resource type="Script" path="res://scripts/icon_button.gd" id="24"]
@@ -60,7 +61,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 theme = ExtResource("2")
 script = ExtResource("1")
-stages = Array[ExtResource("11")]([ExtResource("12"), ExtResource("13"), ExtResource("28"), ExtResource("29"), ExtResource("30")])
+stages = Array[ExtResource("11")]([ExtResource("12"), ExtResource("13"), ExtResource("28"), ExtResource("29"), ExtResource("30"), ExtResource("31")])
 
 [node name="Play" type="Node" parent="."]
 unique_name_in_owner = true

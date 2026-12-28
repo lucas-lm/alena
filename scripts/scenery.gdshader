@@ -9,7 +9,7 @@ const float SHARP = 2.0;       // how square the paths are: 1 is very round
 const float SPAN = T / SHARP;  // the dots over which open() goes from 1 to 0
 
 uniform bool ground = true;                                        // the first pass
-uniform sampler2D cells : filter_nearest, repeat_disable;          // red: open or wall; green: how far from the paths
+uniform sampler2D cells : filter_nearest, repeat_disable;          // red: open or wall; green: how far from the paths; blue: water or a cliff; alpha: thirds, 1 for a cliff and 2 for a bridge
 uniform sampler2D noise : filter_linear, repeat_enable;            // see tools/art.py
 uniform sampler2D sheet : filter_nearest, repeat_disable;          // the picture of the world
 uniform vec2 size;             // of the cells
@@ -23,6 +23,9 @@ uniform vec3 shade = vec3(0.6);      // of a shadow
 uniform vec3 deep = vec3(0.6);       // of what is far from the paths
 uniform vec4 beams = vec4(0.0);      // sunbeams: their colour, and how strong they are
 uniform float aurora = 0.0;
+uniform vec4 abyss : source_color = vec4(0.1, 0.1, 0.2, 1.0);   // the bottom of a cliff
+uniform vec4 mist : source_color = vec4(0.5, 0.6, 0.7, 1.0);    // and what drifts there
+uniform vec4 glare = vec4(0.0);      // water that shines on its banks: the colour, and how strong it is
 uniform float tint = 0.3;            // on dark ground a lamp adds light; on bright ground it only warms it, or it would burn out
 const int LAMPS = 12;              // Scenery.LAMPS: the door and the landmarks
 uniform int lamps = 0;
@@ -58,6 +61,22 @@ float open(vec2 p) {
 	return o + (texture(noise, p / 256.0).r - 0.5) * 0.36;
 }
 
+// How much of this spot is water or a cliff, like open(). x: all of it, y: without what lies under a bridge, z: only cliffs.
+vec3 wet(vec2 p) {
+	vec2 g = p / T + margin - 0.5;
+	ivec2 i = ivec2(floor(g));
+	vec2 f = clamp((g - floor(g) - 0.5) * SHARP + 0.5, 0.0, 1.0);
+	vec3 s = vec3(0.0);
+	for (int k = 0; k < 4; k++) {
+		ivec2 at = ivec2(k & 1, k >> 1);
+		vec4 c = texelFetch(cells, clamp(i + at, ivec2(0), ivec2(size) - 1), 0);
+		vec2 part = mix(1.0 - f, f, vec2(at));
+		int kind = int(c.a * 3.0 + 0.5);
+		s += vec3(c.b, kind > 1 ? 0.0 : c.b, float(kind & 1)) * part.x * part.y;
+	}
+	return s + (texture(noise, p / 256.0 + 0.37).r - 0.5) * 0.36 * step(0.01, s) * step(s, vec3(0.99));
+}
+
 float distance_out(vec2 p) {      // from the paths, in dots
 	vec2 g = p / T + margin - 0.5;
 	ivec2 i = ivec2(floor(g));
@@ -69,6 +88,44 @@ vec4 from_sheet(float n, vec2 p) {
 	return texelFetch(sheet, ivec2(int(n) * 256, 0) + (ivec2(floor(p)) & ivec2(255)), 0);
 }
 
+// How many dots it is from here to the edge of the gap, this way, up to most.
+float to_edge(vec2 p, vec2 way, float most) {
+	for (float i = 3.0; i <= most; i += 3.0) {
+		if (wet(p + way * i).x <= 0.5) {
+			return wet(p + way * (i - 2.0)).x <= 0.5 ? i - 2.0 : (wet(p + way * (i - 1.0)).x <= 0.5 ? i - 1.0 : i);
+		}
+	}
+	return most;
+}
+
+// Looking down a cliff: the rock goes down in three ledges, each darker, and at the bottom it is dark with a little mist.
+// The rock behind is seen from the front, so it is higher there than on the sides.
+vec3 down_the_cliff(vec2 p, float dots) {
+	float drift = texture(noise, p / vec2(300.0, 170.0)).b * 0.55 + texture(noise, p / vec2(190.0, 80.0) + 0.3).b * 0.45;
+	vec3 bottom = mix(abyss.rgb, mist.rgb, floor(clamp((drift - 0.56) * 4.0, 0.0, 1.0) * 5.0 + dots * 0.9 + 0.5) / 5.0 * 0.5);
+	float behind = to_edge(p, vec2(0.0, -1.0), 84.0) / 2.2;
+	float left = to_edge(p, vec2(-1.0, 0.0), 39.0);
+	float right = to_edge(p, vec2(1.0, 0.0), 39.0);
+	float down = min(behind, min(left, right));
+	bool front = behind <= min(left, right);
+	float along = floor((front ? p.x : p.y) / 4.0);
+	float crack = fract(sin(along * 12.99 + (front ? 0.0 : 4.0)) * 4375.5);              // the rock is split in columns
+	float jag = (texture(noise, p / 150.0).g - 0.5) * 7.0 + (crack - 0.5) * 4.0;
+	float ends[4] = float[](0.0, 11.0 + jag, 22.0 - jag * 0.7, 34.0 + jag);
+	for (int i = 0; i < 3; i++) {
+		if (down < ends[i + 1]) {
+			float dark = 1.0 - float(i) * 0.27;
+			if (i > 0 && down < ends[i] + 2.5) {
+				return mix(abyss.rgb, from_sheet(0.0, p).rgb, dark * 0.85);                  // what lies on the ledge
+			}
+			vec3 rock = from_sheet(3.0, p).rgb * (0.72 + 0.36 * crack) * (front ? 0.9 : (left < right ? 0.66 : 1.05));
+			float low = floor((down - ends[i]) / (ends[i + 1] - ends[i]) * 4.0 + dots) / 4.0;
+			return mix(abyss.rgb, rock, clamp(dark * (0.95 - 0.4 * low), 0.0, 1.0));
+		}
+	}
+	return bottom;
+}
+
 const float EDGE = 0.38;          // the paths are a little wider than their tiles, so that she does not hide one she is shut in on
 
 void fragment() {
@@ -78,9 +135,24 @@ void fragment() {
 	bool path = here > EDGE && open(p + vec2(0.0, UP)) > EDGE;     // seen, and not behind the wall in front of it
 	vec3 light = sun;
 	float glow = tint;
+	bool water = false;
 	if (ground) {
-		if (path) {
-			float inside = (here - EDGE) * SPAN;
+		vec3 river = wet(p);
+		water = path && river.x > 0.5;
+		if (water && river.z * 2.0 > river.x) {
+			COLOR = vec4(down_the_cliff(p, dots), 1.0);
+		} else if (water) {
+			if (wet(p - vec2(0.0, 7.0)).x <= 0.5) {               // the bank behind it, and its edge
+				COLOR = from_sheet(3.0, p);
+				COLOR.rgb *= 0.8;
+			} else {
+				COLOR = texelFetch(sheet, ivec2(768, 320) + (ivec2(floor(p)) & ivec2(255)), 0);
+				if (wet(p - vec2(0.0, 9.0)).x <= 0.5 || river.x < 0.5 + 2.0 / SPAN) {
+					COLOR.rgb = mix(COLOR.rgb, vec3(1.0), 0.3);   // foam
+				}
+			}
+		} else if (path) {
+			float inside = min(here - EDGE, 0.5 - river.y) * SPAN;
 			float n = texture(noise, p / 256.0).g;
 			COLOR = from_sheet(inside < edge.x + n * edge.y ? 1.0 : 0.0, p);
 			if (inside < edge.x + 2.5 + n * edge.y && inside >= edge.x + n * edge.y) {
@@ -103,7 +175,7 @@ void fragment() {
 		}
 	}
 	if (ground && path) {
-		float near = clamp(1.0 - (here - EDGE) * SPAN / 7.0 + dots * 0.3, 0.0, 1.0);
+		float near = water ? 0.0 : clamp(1.0 - (here - EDGE) * SPAN / 7.0 + dots * 0.3, 0.0, 1.0);
 		light *= 1.0 - floor(near * 4.0) / 4.0 * 0.2;
 		for (float i = 3.0; i <= 9.0; i += 3.0) {      // the shadow of the wall behind and to the left
 			if (open(p - vec2(i * 0.75, i)) <= EDGE) {
@@ -116,6 +188,20 @@ void fragment() {
 		light *= mix(vec3(1.0), deep, floor(away * 9.0) / 9.0);
 	}
 	vec3 add = vec3(0.0);
+	if (glare.a > 0.0) {
+		if (water) {
+			light = mix(light, vec3(1.05), glare.a);              // it does not get dark
+		} else {
+			float much = 0.0;
+			for (int i = 0; i < 24; i++) {
+				float turn = float(i % 8) * 0.7854;
+				much += wet(p + vec2(cos(turn), sin(turn) * 0.8) * (12.0 + 14.0 * float(i / 8))).x / 24.0;
+			}
+			much = floor(clamp(much * 7.0 + dots * 0.9, 0.0, 7.0)) / 7.0;
+			add += glare.rgb * much * glare.a * 0.55;
+			light += glare.rgb * much * glare.a;
+		}
+	}
 	for (int i = 0; i < lamps; i++) {
 		vec4 l = lamp_spots[i];
 		float q = pow(clamp(1.0 - length((p - l.xy) / vec2(1.0, 0.8)) / l.z, 0.0, 1.0), 1.35);

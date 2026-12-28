@@ -3,11 +3,16 @@ extends RefCounted
 ## How the five worlds and the tiles look and what they are called.
 
 const ALL: Array[Dictionary] = [
-	{ name = "Sky",    back = Color("2c5c8c"), floor = Color("ffe9b8"), wall = Color("6f9fd8"), block = "a cloud" },
-	{ name = "Frost",  back = Color("27646e"), floor = Color("eaf4fb"), wall = Color("2f6f7c"), block = "a snowy pine" },
-	{ name = "Garden", back = Color("28503a"), floor = Color("e9c794"), wall = Color("2d7349"), block = "a hedge" },
-	{ name = "Marsh",  back = Color("54395f"), floor = Color("b9bd77"), wall = Color("463070"), block = "a mushroom" },
-	{ name = "Cave",   back = Color("6b352c"), floor = Color("cd906c"), wall = Color("33202d"), block = "rock" },
+	{ name = "Sky",    back = Color("2c5c8c"), floor = Color("ffe9b8"), wall = Color("6f9fd8"), block = "a cloud",
+		river = "the open sky", water = Color("3d7fc4"), wood = Color("c89468") },
+	{ name = "Frost",  back = Color("27646e"), floor = Color("eaf4fb"), wall = Color("2f6f7c"), block = "a snowy pine",
+		river = "icy water", water = Color("4d88ba"), wood = Color("7b6e84") },
+	{ name = "Garden", back = Color("28503a"), floor = Color("e9c794"), wall = Color("2d7349"), block = "a hedge",
+		river = "the river", water = Color("3f9dae"), wood = Color("96633f") },
+	{ name = "Marsh",  back = Color("54395f"), floor = Color("b9bd77"), wall = Color("463070"), block = "a mushroom",
+		river = "dark water", water = Color("2c5a9a"), wood = Color("93696c") },
+	{ name = "Cave",   back = Color("6b352c"), floor = Color("cd906c"), wall = Color("33202d"), block = "rock",
+		river = "lava", water = Color("f0641f"), wood = Color("5d4048") },
 ]
 const TILES := {
 	".": ["Floor", "Safe to walk on."],
@@ -20,6 +25,9 @@ const TILES := {
 	"x": ["Spikes", "Down for two steps, up for one. White tips mean they rise next. They stay down while you stand on them."],
 	"k": ["Key", "Opens every door in the stage."],
 	"D": ["Door", "A wall until you have the key."],
+	"w": ["River", "It runs through the worlds, and blocks walking and shifting. Look for a bridge."],
+	"v": ["Cliff", "Too deep to climb down. It blocks walking and shifting. Look for a bridge."],
+	"=": ["Bridge", "Safe to walk on. Where it is broken, the world above or below may have the next piece."],
 }
 const ROWS := "S*~+kDdx"      ## rows of art/things.png; "d" is an open door. The exit is in art/doors.png, one for each world
 const HOME := { "*": 1, "~": 3, "x": 4 }   ## the world a tile's icon is shown in
@@ -55,6 +63,14 @@ static func draw_icon(on: CanvasItem, tile: String, at: Vector2, zoom: float, wo
 		on.draw_texture_rect_region(sheet, Rect2(at + Vector2(0, 1) * zoom, Vector2(16, 14) * zoom), Rect2(576, 64, 32, 28))
 		on.draw_texture_rect_region(sheet, Rect2(at + Vector2(0, 15) * zoom, Vector2(16, 5) * zoom), Rect2(832, 64, 32, 10))
 		on.draw_texture_rect_region(sheet, Rect2(at + Vector2(0, -5) * zoom, Vector2(16, 20) * zoom), Rect2(ON_WALL[w] * 64 + 16, 256 + 22, 32, 40))
+	elif tile == "v":      # the edge, and the rock below it going down into the dark
+		on.draw_rect(Rect2(at + Vector2(0, 8) * zoom, Vector2(16, 12) * zoom), Scenery.LOOKS[w].abyss)
+		for i in 3:
+			on.draw_texture_rect_region(sheet, Rect2(at + Vector2(0, 8 + i * 3) * zoom, Vector2(16, 3) * zoom), Rect2(832, 64 + i * 6, 32, 6), Color(1, 1, 1, 1.0 - i * 0.3))
+	elif tile in "w=":
+		on.draw_texture_rect_region(sheet, Rect2(at + Vector2(0, 4) * zoom, Vector2(16, 16) * zoom), Rect2(Scenery.WATER, Vector2(32, 32)))
+		if tile == "=":
+			on.draw_texture_rect_region(sheet, Rect2(at + Vector2(0, 2) * zoom, Vector2(16, 18) * zoom), Rect2(Scenery.BRIDGE + Vector2(16, 12), Vector2(32, 36)))
 	elif tile == "E":
 		on.draw_texture_rect_region(DOORS, Rect2(at + Vector2(0.4, 0.4) * zoom, DOOR * 0.345 * zoom), door_region(w))
 	elif tile != ".":

@@ -33,7 +33,7 @@ static func spikes_up(steps: int) -> bool:
 
 
 static func solid(tile: String, key: bool) -> bool:
-	return tile == "#" or (tile == "D" and not key)
+	return tile in "#wv" or (tile == "D" and not key)
 
 
 ## One move. Returns the next state, or null when the way is blocked.

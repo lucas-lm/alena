@@ -5,6 +5,7 @@ extends Node2D
 
 const T := 16
 const LANTERN := [0.0, 0.0, 0.0, 0.16, 0.24]    ## in the dark worlds she carries a little light: how strong it is
+const GLINTS: Array[Color] = [Color("ffffff"), Color("e8fbff"), Color("d8f7ea"), Color("7cf0d0"), Color("fff0a0")]   ## on the river of each world
 const ON_HER: Array[Color] = [Color.WHITE, Color(0.94, 0.97, 1), Color(1, 0.98, 0.94), Color(0.93, 0.87, 1), Color(0.97, 0.90, 0.94)]  ## the light of each world
 
 var maze: Maze
@@ -12,6 +13,7 @@ var z := 0
 var state: Rules.State
 var building := false
 var tick := 0
+var flow := 0                   ## like tick, but it also counts on while she walks: the river does not wait for her
 var show_map := true
 var hero := false
 var hero_at := Vector2.ZERO     ## in tiles
@@ -44,7 +46,7 @@ func _draw() -> void:
 		_draw_lamp(hero_at + Vector2(0.5, 0.45), 1.0, Color(1, 0.84, 0.62, LANTERN[w]))
 	for y in maze.height:
 		for x in maze.width:
-			if _shown(x, y) and maze.maps[z][y][x] not in "#.":
+			if _shown(x, y) and maze.maps[z][y][x] not in "#.=v":
 				_draw_tile(w, x, y)
 		if hero and roundi(hero_at.y) == y:
 			_draw_hero()
@@ -69,6 +71,9 @@ func _draw_lamp(at: Vector2, big: float, color: Color) -> void:
 func _draw_tile(w: int, x: int, y: int) -> void:
 	var c := maze.at(Vector3i(x, y, z))
 	var frame := tick % 2
+	if c == "w":
+		_draw_flow(w, x, y)
+		return
 	if c == "E":      # stands with its foot on the lower edge of the tile, and its light breathes a little
 		draw_texture_rect_region(Worlds.DOORS, Rect2(Vector2(x * T + 8, y * T + 16) - Vector2(11, 27), Worlds.DOOR / 2), Worlds.door_region(w))
 		_draw_lamp(Vector2(x + 0.5, y + 0.6), 0.7, Color(1, 0.8, 0.4, 0.10 + 0.05 * sin(tick * 0.9)))
@@ -85,6 +90,16 @@ func _draw_tile(w: int, x: int, y: int) -> void:
 	var from := Worlds.thing_region(c, frame)
 	from.size.y -= hidden
 	draw_texture_rect_region(Worlds.THINGS, Rect2(Vector2(x * T, y * T - (7 if c == "S" else 4)), from.size / 2), from)
+
+
+## A small ripple that drifts down the river, and stays clear of its banks.
+func _draw_flow(w: int, x: int, y: int) -> void:
+	var n := hash(Vector4i(x, y, z, 7))
+	var at := Vector2(3 + n % 7, ((n >> 4) + flow) % 32 / 2.0)
+	if n % 3 == 0 or at.y < 6 and maze.at(Vector3i(x, y - 1, z)) != "w" and y > 0 or at.y > 12 and maze.at(Vector3i(x, y + 1, z)) != "w":
+		return
+	for i in 2:     # two short lines, one a little lower
+		draw_rect(Rect2(Vector2(x * T, y * T) + at + Vector2(i * 2, i * 0.5), Vector2(2 + n % 2, 0.5)), Color(GLINTS[w], 0.55 - i * 0.2))
 
 
 func _draw_hero() -> void:

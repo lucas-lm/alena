@@ -235,7 +235,7 @@ func blocked(p: Vector3i) -> bool:
 
 
 func _safe(tile: String) -> bool:
-	return tile in ".S+kE" or (tile == "D" and now.key)
+	return tile in ".S+kE=" or (tile == "D" and now.key)
 
 
 ## What waits on map z at the spot where Alena stands.
@@ -246,10 +246,14 @@ func describe(z: int) -> String:
 	var c := maze.at(p)
 	if c == "#":
 		return "Blocked by %s" % Worlds.ALL[maze.worlds[z]].block
+	if c == "w":
+		return "Blocked by %s" % Worlds.ALL[maze.worlds[z]].river
+	if c == "v":
+		return "Blocked by a cliff"
 	if c == "D" and not now.key:
 		return "Locked door"
 	if c == "x":
 		return "Spikes, %s" % ("up" if Rules.spikes_up(now.steps) else "down")
-	if c in ".S" or (now.key and c in "kD"):
+	if c in ".S=" or (now.key and c in "kD"):
 		return "Clear"
 	return Worlds.TILES[c][0]
