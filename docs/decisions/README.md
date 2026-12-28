@@ -24,6 +24,7 @@ Each file here is one decision about Alena, whether about the game, its look or 
 | [0017](0017-restart-asks-first.md) | Restart asks first, and starts fresh | Accepted |
 | [0018](0018-an-ending-of-its-own.md) | An ending of its own | Accepted |
 | [0019](0019-worlds-painted-from-the-map.md) | The worlds are painted from the map, each at its own hour | Accepted |
+| [0020](0020-no-space-key.md) | Space is not a control | Accepted |
 
 ## When to write one
 

@@ -230,6 +230,7 @@ func _forget_numbers() -> void:
 
 
 # ---- Keyboard and gamepad. The keys are in Project > Project Settings > Input Map. ----
+# "ui_accept" is Enter: it is listed there because Godot's own has Space too. "shift_any" is only A on a gamepad.
 
 const MOVES := { "walk_left": "l", "walk_right": "r", "walk_up": "u", "walk_down": "d", "shift_up": "U", "shift_down": "D" }
 
@@ -503,8 +504,7 @@ func _keys_text(maze: Maze) -> String:
 			+ ("\nTap a round button to shift. Hold it to look first, and slide away to stay." if maze.maps.size() > 1 else "") \
 			+ ("\nTap a small map to see that world." if maze.maps.size() > 1 else "") \
 			+ "\nAt the top right are Undo, one step at a time, and Restart."
-	return "Arrows or WASD walk, hold to keep going. " + ("Space shifts; hold a round button to look first. " if maze.maps.size() > 1 else "") \
-		+ ("If two worlds are open, E goes up and Q goes down. " if maze.maps.size() > 2 else "") \
+	return "Arrows or WASD walk, hold to keep going. " + ("E shifts to the world above, Q to the one below; hold a round button to look first. " if maze.maps.size() > 1 else "") \
 		+ "Z undoes, R restarts. Or click where to go."
 
 
@@ -609,7 +609,7 @@ func _place_say() -> void:
 
 
 ## What the tiles in this stage do.
-var _option := 0           ## the option of the menu that Space presses
+var _option := 0           ## the option of the menu that Enter presses
 @onready var _options: VBoxContainer = %MenuBox     ## the options on the sheet now: the menu, or the question before a restart
 
 ## The menu during a stage: a list of options on a sheet of paper.

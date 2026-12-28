@@ -193,7 +193,7 @@ func settle() -> void:
 		_go_on()   # right away, not a frame later, or walking would stutter
 
 
-## Space: shift if there is only one way to go.
+## A on a gamepad: shift if there is only one way to go.
 func shift_any() -> void:
 	if now.over() or busy:
 		return

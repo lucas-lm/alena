@@ -17,12 +17,12 @@ She can only shift to a neighbouring world, and only if that spot is open there.
 | | Touch | Keyboard | Gamepad |
 |---|---|---|---|
 | Walk | Arrow buttons, a swipe, or tap a tile | Arrows or WASD | D-pad |
-| Shift | Round buttons. Hold one to look first, slide away to cancel | Space, or E for up and Q for down | A, or RB for up and LB for down |
+| Shift | Round buttons. Hold one to look first, slide away to cancel | E for up, Q for down | A, or RB for up and LB for down |
 | Undo, restart | Buttons | Z, R | B, Y |
 | Menu: guide, sound, quit | Button | Esc | |
 
 Restart asks first, because Undo cannot bring the steps back.
-In the menus, the arrows choose and Space accepts. Esc goes back.
+In the menus, the arrows choose and Enter accepts, or A on a gamepad. Esc goes back.
 Holding a direction keeps her walking, but she stops before ice, poison and spikes.
 
 ## Make a stage
