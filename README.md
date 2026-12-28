@@ -21,7 +21,7 @@ She can only shift to a neighbouring world, and only if that spot is open there.
 | Undo, restart | Buttons | Z, R | B, Y |
 | Menu: guide, sound, quit | Button | Esc | |
 
-Undo also takes back a restart, until the stage is finished.
+Restart asks first, because Undo cannot bring the steps back.
 In the menus, the arrows choose and Space accepts. Esc goes back.
 Holding a direction keeps her walking, but she stops before ice, poison and spikes.
 

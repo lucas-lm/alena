@@ -38,24 +38,15 @@ func open(m: Maze) -> void:
 	if maze.big():
 		for z in maze.maps.size():
 			_seen.append({})
-	past.clear()
-	_begin()
+	restart()
 
 
-## Undo takes a restart back, so that one slip does not lose a long run. A finished run is over: replaying it starts afresh.
 func restart() -> void:
-	if now.won:
-		past.clear()
-	elif now.steps > 0 and now.dead == "":   # after dying, Undo goes to the step before that
-		past.append(now)
-	_begin("" if past.is_empty() else "Back at the start. Undo takes that back.")
-
-
-func _begin(words := "") -> void:
 	calm()
+	past.clear()
 	now = Rules.begin(maze)
 	face = "d"
-	_reset_view(words)
+	_reset_view()
 
 
 func undo() -> void:
@@ -65,10 +56,10 @@ func undo() -> void:
 	_reset_view()
 
 
-func _reset_view(words := "") -> void:
+func _reset_view() -> void:
 	busy = false
 	far = false
-	note = words
+	note = ""
 	view = now.pos.z
 	changed.emit()
 

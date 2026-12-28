@@ -42,7 +42,11 @@ func _ready() -> void:
 	%ShiftPad.fired.connect(_play.press)
 	%ShiftPad.peeked.connect(_play.peek)
 	%Undo.pressed.connect(_play.undo)
-	%Restart.pressed.connect(_play.restart)
+	%Restart.pressed.connect(_ask_restart)
+	%AskNo.pressed.connect(%Help.hide)
+	%AskYes.pressed.connect(func() -> void:
+		%Help.hide()
+		_play.restart())
 	%SoundButton.pressed.connect(_set_sound.bind(true))
 	%Title.sound_pressed.connect(_set_sound.bind(true))
 	%Title.play_pressed.connect(func() -> void: open_stage(_next_stage()))
@@ -235,7 +239,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("undo"):
 		_play.undo()
 	elif event.is_action_pressed("restart"):
-		_play.restart()
+		_ask_restart()
 	elif %Say.visible and yes:
 		(%SayButtons.get_child(0) as Button).pressed.emit()
 	elif event.is_action_pressed("shift_any"):
@@ -456,10 +460,10 @@ func _keys_text(maze: Maze) -> String:
 		return "Tap a tile to walk there. Or swipe, or use the arrows, and hold to keep going." \
 			+ ("\nTap a round button to shift. Hold it to look first, and slide away to stay." if maze.maps.size() > 1 else "") \
 			+ ("\nTap a small map to see that world." if maze.maps.size() > 1 else "") \
-			+ "\nAt the top right are Undo, one step at a time, and Restart. Undo takes back a restart too."
+			+ "\nAt the top right are Undo, one step at a time, and Restart."
 	return "Arrows or WASD walk, hold to keep going. " + ("Space shifts; hold a round button to look first. " if maze.maps.size() > 1 else "") \
 		+ ("If two worlds are open, E goes up and Q goes down. " if maze.maps.size() > 2 else "") \
-		+ "R restarts, Z undoes a step or a restart. Or click where to go."
+		+ "Z undoes, R restarts. Or click where to go."
 
 
 var _said := ""            ## what the toast should say now
@@ -525,7 +529,7 @@ func _show_say() -> void:
 		%SayTitle.text = "The poison won" if now.dead == "poison" else "Ouch, spikes"
 		%SayText.text = "Undo as far back as you like."
 		_say_button("Undo", _play.undo)
-		_say_button("Restart", _play.restart)
+		_say_button("Restart", _ask_restart)
 	_place_say()
 
 
@@ -563,18 +567,34 @@ func _place_say() -> void:
 
 ## What the tiles in this stage do.
 var _option := 0           ## the option of the menu that Space presses
+@onready var _options: VBoxContainer = %MenuBox     ## the options on the sheet now: the menu, or the question before a restart
 
 ## The menu during a stage: a list of options on a sheet of paper.
 func _show_help() -> void:
 	%HelpTitle.text = "Build a stage" if _board.building else "Paused"
+	_options = %MenuBox
+	_pick_option(0)
+	_open_sheet(false)
+
+
+## Restarting loses the steps for good, so it asks first, unless there is nothing to lose.
+func _ask_restart() -> void:
+	var steps := _play.now.steps
+	if steps == 0 or _play.now.won:
+		_play.restart()
+		return
+	_play.calm()
+	%HelpTitle.text = "Restart?"
+	%AskText.text = "You lose your %d steps.\nUndo cannot bring them back." % steps if steps > 1 else "You lose your step.\nUndo cannot bring it back."
+	_options = %AskBox
 	_pick_option(0)
 	_open_sheet(false)
 
 
 func _pick_option(n: int) -> void:
-	_option = clampi(n, 0, %MenuBox.get_child_count() - 1)
-	for i in %MenuBox.get_child_count():
-		_on_paper(%MenuBox.get_child(i), i == _option)
+	_option = clampi(n, 0, _options.get_child_count() - 1)
+	for i in _options.get_child_count():
+		_on_paper(_options.get_child(i), i == _option)
 
 
 func _help_input(event: InputEvent) -> void:
@@ -588,7 +608,7 @@ func _help_input(event: InputEvent) -> void:
 	elif back:
 		%Help.hide()
 	elif yes:
-		(%MenuBox.get_child(_option) as Button).pressed.emit()
+		(_options.get_child(_option) as Button).pressed.emit()
 	elif way != 0:
 		_pick_option(_option + way)
 
@@ -622,7 +642,9 @@ func _show_elements() -> void:
 
 
 func _open_sheet(elements: bool) -> void:
-	%MenuBox.visible = not elements
+	%MenuBox.visible = not elements and _options == %MenuBox
+	%AskBox.visible = not elements and _options == %AskBox
+	%AskText.visible = %AskBox.visible
 	%HelpTiles.visible = elements
 	%About.visible = elements and not _board.building and %AboutText.text != ""
 	%Keys.visible = elements

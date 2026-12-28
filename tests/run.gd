@@ -243,13 +243,15 @@ func _run() -> void:
 		main._arrange()
 		main.open_stage(big)
 		play.open(Maze.parse("#########\n#S.*~+xE#\n#########"))          # one of every element
-		for page: String in ["_show_help", "_show_elements"]:
+		play.move("r")
+		for page: String in ["_ask_restart", "_show_help", "_show_elements"]:
 			main.call(page)
 			await _wait(0.1)
 			var paper: Rect2 = main.get_node("%HelpPaper").get_global_rect()
-			check(main.get_global_rect().encloses(paper) and paper.size.y > 200, "%s: %s fits: %s" % [screen, page, paper])
-			if page == "_show_help":
+			check(main.get_global_rect().encloses(paper) and paper.size.y > 150, "%s: %s fits: %s" % [screen, page, paper])
+			if page != "_show_elements":
 				check(main.get_node("%HelpList").size.y <= main.get_node("%HelpScroll").size.y + 1, "%s: every option shows without scrolling" % screen)
+	play.restart()
 	# the menu by keyboard: down to the elements, back, and Space on the first option goes on playing
 	main._show_help()
 	tap(KEY_DOWN)
@@ -341,37 +343,51 @@ func _run() -> void:
 	await create_timer(0.5).timeout
 	check(play.now.pos.z == z and play.now.steps == steps, "tapping Alena does not shift")
 
-	# Undo takes a restart back, but a new stage and a finished one start afresh
+	# Restart asks first, and then nothing is left to undo
 	var undo: Button = main.get_node("%Undo")
+	var sheet: Control = main.get_node("%Help")
 	board.still = true
 	play.open(Maze.parse(one))
-	play.restart()
-	check(play.past.is_empty() and undo.disabled, "a restart before the first step leaves nothing to undo")
-	play.move("r")
-	play.move("r")
 	tap(KEY_R)
 	await process_frame
-	check(play.now.steps == 0 and play.now.pos == Vector3i(1, 1, 0) and not undo.disabled and "Undo" in play.note, "R goes back to the start, and Undo stays")
-	play.restart()
-	tap(KEY_Z)
+	check(not sheet.visible, "no question before the first step")
+	for how: String in ["Esc", "Space", "beside"]:
+		play.open(Maze.parse(one))
+		play.move("r")
+		play.move("r")
+		if how == "Esc":
+			tap(KEY_R)
+		else:
+			main.get_node("%Restart").pressed.emit()
+		await process_frame
+		check(sheet.visible and main.get_node("%AskBox").is_visible_in_tree() and not main.get_node("%MenuBox").visible and play.now.steps == 2, "Restart asks first")
+		if how == "beside":
+			click(Vector2(8, main.size.y - 8))
+		else:
+			tap(KEY_ESCAPE if how == "Esc" else KEY_SPACE)
+		await process_frame
+		check(not sheet.visible and play.now.steps == 2 and play.past.size() == 2, "%s keeps the run" % how)
+	tap(KEY_R)
+	tap(KEY_DOWN)
+	tap(KEY_SPACE)
 	await process_frame
-	check(play.now.steps == 2 and play.now.pos == Vector3i(3, 1, 0), "Undo takes back even two restarts, ended at %s" % play.now.pos)
-	play.undo()
-	check(play.now.steps == 1, "and goes on to the steps before")
-	play.restart()
-	play.open(Maze.parse(one))
-	check(play.past.is_empty() and play.note == "", "a new stage has nothing to undo")
+	check(not sheet.visible and play.now.steps == 0 and play.now.pos == Vector3i(1, 1, 0), "the second option restarts")
+	check(play.past.is_empty() and undo.disabled, "and leaves nothing to undo")
+	tap(KEY_ESCAPE)
+	await process_frame
+	check(main.get_node("%MenuBox").is_visible_in_tree() and not main.get_node("%AskBox").visible, "the menu still has its own options")
+	sheet.hide()
 	for m in Rules.solve(play.maze):
 		play.move(m)
-	play.restart()
-	check(play.now.steps == 0 and play.past.is_empty(), "replaying a finished stage starts afresh")
+	(main.get_node("%SayButtons").get_children().filter(func(b: Button) -> bool: return b.text == "Replay")[0] as Button).pressed.emit()
+	check(not sheet.visible and play.now.steps == 0 and play.past.is_empty(), "Replay after a win does not ask")
 	play.open(Maze.parse("#######\n#S..xE#\n#######"))
 	for m in "rrr":
 		play.move(m)
-	check(play.now.dead == "spikes", "the spikes got her")
-	play.restart()
-	play.undo()
-	check(play.now.dead == "" and play.now.steps == 2, "after dying, Undo goes back to the step before that")
+	(main.get_node("%SayButtons").get_child(1) as Button).pressed.emit()
+	check(play.now.dead == "spikes" and sheet.visible, "Restart after dying asks too")
+	main.get_node("%AskYes").pressed.emit()
+	check(play.now.steps == 0 and play.past.is_empty() and not sheet.visible, "and then starts fresh")
 	board.still = false
 
 	# touch: every finger counts once, whatever number the phone gives it
