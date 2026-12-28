@@ -67,6 +67,7 @@ func _ready() -> void:
 	%BarPlay.pressed.connect(func() -> void: open_stage(maxi(stage, 0)))
 	%Say.resized.connect(_place_say)
 	%Toast.draw.connect(_draw_toast)
+	%Maps.draw.connect(_draw_cord)
 	resized.connect(_arrange)
 	_arrange()
 	_set_sound(false)
@@ -428,6 +429,14 @@ func _make_maps() -> void:
 			else:
 				_play.look(z))
 		%Maps.add_child(b)
+
+
+## The small maps hang on one cord, from the top world to the bottom one.
+func _draw_cord() -> void:
+	if %Maps.vertical:
+		var x: float = roundf(%Maps.size.x / 2)
+		%Maps.draw_rect(Rect2(x - 3, 4, 6, %Maps.size.y - 8), IconButton.INK)
+		%Maps.draw_rect(Rect2(x - 2, 4, 3, %Maps.size.y - 8), Color("c9a05a"))
 
 
 func _refresh() -> void:

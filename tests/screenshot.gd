@@ -21,8 +21,8 @@ func _run() -> void:
 	var moves := args[1].replace("-", "")
 	var part := float(args[3]) if args.size() > 3 and args[3].is_valid_float() else 1.0
 	var scene: PackedScene = load("res://main.tscn")
-	Builder.file = "user://test_stage.txt"          # leave the player's own files alone
-	load("res://scripts/main.gd").records = "user://test_records.cfg"
+	Builder.file = "user://shot_%d.txt" % OS.get_process_id()     # leave the player's own files alone, and those of the tests
+	load("res://scripts/main.gd").records = "user://shot_%d.cfg" % OS.get_process_id()
 	var main: Control = scene.instantiate()
 	main.touch = "touch" in args
 	root.add_child(main)
@@ -61,4 +61,6 @@ func _run() -> void:
 	await RenderingServer.frame_post_draw
 	var error := root.get_texture().get_image().save_png(args[2])
 	print("Saved " + args[2] if error == OK else "Could not save " + args[2])
+	for file: String in [Builder.file, load("res://scripts/main.gd").records]:
+		DirAccess.remove_absolute(file)
 	quit(0 if error == OK else 1)

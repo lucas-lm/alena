@@ -4,6 +4,9 @@ extends Button
 
 const INK := Color("1a1420")
 const CREAM := Color("fff6e0")
+const PLUM := Color("422e60")
+const SHADE := Color("2e1f49")
+const RIM := Color("fff3d6")
 const ICONS := {
 	"menu": [
 		"...........",
@@ -133,7 +136,7 @@ func _draw() -> void:
 		draw_picture(self, picture, size / 2, 2.0, Color(INK, 0.5 if down else 1.0))
 		return
 	if words == "":
-		plate(self, Rect2(Vector2.ZERO, size), 0.62 if not disabled else 0.4, down)
+		plate(self, Rect2(Vector2.ZERO, size), 0.86 if not disabled else 0.5, down)
 		draw_picture(self, picture, size / 2, 2.0, ink)
 		return
 	if raised:
@@ -141,7 +144,7 @@ func _draw() -> void:
 		return
 	var lit := down != strong
 	ink = INK if lit else CREAM
-	plate(self, Rect2(Vector2.ZERO, size), 0.72, lit, Color("ffd166") if strong else Color(1, 0.965, 0.878, 0.28))
+	plate(self, Rect2(Vector2.ZERO, size), 0.92, lit, Color("ffd166") if strong else RIM)
 	var tall := 24 if strong else 17
 	var y := size.y / 2 + tall * 0.33 - (9.0 if small != "" else 0.0)
 	draw_string(get_theme_font("font", "Button"), Vector2(0, y), words, HORIZONTAL_ALIGNMENT_CENTER, size.x, tall, ink)
@@ -188,12 +191,24 @@ static func draw_picture(on: CanvasItem, what: String, middle: Vector2, dot: flo
 				on.draw_rect(Rect2(at + Vector2(x, y) * dot, Vector2(dot, dot)), ink)
 
 
-## The see-through plate under everything that floats over the maze: a dark tile with its corners nibbled off.
-static func plate(on: CanvasItem, r: Rect2, alpha := 0.6, lit := false, rim := Color(1, 0.965, 0.878, 0.28)) -> void:
-	const N := 3.0
-	var fill := CREAM if lit else Color(INK, alpha)
-	on.draw_rect(Rect2(r.position + Vector2(N, 0), Vector2(r.size.x - N * 2, N)), rim)
-	on.draw_rect(Rect2(r.position + Vector2(N, r.size.y - N), Vector2(r.size.x - N * 2, N)), rim)
-	on.draw_rect(Rect2(r.position + Vector2(0, N), Vector2(N, r.size.y - N * 2)), rim)
-	on.draw_rect(Rect2(r.position + Vector2(r.size.x - N, N), Vector2(N, r.size.y - N * 2)), rim)
-	on.draw_rect(r.grow(-N), fill)
+## The plate under everything that floats over the maze: a plum tile with an ivory rim, light above and shade below.
+static func plate(on: CanvasItem, r: Rect2, alpha := 0.86, lit := false, rim := RIM) -> void:
+	const N := 2.0
+	rim.a *= alpha
+	_box(on, Rect2(r.position + Vector2(0, 2), r.size), Color(INK, alpha * 0.45))
+	_box(on, r, rim)
+	var inner := r.grow(-N)
+	_box(on, inner, Color(CREAM if lit else SHADE, 1.0 if lit else alpha))
+	if lit:
+		return
+	_box(on, inner.grow_individual(0, 0, 0, -4), Color(PLUM, alpha))
+	on.draw_rect(Rect2(inner.position + Vector2(5, 1), Vector2(inner.size.x - 10, 1)), Color(1, 0.9, 1, 0.22 * alpha))
+
+
+## A box with its corners cut in two steps. The parts do not overlap, so it can be see-through.
+static func _box(on: CanvasItem, r: Rect2, color: Color) -> void:
+	on.draw_rect(Rect2(r.position + Vector2(4, 0), Vector2(r.size.x - 8, 2)), color)
+	on.draw_rect(Rect2(r.position + Vector2(2, 2), Vector2(r.size.x - 4, 2)), color)
+	on.draw_rect(Rect2(r.position + Vector2(0, 4), Vector2(r.size.x, r.size.y - 8)), color)
+	on.draw_rect(Rect2(r.position + Vector2(2, r.size.y - 4), Vector2(r.size.x - 4, 2)), color)
+	on.draw_rect(Rect2(r.position + Vector2(4, r.size.y - 2), Vector2(r.size.x - 8, 2)), color)

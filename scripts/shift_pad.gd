@@ -69,40 +69,56 @@ func _draw() -> void:
 		var p := Vector3i(_play.now.pos.x, _play.now.pos.y, _z(dir))
 		var shut := _play.blocked(p) or _play.now.over()
 		var w: int = _play.maze.worlds[p.z]
-		var world: Dictionary = Worlds.ALL[w]
 		var down := dir == _dir and not _away
-		var ink := Color("fff6e0") if not shut else Color(1, 0.965, 0.878, 0.55)
+		var color := Color.WHITE if not shut else Color(0.52, 0.47, 0.60)
 		if not down:
-			draw_circle(at + Vector2(0, 5), s.z, Color(0, 0, 0, 0.35), true, -1, true)
+			draw_circle(at + Vector2(0, 4), s.z + 1, Color(0.1, 0.06, 0.17, 0.4), true, -1, true)
 		else:
 			at.y += 3
-		draw_circle(at, s.z, world.back if not shut else (world.back as Color).darkened(0.3), true, -1, true)
-		draw_arc(at, s.z - 1.5, 0, TAU, 56, Color("ffd166") if down else ink, 4.0 if not shut else 2.0, true)
-		# what waits there, on that world's own ground
-		var zoom := s.z / 43.0 * 1.9
+		# a round window into that world, as it looks on the title screen
+		var big := s.z > 50
+		var wide := s.z * 2 + 4
+		draw_texture_rect_region(Worlds.WINDOWS, Rect2((at - Vector2(wide, wide) / 2).round(), Vector2(wide, wide)),
+			Rect2(w * 112, 0 if big else 112, wide, wide), color)
+		if down:
+			draw_arc(at, s.z - 1.5, 0, TAU, 56, Color("ffc95c"), 4.0, true)
+		# what waits there, unless it is plain ground
+		var zoom := s.z / 43.0 * 1.6
 		var tile := _play.maze.at(p)
 		if _play.now.key and tile in "kD":
 			tile = "."
-		draw_set_transform(Vector2.ZERO)
-		Worlds.draw_icon(self, tile, (at + Vector2(-8, -17) * zoom).round(), zoom, w)
+		if tile not in ".S":
+			Worlds.draw_icon(self, tile, (at + Vector2(-8, -14) * zoom).round(), zoom, w)
 		if shut and not _play.now.over():
-			draw_line(at + Vector2(-13, -15) * zoom / 1.9, at + Vector2(13, 11) * zoom / 1.9, Color("e0301e"), 5.0, true)
-			draw_line(at + Vector2(13, -15) * zoom / 1.9, at + Vector2(-13, 11) * zoom / 1.9, Color("e0301e"), 5.0, true)
-		_draw_arrow(at + Vector2(0, -s.z + 8 if dir == "U" else s.z - 8), dir, ink)
-		draw_string(get_theme_font("font", "Button"), at + Vector2(-s.z, s.z * 0.68), world.name,
-			HORIZONTAL_ALIGNMENT_CENTER, s.z * 2, 15 if s.z < 50 else 17, ink)
+			draw_line(at + Vector2(-13, -15) * zoom / 1.7, at + Vector2(13, 11) * zoom / 1.7, Color("e0301e"), 5.0, true)
+			draw_line(at + Vector2(13, -15) * zoom / 1.7, at + Vector2(-13, 11) * zoom / 1.7, Color("e0301e"), 5.0, true)
+		_draw_name(at + Vector2(0, s.z - 13), Worlds.ALL[w].name, 17 if big else 15, color)
+		_draw_arrow(at + Vector2(0, -s.z + 2 if dir == "U" else s.z + 4), dir, color)
+
+
+## On a slip of paper, so that it can be read over every landscape.
+func _draw_name(at: Vector2, text: String, tall: int, color: Color) -> void:
+	var font := get_theme_font("font", "Button")
+	var wide := ceilf(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, tall).x) + 14
+	var slip := Rect2((at - Vector2(wide, tall + 3) / 2).round(), Vector2(wide, tall + 3))
+	draw_rect(slip.grow_individual(1, 0, 1, 0), IconButton.INK)
+	draw_rect(slip.grow_individual(0, 1, 0, 1), IconButton.INK)
+	draw_rect(slip, IconButton.RIM * color)
+	draw_string(font, Vector2(slip.position.x, slip.get_center().y + tall * 0.32), text, HORIZONTAL_ALIGNMENT_CENTER, wide, tall, Color("3a2450"))
 
 
 ## At the upper or lower rim: whether this button brings the world above or the one below.
-func _draw_arrow(at: Vector2, dir: String, ink: Color) -> void:
-	var y := -3.5 if dir == "U" else 3.5
-	draw_colored_polygon(PackedVector2Array([at + Vector2(-7, -y), at + Vector2(7, -y), at + Vector2(0, y)]), ink)
+func _draw_arrow(at: Vector2, dir: String, color: Color) -> void:
+	var y := -3.0 if dir == "U" else 3.0
+	draw_circle(at, 9.5, IconButton.INK, true, -1, true)
+	draw_circle(at, 8.0, IconButton.RIM * color, true, -1, true)
+	draw_colored_polygon(PackedVector2Array([at + Vector2(-5, -y), at + Vector2(5, -y), at + Vector2(0, y)]), Color("3a2450"))
 
 
 ## An empty place: she is in the top or the bottom world, and nothing comes after it.
 func _draw_end(at: Vector2, radius: float, dir: String) -> void:
 	var ink := Color(1, 0.965, 0.878, 0.7)
-	draw_circle(at, radius, Color(0.06, 0.05, 0.12, 0.45), true, -1, true)
+	draw_circle(at, radius, Color(IconButton.INK, 0.4), true, -1, true)
 	for i in 12:
 		draw_arc(at, radius - 1.5, TAU * i / 12, TAU * (i + 0.5) / 12, 6, ink, 2.0, true)
 	draw_string(get_theme_font("font", "Button"), at + Vector2(-radius, 5), "Top" if dir == "U" else "Bottom",

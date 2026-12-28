@@ -103,6 +103,31 @@ func _check_clear_of_her(main: Control) -> void:
 		check(not c.get_global_rect().intersects(her), "%s: %s does not cover her at %s" % [main.size, c.name, pos])
 
 
+## Every world can be painted, every stage gets a landmark, and nothing stands on a path or hides one.
+func _check_sceneries(main: Control) -> void:
+	check(Scenery.SHEETS.size() == Worlds.ALL.size() and Scenery.LOOKS.size() == Worlds.ALL.size(), "every world has a picture and a light")
+	check(Worlds.DOORS.get_size() == Vector2(Worlds.DOOR.x * Worlds.ALL.size(), Worlds.DOOR.y), "every world has a door")
+	for data: StageData in main.stages:
+		for world in Worlds.ALL.size():
+			var maze := Maze.parse(data.map)
+			maze.worlds[0] = world
+			var scenery := Scenery.new()
+			root.add_child(scenery)
+			scenery.paint(maze, 0, Rect2i(-2, -5, maze.width + 4, maze.height + 10))
+			var what := "%s as %s" % [data.title, Worlds.ALL[world].name]
+			check(not scenery._marks.is_empty(), what + " has a landmark")
+			for m: Vector2 in scenery._marks:
+				for i in 9:
+					var at := Vector2i(m.floor()) + Vector2i(i % 3 - 1, i / 3 - 1)
+					check(not scenery._is_open(at.x, at.y), "%s: the landmark is clear of the paths at %s" % [what, at])
+			for row: int in scenery._rows:
+				for thing: Array in scenery._rows[row]:
+					if thing[0] >= 10 and thing[0] <= 14 and world in [2, 4]:      # trees and stones
+						var at := Vector2i((thing[1] / Scenery.T).floor())
+						check(not scenery._is_open(at.x, at.y), "%s: nothing high stands on a path at %s" % [what, at])
+			scenery.free()
+
+
 func _run() -> void:
 	var scene: PackedScene = load("res://main.tscn")
 	Builder.file = "user://test_stage.txt"          # leave the player's own files alone
@@ -590,6 +615,8 @@ func _run() -> void:
 	await _wait(0.1)
 	main._arrange()
 	board.still = false
+
+	_check_sceneries(main)
 
 	# builder
 	main.build()

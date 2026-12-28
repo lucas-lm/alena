@@ -3,11 +3,11 @@ extends RefCounted
 ## How the five worlds and the tiles look and what they are called.
 
 const ALL: Array[Dictionary] = [
-	{ name = "Sky",    back = Color("2c5c8c"), floor = Color("f3d8a4"), wall = Color("5a94c8"), block = "a cloud" },
-	{ name = "Frost",  back = Color("27646e"), floor = Color("dfeef2"), wall = Color("1f5f60"), block = "a snowy pine" },
-	{ name = "Garden", back = Color("28503a"), floor = Color("dcbc88"), wall = Color("2f6e3a"), block = "a hedge" },
-	{ name = "Marsh",  back = Color("54395f"), floor = Color("a69a6c"), wall = Color("5c2f5e"), block = "a mushroom" },
-	{ name = "Cave",   back = Color("6b352c"), floor = Color("a8705a"), wall = Color("3a2230"), block = "rock" },
+	{ name = "Sky",    back = Color("2c5c8c"), floor = Color("ffe9b8"), wall = Color("6f9fd8"), block = "a cloud" },
+	{ name = "Frost",  back = Color("27646e"), floor = Color("eaf4fb"), wall = Color("2f6f7c"), block = "a snowy pine" },
+	{ name = "Garden", back = Color("28503a"), floor = Color("e9c794"), wall = Color("2d7349"), block = "a hedge" },
+	{ name = "Marsh",  back = Color("54395f"), floor = Color("b9bd77"), wall = Color("463070"), block = "a mushroom" },
+	{ name = "Cave",   back = Color("6b352c"), floor = Color("cd906c"), wall = Color("33202d"), block = "rock" },
 ]
 const TILES := {
 	".": ["Floor", "Safe to walk on."],
@@ -21,65 +21,41 @@ const TILES := {
 	"k": ["Key", "Opens every door in the stage."],
 	"D": ["Door", "A wall until you have the key."],
 }
-const ROWS := "SE*~+kDdx"     ## rows of art/things.png; "d" is an open door
+const ROWS := "S*~+kDdx"      ## rows of art/things.png; "d" is an open door. The exit is in art/doors.png, one for each world
 const HOME := { "*": 1, "~": 3, "x": 4 }   ## the world a tile's icon is shown in
-const ART := preload("res://art/worlds.png")
-const WALLS := preload("res://art/walls.png")
 const THINGS := preload("res://art/things.png")
+const DOORS := preload("res://art/doors.png")
+const DOOR := Vector2(44, 54)
+const WINDOWS := preload("res://art/windows.png")
+const LAMP := preload("res://art/lamp.png")
 const ALENA := preload("res://art/alena.png")
-
-
-static func floor_region(world: int, x: int, y: int) -> Rect2:
-	return Rect2(posmod(x * 7 + y * 13 + world * 5, 5) * 32, world * 40 + 8, 32, 32)
-
-
-static func wall_region(world: int, x := 0, y := 0) -> Rect2:
-	return Rect2(160 + posmod(x * 5 + y * 3 + x * y, 3) * 32, world * 40, 32, 40)
-
-
-const TOPS := { 2: 0, 0: 128, 4: 256 }   ## worlds whose walls grow together, and where their tops start in walls.png
-const EXTRAS := 4                         ## other things that stand among the walls, one row per world in walls.png
-const RARE := 7                           ## one wall in this many has one
-
-
-## Which extra stands on this wall, or -1. Always the same one at the same place.
-static func extra(world: int, x: int, y: int) -> int:
-	var n := hash(Vector3i(x, y, world + 40))
-	return n / RARE % EXTRAS if n % RARE == 0 else -1
-
-
-## Draws one wall in a square of size t. Hedge, cloud and rock grow together: only a wall with open ground
-## in front of it shows its front, and only one with open ground behind it shows its upper edge.
-static func draw_wall(on: CanvasItem, world: int, x: int, y: int, t: float, open_behind: bool, open_in_front: bool) -> void:
-	var u := t / 32.0
-	var spot := Rect2(x * t, y * t - 8 * u, t, 40 * u)
-	var odd := extra(world, x, y)
-	var grown := TOPS.has(world)
-	if not grown and odd < 0:
-		on.draw_texture_rect_region(ART, spot, wall_region(world, x, y))
-	if grown:
-		var old := wall_region(world, x, y)
-		var top := Rect2(TOPS[world] + posmod(x, 4) * 32, posmod(y, 4) * 32, 32, 32)
-		if open_behind:   # the upper edge is uneven, so it comes from the old picture
-			on.draw_texture_rect_region(ART, Rect2(spot.position, Vector2(t, 10 * u)), Rect2(old.position, Vector2(32, 10)))
-			on.draw_texture_rect_region(WALLS, Rect2(spot.position + Vector2(0, 10 * u), Vector2(t, 22 * u)), Rect2(top.position + Vector2(0, 10), Vector2(32, 22)))
-		else:
-			on.draw_texture_rect_region(WALLS, Rect2(spot.position, Vector2(t, t)), top)
-		if open_in_front:
-			on.draw_texture_rect_region(ART, Rect2(spot.position + Vector2(0, 26 * u), Vector2(t, 14 * u)), Rect2(old.position + Vector2(0, 26), Vector2(32, 14)))
-	if odd >= 0:
-		on.draw_texture_rect_region(WALLS, spot, Rect2(odd * 32, 128 + world * 40, 32, 40))
+const HER := Vector2(44, 44)                ## one picture in alena.png
+const ON_WALL: Array[int] = [4, 5, 10, 9, 3] ## what stands on the icon of a wall: a box of the picture in art/worlds/
 
 
 static func thing_region(tile: String, frame: int) -> Rect2:
 	return Rect2(frame * 32, ROWS.find(tile) * 40, 32, 40)
 
 
-## Draws one tile, for buttons and the guide.
+static func door_region(world: int) -> Rect2:
+	return Rect2(Vector2(world * DOOR.x, 0), DOOR)
+
+
+## One of the pictures in alena.png. face: "d", "u" or "r"; row: 0 standing, 1 and 2 walking, 3 her hair moves, 4 she blinks.
+static func her_region(face: String, row: int) -> Rect2:
+	return Rect2(Vector2("dur".find(face), row) * HER, HER)
+
+
+## Draws one tile, for buttons and the guide: 16 wide and 20 high, times zoom.
 static func draw_icon(on: CanvasItem, tile: String, at: Vector2, zoom: float, world := -1) -> void:
 	var w: int = world if world >= 0 else HOME.get(tile, 2)
-	on.draw_texture_rect_region(ART, Rect2(at + Vector2(0, 4) * zoom, Vector2(16, 16) * zoom), floor_region(w, 0, 0))
+	var sheet := Scenery.SHEETS[w]
+	on.draw_texture_rect_region(sheet, Rect2(at + Vector2(0, 4) * zoom, Vector2(16, 16) * zoom), Rect2(64, 64, 32, 32))
 	if tile == "#":
-		on.draw_texture_rect_region(ART, Rect2(at, Vector2(16, 20) * zoom), wall_region(w))
+		on.draw_texture_rect_region(sheet, Rect2(at + Vector2(0, 1) * zoom, Vector2(16, 14) * zoom), Rect2(576, 64, 32, 28))
+		on.draw_texture_rect_region(sheet, Rect2(at + Vector2(0, 15) * zoom, Vector2(16, 5) * zoom), Rect2(832, 64, 32, 10))
+		on.draw_texture_rect_region(sheet, Rect2(at + Vector2(0, -5) * zoom, Vector2(16, 20) * zoom), Rect2(ON_WALL[w] * 64 + 16, 256 + 22, 32, 40))
+	elif tile == "E":
+		on.draw_texture_rect_region(DOORS, Rect2(at + Vector2(0.4, 0.4) * zoom, DOOR * 0.345 * zoom), door_region(w))
 	elif tile != ".":
 		on.draw_texture_rect_region(THINGS, Rect2(at, Vector2(16, 20) * zoom), thing_region(tile, 2 if tile == "x" else 0))

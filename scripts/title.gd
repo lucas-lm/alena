@@ -183,24 +183,25 @@ func _layout() -> void:
 
 ## Where she stands.
 func her_box() -> Rect2:
-	return Rect2(roundf(size.x / 2 / ZOOM) * ZOOM - 18 * ZOOM, _horizon - 27 * ZOOM, 36 * ZOOM, 36 * ZOOM)
+	return Rect2(Vector2(roundf(size.x / 2 / ZOOM) * ZOOM - 22 * ZOOM, _horizon - 35 * ZOOM), Worlds.HER * ZOOM)
 
 
 func _draw_front() -> void:
 	var her := her_box()
-	var breath := int(_time / 0.45) % 2
+	var beat := int(_time / 0.45)
+	var row := 4 if beat % 9 == 8 else 3 * (beat / 2 % 2)     # her hair moves, and now and then she blinks
 	# at the ending she comes out of the door and walks to the middle
 	var walked := smoothstep(WALK.x, WALK.y, _since) if _ending else 1.0
 	var walks := walked > 0.0 and walked < 1.0
 	her.position.x += roundf((1.0 - walked) * DOOR) * ZOOM
 	var there := clampf((_since - 0.2) / 0.4, 0.0, 1.0) if _ending else 1.0
 	for i in 3:      # her shadow
-		_front.draw_rect(Rect2(her.position + Vector2(10 - i * 2, 32 + i) * ZOOM, Vector2(16 + i * 4, 4 - i * 2 + 1) * ZOOM), Color(0.1, 0.05, 0.15, 0.2 * there))
+		_front.draw_rect(Rect2(her.position + Vector2(14 - i * 2, 40 + i) * ZOOM, Vector2(16 + i * 4, 4 - i * 2 + 1) * ZOOM), Color(0.1, 0.05, 0.15, 0.2 * there))
 	if walks:        # the picture from the side looks to the right, so it is turned around
 		var foot := 1 + int(_since / 0.16) % 2
-		_front.draw_texture_rect_region(Worlds.ALENA, Rect2(her.position, her.size * Vector2(-1, 1)), Rect2(72, foot * 36, 36, 36))
+		_front.draw_texture_rect_region(Worlds.ALENA, Rect2(her.position, her.size * Vector2(-1, 1)), Worlds.her_region("r", foot))
 	else:
-		_front.draw_texture_rect_region(Worlds.ALENA, Rect2(her.position - Vector2(0, breath * ZOOM), her.size), Rect2(0, 0, 36, 36), Color(1, 1, 1, there))
+		_front.draw_texture_rect_region(Worlds.ALENA, her, Worlds.her_region("d", row), Color(1, 1, 1, there))
 	if _ending:
 		_draw_words()
 		return

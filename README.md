@@ -71,8 +71,13 @@ and the small maps show just what she has seen. Tap one to see it large.
 - **Walking speed:** open `main.tscn`, select `Play`, and set **Step Time** and **Hold Delay** in the inspector.
 - **Keys and gamepad buttons:** Project > Project Settings > Input Map.
 - **Art:** repaint the files in `art/` in any pixel editor. Keep their size.
-  `walls.png` has the tops of hedge, cloud and rock, which repeat every 4 tiles, and below them the other things that stand
-  among the walls, one row per world. `title/` has the name of the game and a landscape for each world. In `alena.png` the columns are front, back and side; the rows are standing, one foot forward, the other foot forward.
+  `worlds/` has one picture for each world: four textures that repeat (ground, its edge, the top and the front of the walls), then
+  the things that stand among the walls, then the landmark. `doors.png` and `windows.png` have one door and one window for the
+  shift buttons for each world. `title/` has the name of the game and a landscape for each world. In `alena.png` the columns are
+  front, back and side; the rows are standing, one foot forward, the other foot forward, her hair moving, and a blink.
+- **All of a world at once:** except for `things.png` and `title/`, the art is drawn by `tools/art.py` (`python3 tools/art.py garden`,
+  needs numpy, scipy and pillow). It overwrites what was painted by hand.
+- **Light:** the hour of each world is a line in `LOOKS` in `scripts/scenery.gd`.
 
 ## Test it
 
@@ -100,7 +105,8 @@ GitHub Pages. It needs one setting, once: Settings > Pages > Source > **GitHub A
 | `scripts/rules.gd`, `maze.gd` | The rules, the solver and the map format. No drawing or input |
 | `scripts/play.gd` | One run: moving, shifting, undo, tap-to-walk |
 | `scripts/board.gd`, `world_layer.gd`, `rift.gdshader` | Drawing and animation of the maze |
-| `scripts/air.gd` | What drifts through the air of each world: snow, leaves, spores |
+| `scripts/scenery.gd`, `scenery.gdshader` | Paints a map as one picture: paths, walls, what stands among them, and the light |
+| `scripts/air.gd` | What drifts and lives in the air of each world: snow, leaves, butterflies, fireflies |
 | `scripts/worlds.gd` | Names, colours and pictures of the worlds and tiles |
 | `scripts/main.gd` | Everything that floats over the maze, where it goes on phones and computers, and the pause menu |
 | `scripts/title.gd`, `landscape.gd` | The title screen, the ending, and the worlds seen from the side behind it |
@@ -108,6 +114,7 @@ GitHub Pages. It needs one setting, once: Settings > Pages > Source > **GitHub A
 | `scripts/dpad.gd`, `shift_pad.gd`, `map_button.gd`, `icon_button.gd` | The arrows, the round shift buttons, the small maps, the buttons with a pixel icon |
 | `scripts/builder.gd` | The in-game stage builder |
 | `scripts/sound.gd` | Synthesised sounds, with one for shifting into each world; there are no sound files |
+| `tools/art.py` | Draws the art of the worlds, the doors, the windows and Alena |
 | `tests/` | The tests, and a script that takes screenshots |
 | `.github/workflows/web.yml` | Tests every pull request and publishes `main` on GitHub Pages |
 | `docs/decisions/` | What was decided about the game, and why |
