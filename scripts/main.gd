@@ -579,13 +579,12 @@ func _show_help() -> void:
 
 ## Restarting loses the steps for good, so it asks first, unless there is nothing to lose.
 func _ask_restart() -> void:
-	var steps := _play.now.steps
-	if steps == 0 or _play.now.won:
+	if _play.now.steps == 0 or _play.now.won:
 		_play.restart()
 		return
 	_play.calm()
 	%HelpTitle.text = "Restart?"
-	%AskText.text = "You lose your %d steps.\nUndo cannot bring them back." % steps if steps > 1 else "You lose your step.\nUndo cannot bring it back."
+	%AskText.text = "You will lose your progress in this stage.\nAre you sure?"
 	_options = %AskBox
 	_pick_option(0)
 	_open_sheet(false)
