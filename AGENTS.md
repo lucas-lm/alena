@@ -26,8 +26,8 @@ This file has what the code does not show.
 - Restart asks first and then starts fresh: Undo does not take it back. ([0017](docs/decisions/0017-restart-asks-first.md))
 - The title screen shows the worlds as landscapes from the side, with the same rift as in the game. ([0010](docs/decisions/0010-landscapes-on-the-title-screen.md))
 - The stages are made one at a time with the owner, starting from five. The older ones were taken out. ([0016](docs/decisions/0016-start-again-with-five-stages.md))
-- The first part ends with stage 6: four worlds, a river through all of them, and bridges that she crosses by shifting. Still soft, no hazards.
-  ([0024](docs/decisions/0024-bridges-over-a-river.md))
+- The first part ends with stage 6: four worlds, a river or a cliff through each of them, and bridges that she crosses by shifting.
+  Still soft, no hazards. ([0024](docs/decisions/0024-bridges-over-a-river.md), [0025](docs/decisions/0025-bridges-over-cliffs-too.md))
 - Finishing everything leads to a small ending of its own, and the title screen does not change after it. ([0018](docs/decisions/0018-an-ending-of-its-own.md))
 - The worlds are painted from the map, each at the hour of its landscape on the title screen. Nothing among the walls hides a path.
   ([0019](docs/decisions/0019-worlds-painted-from-the-map.md))

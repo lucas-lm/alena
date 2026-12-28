@@ -1,6 +1,6 @@
 # 0024: Bridges over a river, for the last stage of the first part
 
-- Status: Accepted
+- Status: Accepted, changed in part by [0025](0025-bridges-over-cliffs-too.md)
 - Date: 2026-12-28
 
 ## Why
