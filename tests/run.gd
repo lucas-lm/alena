@@ -136,6 +136,19 @@ func _check_sceneries(main: Control) -> void:
 			scenery.free()
 
 
+## Spots with walls on all four sides. She covers such a hole, so after a shift into one she seems to stand in a wall.
+func _holes(maze: Maze) -> int:
+	var count := 0
+	for z in maze.maps.size():
+		for y in maze.height:
+			for x in maze.width:
+				var shut := not Rules.solid(maze.at(Vector3i(x, y, z)), true)
+				for d: String in ["l", "r", "u", "d"]:
+					shut = shut and Rules.solid(maze.at(Vector3i(x, y, z) + Rules.DIRS[d]), true)
+				count += int(shut)
+	return count
+
+
 ## A bridge ends broken where it stops over the water, and whole where it reaches the ground. The river flows on past the map.
 func _check_bridges() -> void:
 	var scenery := Scenery.new()
@@ -214,6 +227,7 @@ func _run() -> void:
 		var maze := Maze.parse(data.map)
 		check(maze.error == "" and maze.to_text() == data.map, "%s reads and writes the same text" % data.title)
 		check(Rules.solve(maze).length() == data.shortest, "%s has the right shortest" % data.title)
+		check(_holes(maze) <= 1, "%s has %d holes of one tile, where she looks stuck in a wall" % [data.title, _holes(maze)])
 
 	# the rules, one by one: map, moves, then where she ends, poison left, key, how it ended
 	rule("walls block", "#####\n#S#E#\n#####", "r", Vector3i(1, 1, 0))

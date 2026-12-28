@@ -169,6 +169,8 @@ To open a web export at a certain stage, put `"args":["--","--stage=5"]` in `GOD
   so `main.gd` measures and draws that text itself.
 - **Walls looked like stripes, and forests like a grid,** because each tile drew its own. `scenery.gdshader` now paints the
   whole map at once from its cells, and `Scenery._scatter()` puts things down evenly but not in rows.
+- **She seemed to be stuck in a wall** after a shift. She was in a hole of one tile, which she covers completely. The first mazes of
+  stage 6 had 74 of them. A maze needs at least two tiles together wherever she can shift to; the tests allow one hole in a stage.
 - **Light can be slow on a phone,** so a scenery is painted once and then only shown. Do not make it paint in every frame. What
   moves, such as Alena, the door and its glow, is drawn on top by `world_layer.gd`.
 - **A shift could start with a flash.** The rift keeps its last size, so `board.gd` sets it before the first picture of an animation.
@@ -177,8 +179,8 @@ To open a web export at a certain stage, put `"args":["--","--stage=5"]` in `GOD
 
 - No stage has the sky now, so its look was only tried on a map made for that.
 - Stage 6, with its river and bridges, is a prototype the owner has not decided on yet. ([0024](docs/decisions/0024-bridges-over-a-river.md))
-- Stages 1 and 2 are drawn by hand, and a search made stages 3 to 5 and both banks of stage 6: it changed walls bit by bit and kept what was better, for a
-  good length, one shortest way and few dead ends. The search tool is not in the project.
+- Stages 1 and 2 are drawn by hand, and a search made stages 3 to 5 and both banks of stage 6: it changed walls bit
+  by bit and kept what was better, for a good length, one shortest way, few dead ends and, in stage 6, no holes of one tile. The search tool is not in the project.
 - No stage has ice, poison, herbs or spikes now. The rules, the art, the guide and the builder still have them.
 - The art has 32 pixels per tile. Only the key and its doors (`k`, `D`) are still the old 16-pixel art, doubled.
 - The in-game builder does not scroll, so big maps are hard to edit in it.
