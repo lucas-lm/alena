@@ -7,9 +7,14 @@ This file has what the code does not show.
 
 - Cozy 2D pixel art puzzle game. No story and no enemies for now, only mechanics.
 - It must stay easy to create stages and to grow the game.
-- Stages start with one world. Later ones get harder through more worlds, more kinds of obstacles and bigger maps.
+- The first stage is about the shift, and the basics take five stages at most. Later ones get harder through more worlds,
+  more kinds of obstacles and bigger maps. ([0013](docs/decisions/0013-the-first-stage-is-about-the-shift.md))
+- Before the first hazard come three real mazes without any, the last one bigger than the screen. ([0015](docs/decisions/0015-real-mazes-before-the-hazards.md))
+- The world moves on with her steps, not with time. ([0012](docs/decisions/0012-steps-are-the-clock.md))
 - The screen is always 12 tiles across, on an upright phone the full width. Bigger maps scroll. ([0002](docs/decisions/0002-big-maps-scroll.md), [0003](docs/decisions/0003-twelve-tiles-across.md))
 - Shifting replaces the world around Alena. She does not jump, and can only shift to a neighbouring world. ([0001](docs/decisions/0001-the-world-shifts-not-alena.md))
+- The worlds are a stack, and the screen shows it: the small maps stand from top to bottom, and the shift buttons say up or down.
+  ([0014](docs/decisions/0014-the-worlds-look-like-a-stack.md))
 - The shift is one smooth opening: no pauses, shaking or flying bits. ([0006](docs/decisions/0006-a-smooth-shift.md))
 - The world fills the whole screen and the controls float over it, never over a tile she can walk on in a 12 by 12 maze,
   and never over her on a big map. ([0005](docs/decisions/0005-full-screen-world.md))
@@ -17,6 +22,7 @@ This file has what the code does not show.
   ([0007](docs/decisions/0007-stages-in-a-photo-album.md), [0009](docs/decisions/0009-stages-only-from-the-title-screen.md))
 - The pause menu is one short list, and the explanations are in its Guide. ([0008](docs/decisions/0008-a-short-pause-menu.md))
 - The title screen shows the worlds as landscapes from the side, with the same rift as in the game. ([0010](docs/decisions/0010-landscapes-on-the-title-screen.md))
+- The stages are made one at a time with the owner, starting from five. The older ones were taken out. ([0016](docs/decisions/0016-start-again-with-five-stages.md))
 - No keys and doors for now. ([0004](docs/decisions/0004-no-keys-and-doors-for-now.md))
 
 ## Decisions
@@ -59,10 +65,10 @@ Tests do not show whether it looks right. Take screenshots after visual changes;
 
 ```
 xvfb-run -a -s "-screen 0 1700x1700x24" godot --rendering-driver opengl3 --audio-driver Dummy --path . \
-  --resolution 780x1328 -s tests/screenshot.gd -- 2 ddl /tmp/alena.png
+  --resolution 780x1328 -s tests/screenshot.gd -- 1 Urr /tmp/alena.png
 ```
 
-That is stage 2 after three moves. Put `title` or `stages` in place of the number for those screens;
+That is stage 1 after three moves. Put `title` or `stages` in place of the number for those screens;
 on the title, each letter is one shift. `tests/screenshot.gd` explains the other options, such as stopping halfway through a shift.
 Useful sizes: `780x1328` phone, `1400x660` with `touch` for a phone on its side, `1000x760` computer.
 
@@ -137,7 +143,7 @@ It is the only page: prototypes go there for the owner to try before anything is
 - Godot writes a new `index.html` each time. Before replacing it, carry over the `<title>` and the
   `<meta name="claude:search">` line from the live page, and change them if they no longer fit.
 
-To open a web export at a certain stage, put `"args":["--","--stage=11"]` in `GODOT_CONFIG` in its `index.html`.
+To open a web export at a certain stage, put `"args":["--","--stage=5"]` in `GODOT_CONFIG` in its `index.html`.
 
 ## Things that went wrong before
 
@@ -156,8 +162,9 @@ To open a web export at a certain stage, put `"args":["--","--stage=11"]` in `GO
 
 - Frost and marsh still look a bit like a grid, because their trees and mushrooms stand one on each tile.
 - The kites in the sky can be too many in one stage. `EXTRAS` and `RARE` in `worlds.gd` say what stands among the walls and how often.
-- Stages 1 and 2 are drawn by hand. For stages 3 to 10 the idea and the long walls were set by hand, and a search filled in the
-  rest, so that the solution has a good length and really uses the idea. The search tool is not in the project.
+- Stages 1 and 2 are drawn by hand, and a search made stages 3 to 5: it changed walls bit by bit and kept what was better, for a
+  good length, one shortest way and few dead ends. The search tool is not in the project.
+- No stage has ice, poison, herbs or spikes now. The rules, the art, the guide and the builder still have them.
 - The art has 32 pixels per tile. Only the key and the doors are still the old 16-pixel art, doubled.
 - The in-game builder does not scroll, so big maps are hard to edit in it.
 - The gamepad buttons are set up but were never tried on a real gamepad.

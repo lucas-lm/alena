@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="StageData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/stage_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "One by one"
+hint = "Trapped! But the worlds lie on top of each other, and you can shift to the one right above or below."
+map = "@ frost garden cave
+##########
+#####....#
+#S###...E#
+#####....#
+##########
+
+##########
+##########
+#...##..##
+##########
+##########
+
+##########
+##########
+##......##
+##########
+##########"
+shortest = 11

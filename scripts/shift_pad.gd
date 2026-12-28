@@ -64,7 +64,7 @@ func _draw() -> void:
 		var at := Vector2(s.x, s.y)
 		if not _there(dir):
 			if _play.maze.maps.size() > 2:
-				draw_circle(at, s.z, Color(0, 0, 0, 0.14), true, -1, true)
+				_draw_end(at, s.z, dir)
 			continue
 		var p := Vector3i(_play.now.pos.x, _play.now.pos.y, _z(dir))
 		var shut := _play.blocked(p) or _play.now.over()
@@ -88,8 +88,25 @@ func _draw() -> void:
 		if shut and not _play.now.over():
 			draw_line(at + Vector2(-13, -15) * zoom / 1.9, at + Vector2(13, 11) * zoom / 1.9, Color("e0301e"), 5.0, true)
 			draw_line(at + Vector2(13, -15) * zoom / 1.9, at + Vector2(-13, 11) * zoom / 1.9, Color("e0301e"), 5.0, true)
+		_draw_arrow(at + Vector2(0, -s.z + 8 if dir == "U" else s.z - 8), dir, ink)
 		draw_string(get_theme_font("font", "Button"), at + Vector2(-s.z, s.z * 0.68), world.name,
 			HORIZONTAL_ALIGNMENT_CENTER, s.z * 2, 15 if s.z < 50 else 17, ink)
+
+
+## At the upper or lower rim: whether this button brings the world above or the one below.
+func _draw_arrow(at: Vector2, dir: String, ink: Color) -> void:
+	var y := -3.5 if dir == "U" else 3.5
+	draw_colored_polygon(PackedVector2Array([at + Vector2(-7, -y), at + Vector2(7, -y), at + Vector2(0, y)]), ink)
+
+
+## An empty place: she is in the top or the bottom world, and nothing comes after it.
+func _draw_end(at: Vector2, radius: float, dir: String) -> void:
+	var ink := Color(1, 0.965, 0.878, 0.7)
+	draw_circle(at, radius, Color(0.06, 0.05, 0.12, 0.45), true, -1, true)
+	for i in 12:
+		draw_arc(at, radius - 1.5, TAU * i / 12, TAU * (i + 0.5) / 12, 6, ink, 2.0, true)
+	draw_string(get_theme_font("font", "Button"), at + Vector2(-radius, 5), "Top" if dir == "U" else "Bottom",
+		HORIZONTAL_ALIGNMENT_CENTER, radius * 2, 15, ink)
 
 
 func _gui_input(event: InputEvent) -> void:

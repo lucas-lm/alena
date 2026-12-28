@@ -30,10 +30,11 @@ func refresh() -> void:
 func _draw() -> void:
 	var rim := Color("ffd166") if here else Color(1, 0.965, 0.878, 0.28)
 	IconButton.plate(self, Rect2(Vector2.ZERO, size), 0.62, shown, rim)
-	var side := size.y - 10.0
+	var side := size.y - (10.0 if size.y > 40 else 8.0)
 	var words := named and size.x >= 100
-	var at := Vector2(5.0 if words else (size.x - side) / 2, 5)
+	var at := Vector2(5.0 if words else (size.x - side) / 2, (size.y - side) / 2)
 	var q := side / maxi(maze.width, maze.height)
+	at += (Vector2(side, side) - Vector2(maze.width, maze.height) * q) / 2
 	var world: Dictionary = Worlds.ALL[maze.worlds[z]]
 	if seen != null:
 		draw_rect(Rect2(at, Vector2(maze.width, maze.height) * q), Color("1a1420"))

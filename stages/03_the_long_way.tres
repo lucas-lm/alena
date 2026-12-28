@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="StageData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/stage_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "The long way"
+hint = "The door is just behind the hedge, but the way there is long. Hold a round button to look before you shift."
+map = "@ frost garden cave
+###########
+#...#.....#
+#.###.###.#
+#...#...#.#
+#.###.###.#
+#.###.#...#
+#########.#
+#.#.###.#.#
+#.#.###.#.#
+#.#.#...#.#
+###########
+
+###########
+#.#...#...#
+#.###.#.###
+#..S..#.###
+#.###.#.###
+#.#E#.#.###
+###.#######
+#.....#...#
+#.#####.###
+#.###...###
+###########
+
+###########
+#.###.....#
+#.###.###.#
+#.....###.#
+#.###.###.#
+#.###.#...#
+###########
+#...#...#.#
+###.###.###
+###.......#
+###########"
+shortest = 24

@@ -113,6 +113,7 @@ func _run() -> void:
 	await process_frame
 	var play: Play = main.get_node("%Play")
 	var board: Board = main.get_node("%Board")
+	var big: int = main.stages.size() - 1        # the last stage is the big one
 
 	# the title screen: the world shifts around her, and Play opens the first stage
 	var title: TitleScreen = main.get_node("%Title")
@@ -231,7 +232,8 @@ func _run() -> void:
 		root.size = screen
 		await _wait(0.05)
 		main._arrange()
-		main.open_stage(10)          # the one with the most elements
+		main.open_stage(big)
+		play.open(Maze.parse("#########\n#S.*~+xE#\n#########"))          # one of every element
 		for page: String in ["_show_help", "_show_elements"]:
 			main.call(page)
 			await _wait(0.1)
@@ -271,6 +273,13 @@ func _run() -> void:
 		check(loudest > 6000 and loudest < 29500, "the sound of %s has a good volume: %d" % [Worlds.ALL[w].name, loudest])
 		sounds[data] = true
 	check(sounds.size() == 5, "every world sounds different")
+
+	# records from when the files still counted with their numbers
+	main._best.clear()
+	main._best.set_value("steps", "04_all_the_way_down", 27)
+	main._best.set_value("game", "last", "04_all_the_way_down")
+	main._forget_numbers()
+	check(main._best.get_value("steps", main._key(3), 0) == 27 and main._best.get_value("game", "last") == main._key(3), "old records still count")
 
 	# controls, with animations running
 	board.still = false
@@ -399,6 +408,9 @@ func _run() -> void:
 			check(seen.is_equal_approx(Rect2(Vector2.ZERO, main.size)), "%s stage %d fills the screen: %s of %s" % [screen, i + 1, seen, main.size])
 			check(is_equal_approx(board._window.size.x, 12 * 16.0), "%s stage %d is 12 tiles wide" % [screen, i + 1])
 			_check_controls(main, "%s stage %d" % [screen, i + 1])
+			var chips := main.get_node("%Maps").get_children()
+			for n in range(1, chips.size()):
+				check(chips[n].position.y >= chips[n - 1].position.y + chips[n - 1].size.y, "%s stage %d: the small maps are a stack" % [screen, i + 1])
 
 	# the same on its side, on tablets and on computers, where the maze has to fit between the controls
 	for screen: Vector2i in [Vector2i(844, 390), Vector2i(667, 375), Vector2i(1024, 768), Vector2i(768, 1024), Vector2i(1280, 800), Vector2i(1000, 760), Vector2i(1920, 1080), Vector2i(800, 800)]:
@@ -416,7 +428,7 @@ func _run() -> void:
 
 	# a big map scrolls: she stays on screen, and what she has seen is remembered
 	board.still = true
-	main.open_stage(10)
+	main.open_stage(big)
 	await process_frame
 	await process_frame
 	var cells: int = play.seen(1).size()
@@ -436,7 +448,7 @@ func _run() -> void:
 	await process_frame
 	var at := board.map_rect().position + (board._world.position + Vector2(1.5, 2.5) * WorldLayer.T) * board._window.scale
 	check(board.cell_at(at) == Vector2i(1, 2), "a tap finds the right tile, got %s" % board.cell_at(at))
-	play.open(Maze.parse(main.stages[10].map))
+	play.open(Maze.parse(main.stages[big].map))
 	play.peek(0)
 	check(board._rift.visible and play.now.steps == 0 and play.seen(0).size() < 60, "peeking shows only what is near")
 	play.peek(-1)
@@ -452,7 +464,7 @@ func _run() -> void:
 		root.size = screen
 		await _wait(0.1)
 		main._arrange()
-		main.open_stage(10)
+		main.open_stage(big)
 		await process_frame
 		for m in Rules.solve(play.maze):
 			play.move(m)

@@ -20,6 +20,7 @@ var _shortest := 0
 
 func _ready() -> void:
 	_best.load(records)
+	_forget_numbers()
 	_board.setup(_play)
 	_play.changed.connect(_refresh)
 	_play.animate.connect(_on_move)
@@ -70,7 +71,7 @@ func _ready() -> void:
 		open_stage(_first_stage())
 
 
-## -1 for the title screen, or a stage with "-- --stage=11" on the command line or in the args of a web page.
+## -1 for the title screen, or a stage with "-- --stage=5" on the command line or in the args of a web page.
 func _first_stage() -> int:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--stage="):
@@ -167,11 +168,28 @@ func build() -> void:
 	_change_screen(false, false)
 	_play.calm()
 	_play.busy = false
-	_builder.open(stages[1].map)
+	_builder.open(stages[2].map)
 
 
+## The file name without its number, so that a finished stage stays finished when another one is put before it.
 func _key(n: int) -> String:
-	return stages[n].resource_path.get_file().get_basename()
+	return _without_number(stages[n].resource_path.get_file().get_basename())
+
+
+func _without_number(file: String) -> String:
+	return file.substr(3) if file.left(2).is_valid_int() and file.substr(2, 1) == "_" else file
+
+
+## Records from before 2026-12-28 still have the numbers.
+func _forget_numbers() -> void:
+	if _best.has_section("steps"):
+		for old in _best.get_section_keys("steps"):
+			var key := _without_number(old)
+			if key != old:
+				_best.set_value("steps", key, _best.get_value("steps", old))
+				_best.erase_section_key("steps", old)
+	if _best.has_section_key("game", "last"):
+		_best.set_value("game", "last", _without_number(_best.get_value("game", "last")))
 
 
 # ---- Keyboard and gamepad. The keys are in Project > Project Settings > Input Map. ----
@@ -255,7 +273,7 @@ func _on_built(rebuilt: bool) -> void:
 
 const EDGE := 10.0         ## from the edge of the screen to a control, in our own units
 const BUTTON := 44.0
-const CHIP := 46.0         ## a small map
+const CHIP := 46.0         ## a small map, where there is room for it
 const LINE := 22.0         ## a line of the text above the controls
 const THUMB := 188.0       ## how far the arrows and shift buttons reach in from the side of a wide screen
 
@@ -281,9 +299,8 @@ func _layout() -> void:
 	var top := EDGE + safe.x
 	var bottom := size.y - EDGE - safe.y
 	var building := _board.building
-	var several := (_builder.maze if building else _play.maze).maps.size() > 1
 	# how large a tile can be with the controls above and below, or beside it; the outer walls may lie under them
-	var over := top + BUTTON + 6 + (CHIP + 6 if several else 0.0)
+	var over := top + BUTTON + 6
 	var under: float = size.y - bottom + %ShiftPad.custom_minimum_size.y + 6 + 18 + LINE * (3 if size.x < 500 else 2)
 	var inside := Board.ACROSS - 2
 	var tall_tile := minf(size.x / Board.ACROSS, (size.y - over - under) / inside)
@@ -309,9 +326,15 @@ func _layout() -> void:
 			%Side.move_child(%Maps, 0)
 		else:
 			%Hud.move_child(%Maps, %ShiftPad.get_index() + 1)
-	%Maps.vertical = _wide and not building
+	# the small maps are a stack, like the worlds. On an upright phone it has to fit on the outer wall at the left
+	%Maps.vertical = not building
 	if not building:
-		_put(%Maps, Vector2(EDGE, top + BUTTON + 6), Vector2.ZERO)
+		var maze := _play.maze
+		var wall := (size.x - (Board.ACROSS if maze.big() else float(maze.width)) * _board.tile) / 2 + _board.tile
+		var chip := clampf(floorf(wall) - 2, 20, CHIP)
+		for b: MapButton in %Maps.get_children():
+			b.custom_minimum_size = Vector2(chip, chip)
+		_put(%Maps, Vector2(minf(EDGE, floorf(wall - chip) - 1), top + BUTTON + 6), Vector2.ZERO)
 	# building: the board on top or on the left, and its tools in what is left
 	%Scroll.visible = building
 	if not building:
