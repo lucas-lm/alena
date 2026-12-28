@@ -1,7 +1,7 @@
 class_name Air
 extends Control
-## What drifts through the air of each world: clouds, snow, leaves, spores, dust.
-## Only for the eye. Everything here is a small see-through square, so the maze stays easy to read.
+## What drifts through the air of each world: clouds, snow, leaves, spores, dust. And what lives there:
+## birds, butterflies, fireflies and embers. Only for the eye, and small, so the maze stays easy to read.
 
 ## colors: one is picked for each piece; box: its size, way: how fast it goes, both in pixels of the map;
 ## sway: how far it swings to the sides; tiles: how many tiles of the screen there are for each piece; alpha: how clear it is
@@ -12,6 +12,7 @@ const KINDS: Array[Dictionary] = [
 	{ colors = ["c8f0a0", "f0b8e0"], box = Vector2(1.5, 1.5), way = Vector2(1, -6), sway = 5.0, tiles = 7.0, alpha = 0.75 },
 	{ colors = ["ffae5c", "d8b8a8", "d8b8a8"], box = Vector2(1, 1), way = Vector2(2, -5), sway = 3.0, tiles = 6.0, alpha = 0.75 },
 ]
+const WINGS: Array[Color] = [Color("fffaeb"), Color("ffc45c"), Color("beaaff"), Color("ffa0b4")]
 var world := -1
 
 var _zoom := 2.0
@@ -61,6 +62,40 @@ func _draw() -> void:
 		var color := Color(kind.colors[i % kind.colors.size()])
 		color.a = kind.alpha * _shown * (0.6 + 0.4 * sin(_time * (1.0 + a) + c * TAU))
 		_dot(at * _zoom, kind.box * (0.8 + 0.4 * c), color)
+	for i in {0: 3, 2: 4, 3: 14, 4: 12}.get(world, 0):
+		# they fly in slow loops, each around a place of its own
+		var a := fposmod(i * 0.6180340 + 0.21, 1.0)
+		var b := fposmod(i * 0.7548777 + 0.47, 1.0)
+		var at := Vector2(a, b) * room + Vector2(_time * (9.0 if world == 0 else 1.5), 0) - _corner
+		at += Vector2(sin(_time * 0.45 + i * 2.0), sin(_time * 0.8 + i) * 0.6) * (23.0 if world != 4 else 8.0)
+		if world == 4:
+			at.y -= fposmod(_time * 0.22 + a, 1.0) * 60.0
+		at = (at.posmodv(room) - Vector2(12, 12)) * 2.0
+		match world:
+			0: _bird(at.round() / 2.0, int(_time * 5.0 + i) % 2)
+			2: _butterfly(at.round() / 2.0, int(_time * 7.0 + i) % 2, WINGS[i % 4])
+			3: _spark(at.round() / 2.0, Color("d8ff8c"), maxf(sin(_time * 1.3 + i * 1.7), 0.0))
+			4: _spark(at.round() / 2.0, Color("ffb45a"), 1.0 - fposmod(_time * 0.22 + a, 1.0))
+
+
+func _bird(at: Vector2, up: int) -> void:
+	for side: float in [-1.0, 1.0]:
+		for k in 3:
+			_dot((at + Vector2(side * (k + 0.5), -k * 0.5 if up else k * 0.25)) * _zoom, Vector2(1, 0.5), Color(0.27, 0.35, 0.59, _shown))
+
+
+func _butterfly(at: Vector2, open: int, color: Color) -> void:
+	color.a = _shown
+	for side: float in [-1.0, 1.0]:
+		_dot((at + Vector2(side * 0.75 - 0.25 if open else side * 0.5, -1.0)) * _zoom, Vector2(1.5 if open else 0.5, 1.0), color)
+		_dot((at + Vector2(side * 0.5, 0.0)) * _zoom, Vector2(1.0 if open else 0.5, 1.0), color)
+	_dot(at * _zoom, Vector2(0.5, 1.5), Color(0.24, 0.16, 0.24, _shown))
+
+
+func _spark(at: Vector2, color: Color, strong: float) -> void:
+	var box := Vector2(9, 9) * _zoom
+	draw_texture_rect(Worlds.LAMP, Rect2(at * _zoom - box / 2, box), false, Color(color, 0.3 * strong * _shown))
+	_dot(at * _zoom, Vector2(1, 1), Color(color.lightened(0.5), strong * _shown))
 
 
 func _dot(at: Vector2, box: Vector2, color: Color) -> void:

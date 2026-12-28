@@ -28,8 +28,7 @@ func refresh() -> void:
 
 
 func _draw() -> void:
-	var rim := Color("ffd166") if here else Color(1, 0.965, 0.878, 0.28)
-	IconButton.plate(self, Rect2(Vector2.ZERO, size), 0.62, shown, rim)
+	IconButton.plate(self, Rect2(Vector2.ZERO, size), 0.92, shown, Color("ffc95c") if here else IconButton.RIM)
 	var side := size.y - (10.0 if size.y > 40 else 8.0)
 	var words := named and size.x >= 100
 	var at := Vector2(5.0 if words else (size.x - side) / 2, (size.y - side) / 2)
@@ -56,6 +55,8 @@ func _draw() -> void:
 		if state.pos.z != z:
 			var shut := Rules.solid(maze.maps[z][state.pos.y][state.pos.x], state.key)
 			draw_rect(r.grow(-q * 0.2), Color("2b1a2b") if shut else Color.WHITE)
+	if not here and not shown and not named:     # a little darker, so that her own world stands out
+		draw_rect(Rect2(at, Vector2(maze.width, maze.height) * q), Color(IconButton.INK, 0.28))
 	if words:
 		draw_string(get_theme_font("font"), Vector2(side + 13, size.y / 2 + 6), world.name, HORIZONTAL_ALIGNMENT_LEFT, size.x - side - 16, 16,
 			Color("2b2233") if shown else Color("fff6e0"))

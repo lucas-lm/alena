@@ -1,0 +1,492 @@
+"""Draws the pictures of the worlds, the doors, the round windows, the light of a lamp and Alena into art/.
+
+    pip install numpy scipy pillow
+    python3 tools/art.py            # everything
+    python3 tools/art.py garden     # one world
+
+The game does not need this file. It is here so that a world can be redrawn or added with the same light and
+the same way of shading. Repainting the PNG files by hand works just as well.
+
+A world's picture is 1024 x 576:
+    0..255     four textures of 256 x 256 that repeat: the ground, the edge of the ground, the top of the walls, their front
+    256..383   two rows of 16 things in boxes of 64 x 64; each stands at (32, 60) of its box
+    384..575   the landmark, 192 x 192, standing around its middle
+"""
+import sys
+from pathlib import Path
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+from scipy import ndimage as nd
+
+ROOT = Path(__file__).resolve().parent.parent
+ART = ROOT / "art"
+B4 = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16 - .47
+LIGHT = np.array([-.45, -.72, .53])      # from the upper left, towards us
+INK = "2a1a30"
+
+
+def hx(s): return tuple(int(s[i:i + 2], 16) for i in (0, 2, 4))
+def ramp(*c): return np.array([hx(x) for x in c], float)
+def mix(a, b, t): return a + (b - a) * t
+
+
+class Pic:
+    """A picture of w by h dots. With wrap, what leaves on one side comes back on the other, so it can repeat."""
+    def __init__(s, w, h, wrap=False):
+        s.w, s.h, s.wrap = w, h, wrap
+        s.c = np.zeros((h, w, 3)); s.a = np.zeros((h, w))
+        s.y, s.x = np.mgrid[0:h, 0:w]
+        s.bay = np.tile(B4, (h // 4 + 1, w // 4 + 1))[:h, :w]
+
+    def noise(s, seed, size, tall=None):
+        """Soft spots of about this size, from 0 to 1."""
+        r = np.random.default_rng(seed); ny = max(2, round(s.h / (tall or size))); nx = max(2, round(s.w / size))
+        g = r.random((ny, nx))
+        v = nd.map_coordinates(g, [s.y / s.h * ny, s.x / s.w * nx], order=3, mode="grid-wrap")
+        return (v - v.min()) / (v.max() - v.min())
+
+    def quant(s, v, rp, dith=.4):
+        n = len(rp); v = np.broadcast_to(v, (s.h, s.w))
+        return rp[np.clip(np.floor(v * n + s.bay * dith), 0, n - 1).astype(int)]
+
+    def put(s, m, col):
+        s.c[m] = col[m] if getattr(col, "ndim", 1) == 3 else np.array(hx(col) if isinstance(col, str) else col, float)
+        s.a[m] = 1
+
+    def shade(s, m, alpha=.36, col="1a1034"):
+        """A see-through shadow: darkens what is there, or lies on whatever the thing is put on."""
+        c = np.array(hx(col), float); full = m & (s.a >= 1); s.c[full] = s.c[full] * (1 - alpha) + c * alpha
+        rest = m & (s.a < 1); s.c[rest] = c; s.a[rest] = np.maximum(s.a[rest], alpha)
+
+    def px(s, x, y, col):
+        x, y = int(np.floor(x)), int(np.floor(y))
+        if s.wrap: x, y = x % s.w, y % s.h
+        if 0 <= x < s.w and 0 <= y < s.h: s.c[y, x] = hx(col) if isinstance(col, str) else col; s.a[y, x] = 1
+
+    def oval(s, x, y, a, b): return ((s.x + .5 - x) / a) ** 2 + ((s.y + .5 - y) / b) ** 2 < 1
+
+    def spots(s, seed, d, where=None, tries=9000):
+        """Places at least d apart, from back to front."""
+        r = np.random.default_rng(seed); out = []
+        for x, y in zip(r.random(tries) * s.w, r.random(tries) * s.h):
+            if where is not None and not where[int(y), int(x)]: continue
+            ok = True
+            for a, b in out:
+                dx, dy = abs(a - x), abs(b - y)
+                if s.wrap: dx, dy = min(dx, s.w - dx), min(dy, s.h - dy)
+                if dx * dx + dy * dy < d * d: ok = False; break
+            if ok: out.append((x, y))
+        return sorted(out, key=lambda p: p[1])
+
+    def puffs(s, places, draw):
+        """Fills the whole picture with puffs. What hangs over the upper edge has to lie behind the first row, and so on."""
+        r = np.random.default_rng(7); all_ = [(x, y, r.random(), r.random()) for x, y in places]
+        for oy, some in ((-s.h, [p for p in all_ if p[1] > s.h - 40]), (0, all_), (s.h, [p for p in all_ if p[1] < 40])):
+            for x, y, a, b in some: draw(x, y + oy, a, b, int(y), int(x))
+
+    def puff(s, cx, cy, r, rp, clip=None, flat=1., tex=None, texa=.16, dith=.32, bias=0., bumps=0, seed=0.):
+        """A round shaded clump: the building stone of bushes, clouds and trees."""
+        for ox in ((-s.w, 0, s.w) if s.wrap else (0,)):
+            for px, py in ((cx + ox, cy),):
+                x0, x1, y0, y1 = max(int(px - r - 3), 0), min(int(px + r + 4), s.w), max(int(py - r - 3), 0), min(int(py + r + 4), s.h)
+                if x0 >= x1 or y0 >= y1: continue
+                box = np.s_[y0:y1, x0:x1]
+                X = s.x[box] + .5 - px; Y = (s.y[box] + .5 - py) / flat
+                rr = r * (1 + (.09 * np.sin(np.arctan2(Y, X) * bumps + seed) if bumps else 0))
+                d = np.sqrt(X * X + Y * Y) / rr; m = d < 1
+                if clip is not None: m = m & clip[box]
+                v = ((X / rr * LIGHT[0] + Y / rr * LIGHT[1] + np.sqrt(np.clip(1 - d * d, 0, 1)) * LIGHT[2]) * .5 + .5 - .12) / .88 + bias
+                if tex is not None: v = v + (tex[box] - .5) * texa
+                i = np.clip(np.floor(v * len(rp) + s.bay[box] * dith), 0, len(rp) - 1).astype(int)
+                s.c[box][m] = rp[i][m]; s.a[box][m] = 1
+
+    def flower(s, x, y, c, mid="f2a63c", big=False):
+        for a, b in ((0, -1), (-1, 0), (1, 0), (0, 1)) + (((-1, -1), (1, 1), (-1, 1), (1, -1)) if big else ()): s.px(x + a, y + b, c)
+        s.px(x, y, mid)
+
+    def image(s): return Image.fromarray(np.dstack([s.c, s.a * 255]).clip(0, 255).astype("uint8"))
+
+
+def tile(seed): return Pic(256, 256, True), np.random.default_rng(seed)
+
+
+class Sheet:
+    def __init__(s): s.im = Image.new("RGBA", (1024, 576)); s.n = 0
+    def textures(s, ground, edge, top, front):
+        for i, p in enumerate((ground, edge, top, front)): s.im.paste(p.image(), (i * 256, 0))
+    def thing(s, draw, slot=None):
+        if slot is not None: s.n = slot
+        p = Pic(64, 64); draw(p); s.im.paste(p.image(), (s.n % 16 * 64, 256 + s.n // 16 * 64)); s.n += 1
+    def landmark(s, draw): p = Pic(192, 192); draw(p); s.im.paste(p.image(), (0, 384))
+
+
+# ---- Things ----
+
+def tree(l, x, y, R, rp, r):
+    l.shade(l.oval(x + R * .3, y + R * .05 - 2, R * 1.05, R * .5))
+    tex = l.noise(int(r.integers(999)), 2.6)
+    l.puff(x, y - R * .8, R * .98, rp[:3], None, .9, bumps=9, seed=r.random() * 6, bias=-.1)
+    pts = []
+    for _ in range(int(16 + R)):
+        a = r.random() * 6.283; q = np.sqrt(r.random()) * R * .72; pts.append((x + np.cos(a) * q, y - R * .85 + np.sin(a) * q * .85))
+    for px, py in sorted(pts, key=lambda p: p[1]):
+        t = ((px - x) * .5 + (py - y + R * .85) * .8) / R
+        l.puff(px, py, R * (.3 + .12 * r.random()), rp, None, .88, tex, .18, .35, bias=.08 - .36 * t, bumps=6, seed=r.random() * 6)
+
+def pine(l, x, y, h, r, rp, sn, snow):
+    w = h * .30; x = int(x); l.shade(l.oval(x + w * .5, y, w * 1.4, w * .5), .3, "2a4a80")
+    for i in range(int(h * .16)):
+        for k in (-1, 0, 1): l.px(x + k, y - i, "4a3040" if k < 1 else "33202e")
+    n = max(3, int(h // 8))
+    for t in range(n):
+        y1 = y - h * .12 - t * (h * .80 / n); hh = h * .88 / n * 1.45; ww = w * (1 - t / (n + .35))
+        for j in range(int(hh)):
+            q = j / hh; half = ww * q; jag = j % 3 == 0
+            for i in range(int(-half - jag), int(half + jag) + 1):
+                e = i / max(half, 1)
+                if j > hh - 1.3 and (i + t * 2 + x) % 4 < 2: continue
+                v = .62 - .42 * e - .35 * q + (((i * 7 + j * 5 + t) % 5) / 5 - .5) * .22 - (.25 if j > hh - 3 else 0)
+                c = rp[int(np.clip(v * len(rp), 0, len(rp) - 1))]
+                sv = (.55 - e * .55 - q * .75) + snow - .35 + (((i * 3 + j * 11 + x) % 7) / 7 - .5) * .35   # snow lies on the upper left
+                if sv > .28: c = sn[2 if e < .05 else 1]
+                elif sv > .18: c = sn[0]
+                l.px(x + i, y1 - hh + j, c)
+
+STEM = ("a58b9a", "d9c4b8", "f3e6d2"); COLD = ("4c8a94", "8fd0c8", "d8fff0")
+def shroom(l, x, y, R, rp, r, spots="ffe9dc", stem=STEM):
+    h = R * .95; w0 = max(1.5, R * .24); l.shade(l.oval(x + R * .3, y, R * 1.1, max(R * .42, 2)), .4)
+    for j in range(int(h)):
+        w = w0 * (1 + .35 * (1 - j / h))
+        for i in range(int(-w), int(w) + 1): l.px(x + i, y - j, stem[2 if i < -w * .2 else 1 if i < w * .5 else 0])
+    cy = y - h - R * .1; X = (l.x + .5 - x) / R; Y = (l.y + .5 - cy) / (R * .74); m = X * X + Y * Y * np.where(Y > 0, 5., 1) < 1
+    v = (X * -.45 + Y * -.72 + np.sqrt(np.clip(1 - X * X - Y * Y, 0, 1)) * .53) * .5 + .42
+    l.put(m, l.quant(v, rp, .35)); l.put(m & (Y > .27), rp[0])
+    for _ in range(int(3 + R * .35)):
+        a = r.random() * 6.28; q = np.sqrt(r.random()) * .8; q2 = max(.9, R * .13 * (1 - .5 * q))
+        l.put(l.oval(x + np.cos(a) * q * R, cy - R * .22 + np.sin(a) * q * R * .42, q2 * 1.05, q2 * .8) & m, spots)
+
+def crystal(l, x, y, h, rp, r, n=5):
+    l.shade(l.oval(x + 2, y, h * .1 * n * 1.1 + 2, 3), .45)
+    for i in sorted(range(n), key=lambda i: -abs(i - (n - 1) / 2)):
+        t = i - (n - 1) / 2; hh = h * (1 - .28 * abs(t)) * (.85 + .3 * r.random()); w = max(1.6, h * .10)
+        for j in range(int(hh)):
+            q = j / hh; ww = w * (1 if q < .72 else (1 - q) / .28); cx = x + t * w * 1.7 + t * .17 * j
+            for k in range(int(np.floor(cx - ww)), int(np.ceil(cx + ww)) + 1):
+                e = (k - cx) / max(w, 1)
+                if abs(k - cx) <= ww + .3: l.px(k, y - j, rp[4 if e < -.45 else 3 if e < .05 else 2 if e < .55 else 1] if q > .12 else rp[0])
+
+VIOLET = ramp("4a2f7a", "6a48b0", "9270dc", "bfa2f4", "f0e2ff"); TEAL = ramp("145a68", "1f8c98", "42c2c2", "93ecdf", "e6fff8")
+GLOWCAP = ramp("14585f", "1f8a86", "3cc0ab", "84ecca", "dcffe9")
+
+
+# ---- The worlds ----
+
+def garden():
+    sh = Sheet(); G, r = tile(8); v = .38 + .4 * G.noise(3, 43) + .25 * G.noise(4, 13) - .1
+    G.put(G.a < 1, G.quant(v, ramp("b5855a", "c79663", "d8ab74", "e5bf89", "f0d3a2")))
+    for x, y in G.spots(21, 21):
+        if r.random() < .6:
+            for i in range(r.integers(3, 6)): G.px(x + i, y, "fbeccb"); G.px(x + i, y + 1, "e0bd8c"); G.px(x + i, y + 2, "a97c50")
+        else: [G.px(x + a, y + b, "b5855a") for a, b in ((0, 0), (1, 0), (4, 2))]
+    gr = ramp("3a8038", "4f9c40", "74bb50", "a2d763"); E = Pic(256, 256, True); E.put(E.a < 1, E.quant(.2 + .6 * E.noise(31, 3), gr))
+    for x, y in E.spots(35, 26): E.flower(x, y, ["fff6e0", "ffb3c7", "ffe27a"][r.integers(3)])
+    b = ramp("17403a", "1f5743", "2d7349", "43904a", "64ae4f", "8cc75a"); dp = ramp("143a3c", "184a45", "20604a", "2c764b", "3f8b4c", "57a04f")
+    A = Pic(256, 256, True); A.put(A.a < 1, "17403a"); tex = A.noise(42, 2.6); big = A.noise(44, 64)
+    A.puffs(A.spots(45, 10.5), lambda x, y, p, q, j, i: A.puff(x, y, 13 * (.85 + .35 * p), mix(b, dp, .4), None, .86, tex, .16, .3, (big[j, i] - .5) * .22 - .08, 7, q * 6))
+    F = Pic(256, 256, True); F.put(F.a < 1, F.quant(.1 + .75 * F.noise(41, 5, 3), ramp("12322f", "173f38", "1d4f40", "276346")))
+    for x, y in F.spots(47, 7): [F.px(x + i, y, b[r.integers(2, 4)]) for i in range(r.integers(2, 5))]
+    sh.textures(G, E, A, F)
+    for i in range(10):    # 0-9 bushes for along the paths
+        def bush(p, i=i):
+            t = p.noise(i + 1, 2.6); p.puff(32, 52, 7.6 + i * .28, b, None, .86, t, .16, .3, -.06 + (i % 3 - 1) * .05, 7, i)
+        sh.thing(bush)
+    lime = ramp("1f5743", "2f7a48", "4d9c4a", "78bd52", "a9d763", "d3ec85"); pink = ramp("8a3d6b", "b9557f", "dd7b98", "f3a3b3", "ffc8cc", "ffe6df")
+    for R, c in ((13, lime), (16, lime), (19, lime), (17, pink), (20, pink)): sh.thing(lambda p, R=R, c=c: tree(p, 30, 59, R, c, r))   # 10-14
+    def bed(p, c):
+        for _ in range(6): p.flower(32 + r.integers(-10, 11), 54 + r.integers(-6, 6), c)
+    for c in ("fff6e0", "ffb3c7", "ffe27a", "c3beff"): sh.thing(lambda p, c=c: bed(p, c))     # 15-18
+    def tuft(p, i):
+        for k in range(5):
+            for j in range(3 + (k * 7 + i) % 4): p.px(27 + k * 2 + (j // 3) * (k % 2 * 2 - 1), 59 - j, gr[(k + i) % 3 + 1])
+    for i in range(3): sh.thing(lambda p, i=i: tuft(p, i))        # 19-21
+    def pond(p):
+        cx, cy = 96, 100; f = ((p.x - cx) / 43) ** 2 + ((p.y - cy) / 38) ** 2 + (p.noise(50, 27) - .5) * .5; wat = f < .86
+        p.put(f < 1.22, p.quant(.3 + .5 * p.noise(51, 4), gr)); p.put(f < .98, "8a6a48")
+        p.put(wat, p.quant(.62 - .5 * (1 - f) + .25 * p.noise(52, 20, 5), ramp("1d5a78", "2a7a94", "3f9dae", "66c0c0", "a5e2d4"), .5)); p.put(wat & ~np.roll(wat, 5, 0), "17465c")
+        for x, y in ((cx - 18, cy + 4), (cx - 8, cy + 14), (cx + 8, cy - 8), (cx + 14, cy + 13)):
+            m = p.oval(x, y, 6.5, 4) & ~((abs(p.y - y) < 1.3) & (p.x > x)); p.put(np.roll(m, 1, 0), "1a4f5e"); p.put(m, "63b257"); p.put(m & (p.y < y - 1), "8ed068")
+        p.flower(cx - 18, cy + 2, "ffd1e0", "fff2b0", True); p.flower(cx + 14, cy + 11, "ffffff", "ffe27a", True)
+        for i in range(5): [p.px(cx - 26 + i * 12 + k, cy - 14 + (i * 17) % 30, "d8f7ea") for k in range(5)]
+        tree(p, cx + 4, cy - 24, 23, pink, r)
+    sh.landmark(pond); return sh.im
+
+
+def frost():
+    sh = Sheet(); G, r = tile(23); sn = ramp("a9c3e2", "c2d7ee", "d8e7f6", "ebf4fb", "ffffff"); v = .52 + .42 * G.noise(3, 43) + .2 * G.noise(4, 12, 7) - .12
+    G.put(G.a < 1, G.quant(v, sn)); E = Pic(256, 256, True); E.put(E.a < 1, E.quant(v - .28, sn))
+    for x, y in G.spots(6, 34): [G.px(x + k, y, "b9d0ea") for k in range(r.integers(4, 9))]
+    for x, y in G.spots(7, 26): [G.px(x + a, y + b, "ffffff") for a, b in ((0, 0), (1, 0), (0, 1))]
+    A = Pic(256, 256, True); A.put(A.a < 1, A.quant(.2 + .6 * A.noise(42, 26), ramp("7fa9c8", "98bfd8", "b1d2e4", "c8e1ee"), .5))
+    F = Pic(256, 256, True); F.put(F.a < 1, F.quant(.72 - .5 * F.noise(41, 4, 9), ramp("4f7fb0", "6a98c4", "8bb4d8", "b4d4ec")))
+    sh.textures(G, E, A, F)
+    green = ramp("12353f", "184a50", "1f6160", "2c7a72", "44968a"); far = ramp("123048", "173f55", "1d5363", "286a74", "3a8288"); snow = ramp("9cc0e0", "d5e8f7", "ffffff")
+    for i, h in enumerate((13, 17, 21, 25, 29, 33, 37, 41, 45, 49)): sh.thing(lambda p, i=i, h=h: pine(p, 32, 59, h, r, mix(green, far, (i % 3) * .35), snow, .28 + .1 * (i % 4)))   # 0-9
+    def icicles(p, i):
+        for k in range(4): [p.px(22 + k * 6 + i, 50 + j, "e6f6ff") for j in range(3 + (k * 5 + i * 3) % 5)]
+    for i in range(3): sh.thing(lambda p, i=i: icicles(p, i))     # 10-12
+    old = Image.open(ART / "worlds/frost.png").crop((13 * 64 + 16, 256 + 20, 13 * 64 + 48, 256 + 60))
+    def man(p):
+        q = np.asarray(old).astype(float); p.c[20:60, 16:48] = q[..., :3]; p.a[20:60, 16:48] = q[..., 3] / 255
+    sh.thing(man)      # 13
+    def lake(p):
+        cx, cy = 96, 104; f = ((p.x - cx) / 45) ** 2 + ((p.y - cy) / 33) ** 2 + (p.noise(50, 27) - .5) * .45; ice = f < .92
+        p.put(f < 1.04, "f4faff"); p.put(ice, p.quant(.75 - .45 * (1 - f) + .3 * p.noise(52, 24, 6), ramp("4d88ba", "69a6d0", "8fc6e4", "bfe4f4"), .5)); p.put(ice & ~np.roll(ice, 4, 0), "3f74a6")
+        for i in range(8): [p.px(cx - 24 + (i * 13) % 46 + k, cy - 12 + (i * 11) % 32 - k // 2, "e8fbff") for k in range(7)]
+        q = np.asarray(old); [p.px(58 + i, 88 + j, tuple(q[j, i, :3])) for j in range(40) for i in range(32) if q[j, i, 3] > 127]
+        x, y = cx - 2, cy - 56; X, Y = p.x, p.y; p.shade(p.oval(x + 18, y + 31, 20, 5), .35, "2a4a80")
+        p.put((abs(X - x - 14) < 15) & (Y > y + 14) & (Y < y + 31), p.quant(.7 - .5 * ((Y % 4) == 0), ramp("4a2c33", "6e4238", "8c5a44"), .2))
+        roof = (Y >= y) & (Y < y + 18) & (abs(X - x - 14) < 10 + (Y - y) * .62); p.put(roof, p.quant(.95 - (Y - y) / 30 - .2 * (X > x + 14), ramp("9cbcdc", "c8dff0", "eef7fd", "ffffff"))); p.put(roof & ~np.roll(roof, -2, 0), "7f9fc6")
+        w = (abs(X - x - 8) < 4) & (abs(Y - y - 23) < 3.5); p.put(w, "ffd36b"); p.put(w & (X == x + 8), "8c5a44")
+        p.put((abs(X - x - 20) < 4) & (Y > y + 19) & (Y < y + 31), "3a222c"); p.put((abs(X - x - 22) < 3) & (Y > y - 6) & (Y < y + 4), "6e4a50"); p.put((abs(X - x - 22) < 3.6) & (Y > y - 8) & (Y <= y - 5), "ffffff")
+        for a, b, q in ((24, -12, 3), (28, -19, 4), (34, -27, 5)): p.puff(x + a, y + b, q, ramp("b9c9e4", "d6e2f2", "eef4fb"), None, .9)
+        for x, y, h in ((50, 86, 34), (140, 92, 40), (128, 140, 30), (66, 142, 26), (150, 128, 30)): pine(p, x, y, h, r, green, snow, .4)
+    sh.landmark(lake); return sh.im
+
+
+def marsh():
+    sh = Sheet(); G, r = tile(37); v = .38 + .4 * G.noise(3, 37) + .3 * G.noise(4, 10) - .12
+    G.put(G.a < 1, G.quant(v, ramp("6f7a4e", "87935a", "a0a866", "b9bd77", "d2d18e")))
+    for x, y in G.spots(33, 19):
+        for i in range(r.integers(2, 5)): G.px(x, y - i, "6d8a50"); G.px(x + 2, y - i + 1, "87a35a")
+    E = Pic(256, 256, True); E.put(E.a < 1, E.quant(.2 + .55 * E.noise(6, 3), ramp("3f5a45", "527349", "6d8f4e")))
+    for x, y in E.spots(34, 24):
+        G2 = E; G2.px(x, y, "f3e6d2"); G2.px(x, y - 1, "f3e6d2"); [G2.px(x + k, y - 2, "ff9a6b") for k in (-1, 0, 1)]; G2.px(x, y - 3, "ffc08a")
+    bush = ramp("21183f", "2d2450", "3b3862", "42556e", "4f7a78"); A = Pic(256, 256, True); A.put(A.a < 1, "20163c"); tex = A.noise(43, 3); big = A.noise(44, 64)
+    A.puffs(A.spots(45, 9), lambda x, y, p, q, j, i: A.puff(x, y, 9 + 3 * p, bush, None, .8, tex, .2, .3, (big[j, i] - .5) * .3 - .12, 8, q * 6))
+    F = Pic(256, 256, True); F.put(F.a < 1, F.quant(.1 + .8 * F.noise(41, 4, 7), ramp("1c1433", "271b44", "352452", "45305f")))
+    sh.textures(G, E, A, F)
+    red = ramp("5e1f55", "8a2c63", "bb4470", "de6c80", "f7a093"); vio = ramp("3b2470", "5a37a0", "7f55c8", "a67fe0", "d0b1f2"); org = ramp("7a3040", "b04e40", "de7a48", "f5a65c", "ffd38a")
+    for i in range(6): sh.thing(lambda p, i=i: p.puff(32, 52, 7.6 + i * .5, bush, None, .8, p.noise(i + 1, 3), .2, .3, -.06, 8, i))     # 0-5
+    for R, c in ((5, red), (6, vio), (7, org), (8.5, red), (9.5, vio), (11, org), (12.5, red), (15, vio), (18, red)): sh.thing(lambda p, R=R, c=c: shroom(p, 31, 58, R, c, r))   # 6-14
+    def glow(p, k):
+        for a, b, R in ((0, 0, 6.5), (9, 4, 4.5), (-7, 5, 4)): shroom(p, 31 + a, 53 + b, R * k, GLOWCAP, r, "ffffff", COLD)
+    sh.thing(lambda p: glow(p, .7)); sh.thing(lambda p: glow(p, 1.0))     # 15, 16
+    def reeds(p, i):
+        for k in range(5):
+            hh = 11 + (k * 7 + i * 5) % 9; X = 25 + k * 3
+            for j in range(hh): p.px(X, 59 - j, "5f8250" if k % 2 else "4a6a52")
+            for j in range(5): p.px(X, 59 - hh - j, "a8683f"); p.px(X + 1, 59 - hh - j, "7a4636")
+    for i in range(2): sh.thing(lambda p, i=i: reeds(p, i))        # 17, 18
+    def giant(p):
+        for x, y, R, c in ((62, 78, 10, vio), (132, 74, 12, org)): shroom(p, x, y, R, c, r)
+        shroom(p, 94, 126, 34, red, r)
+        for x, y, R, c in ((58, 122, 6.5, GLOWCAP), (66, 128, 4.5, GLOWCAP), (134, 122, 13, org), (120, 132, 6, vio), (76, 134, 5, red)):
+            shroom(p, x, y, R, c, r, "ffffff" if c is GLOWCAP else "ffe9dc", COLD if c is GLOWCAP else STEM)
+    sh.landmark(giant); return sh.im
+
+
+def rocks(p, seed, d, rp, flat, hi):
+    """Stones that fill everything. Returns where the gaps between them are."""
+    from scipy.spatial import cKDTree
+    pts = np.array(p.spots(seed, d)); tone = np.random.default_rng(seed).random(len(pts)); all_, idx = [], []
+    for ox in (-p.w, 0, p.w):
+        for oy in (-p.h, 0, p.h): all_.append(pts + [ox, oy]); idx.append(np.arange(len(pts)))
+    all_, idx = np.vstack(all_), np.concatenate(idx); w = (p.noise(seed + 1, 13) - .5) * 7
+    q, i = cKDTree(all_ * [1, flat]).query(np.dstack([p.x + w, (p.y + w) * flat]).reshape(-1, 2), k=2)
+    q = q.reshape(p.h, p.w, 2); i = i.reshape(p.h, p.w, 2)[..., 0]; gap = q[..., 1] - q[..., 0]
+    v = .46 - (p.x - all_[i][..., 0]) / d * .35 - (p.y - all_[i][..., 1]) / d * .62 + (tone[idx[i]] - .5) * .22 + hi
+    return np.where(gap < 1.5, 0, v), gap < 1.7
+
+def cave():
+    sh = Sheet(); G, r = tile(53); gr = ramp("8a5348", "a3654f", "ba7a5c", "cd906c", "dfa981"); v = .38 + .4 * G.noise(3, 37) + .24 * G.noise(4, 11) - .1
+    G.put(G.a < 1, G.quant(v, gr)); E = Pic(256, 256, True); E.put(E.a < 1, E.quant(v - .32, gr))
+    for x, y in G.spots(6, 23):
+        if r.random() < .5:
+            for k in range(4): G.px(x + k, y, "efc39c"); G.px(x + k, y + 1, "ba7a5c"); G.px(x + k, y + 2, "74423e")
+        else: [G.px(x + k, y + (k * 3 % 4) // 2, "8a5348") for k in range(6)]
+    rk = ramp("20131f", "33202d", "47303b", "5d4048", "785456", "94706a"); A = Pic(256, 256, True); A.put(A.a < 1, A.quant(rocks(A, 71, 17, rk, 1.25, -.06)[0], rk, .3))
+    F = Pic(256, 256, True); fr = ramp("2a1824", "48303a", "6b4648", "8a5e56", "ab7c6a"); F.put(F.a < 1, F.quant(rocks(F, 72, 9, fr, .8, .05)[0], fr, .3))
+    sh.textures(G, E, A, F)
+    for i, h in enumerate((9, 12, 16, 21, 28)):                      # 0-4 violet, 5-9 teal
+        sh.thing(lambda p, h=h: crystal(p, 32, 59, h, VIOLET, r, 3 + (h > 11) * 1 + (h > 20) * 2), i); sh.thing(lambda p, h=h: crystal(p, 32, 59, h, TEAL, r, 3 + (h > 15) + (h > 20)), i + 5)
+    def stone(p, R):
+        p.shade(p.oval(34, 58, R * 1.2, R * .5)); p.puff(32, 58 - R * .55, R, ramp("33202d", "47303b", "5d4048", "785456", "a27c72"), None, .8, bumps=4, seed=R)
+    for R in (5, 7, 9): sh.thing(lambda p, R=R: stone(p, R), None if R > 5 else 10)     # 10-12
+    def lava(p):
+        cx, cy = 96, 96; val, gap = rocks(p, 71, 17, rk, 1.25, -.06); heat = np.clip(1 - np.hypot(p.x - cx, (p.y - cy) * 1.1) / (62 + 34 * p.noise(75, 32)), 0, 1)
+        vein = gap & (heat > .05); p.put(nd.binary_dilation(vein & (heat > .22), iterations=1), "5e2020"); p.put(vein, p.quant(heat * 1.35, ramp("5e2020", "a33422", "e8662a", "ffae48")))
+        f = ((p.x - cx) / 38) ** 2 + ((p.y - cy) / 31) ** 2 + (p.noise(50, 24) - .5) * .6; hole = f < 1.12; lv = f < .88
+        p.put(hole, "24121a"); p.put(hole & ~np.roll(hole, 2, 0), "8a5e56")
+        p.put(lv, p.quant(.18 + .75 * (1 - f) + .34 * (p.noise(77, 15, 6) - .5), ramp("8a1f1c", "c0321f", "e8581f", "fb8f2a", "ffc24a", "ffeb9a"), .5)); p.put(lv & ~np.roll(lv, 4, 0), "5e1a1c")
+        p.put((abs(p.noise(78, 16, 8) - .5) < .035) & lv & (f > .35), "ffeb9a")
+        crystal(p, 142, 134, 24, VIOLET, r, 6); crystal(p, 48, 72, 15, TEAL, r, 4)
+    sh.landmark(lava); return sh.im
+
+
+def balloon(p, cx, cy, R):
+    X = (p.x + .5 - cx) / R; Y = (p.y + .5 - cy) / (R * 1.08); X2 = X / np.where(Y > .2, 1 - (Y - .2) * .62, 1); m = X2 ** 2 + Y ** 2 < 1
+    v = (X2 * -.45 + Y * -.6 + np.sqrt(np.clip(1 - X2 ** 2 - Y ** 2, 0, 1)) * .6) * .5 + .45
+    st = np.floor((np.arcsin(np.clip(X2 / np.sqrt(np.clip(1 - Y ** 2, .02, 1)), -1, 1)) / np.pi + .5) * 7).astype(int) % 2
+    p.put(m & (st == 0), p.quant(v, ramp("8a2c4a", "c2425a", "ea6a62", "f99478", "ffc4a0"))); p.put(m & (st == 1), p.quant(v, ramp("b98a6a", "e0b482", "f9d9a0", "fff0cc", "fffbea")))
+    p.put(m & (abs(Y - .02) < .07), p.quant(v, ramp("4a3a86", "6a54b0", "8f78d2"))); b = int(cy + R * 1.08)
+    for k in (-6, 6): [p.px(cx + k * (1 - j * .03), b + j, "7a5040") for j in range(8)]
+    p.put((abs(p.x - cx) < 6) & (p.y >= b + 7) & (p.y < b + 15), p.quant(.8 - .4 * (p.x > cx) - .3 * ((p.y % 3) == 0), ramp("7a4a3a", "a86c48", "cf9460"))); p.put((abs(p.x - cx) < 7) & (abs(p.y - b - 7) < 1.2), "e0b482")
+
+def sky():
+    sh = Sheet(); G, r = tile(67); gd = ramp("d9a76e", "e8bd80", "f3d198", "fae2b4", "fff1d2"); v = .42 + .4 * G.noise(3, 43) + .2 * G.noise(4, 12) - .1
+    G.put(G.a < 1, G.quant(v, gd)); E = Pic(256, 256, True); E.put(E.a < 1, E.quant(v - .28, gd))
+    for x, y in G.spots(6, 29): [G.px(x + np.cos(a) * (4 - a * .5), y + np.sin(a) * (3 - a * .4), "dcae74") for a in np.linspace(0, 4.6, 14)]
+    A = Pic(256, 256, True); A.put(A.a < 1, A.quant(.2 + .6 * A.noise(42, 85, 128), ramp("4a92d0", "5b9ed8", "6fafe0", "86c0e8"), .7))
+    F = Pic(256, 256, True); F.put(F.a < 1, F.quant(.2 + .7 * F.noise(41, 7), ramp("6f8fd0", "86a5de", "a3bdec")))
+    sh.textures(G, E, A, F)
+    cl = ramp("7f9fdc", "a3bdec", "c6d8f6", "e2ebfb", "f8f9ff", "ffffff"); warm = ramp("a48fd0", "cbaee0", "ecc6dc", "fbdcd8", "fff0e2", "ffffff")
+    for c in (cl, warm):
+        for R in (8, 9, 10.5, 12, 14): sh.thing(lambda p, R=R, c=c: p.puff(32, 48, R, c, None, .82, None, 0, .3, .02))     # 0-4 white, 5-9 rosy
+    for R in (10, 14): sh.thing(lambda p, R=R: p.puff(32, 53, R, ramp("5f86cc", "7298d8"), None, .8))     # 10, 11 their shade
+    old = Image.open(ART / "worlds/sky.png").crop((12 * 64 + 16, 256 + 20, 12 * 64 + 48, 256 + 60))
+    def kite(p): q = np.asarray(old).astype(float); p.c[20:60, 16:48] = q[..., :3]; p.a[20:60, 16:48] = q[..., 3] / 255
+    sh.thing(kite)     # 12
+    def scene(p):
+        for x, y, R, c in sorted([(60, 116, 15, cl), (78, 122, 17, warm), (100, 124, 18, cl), (122, 120, 16, warm), (138, 112, 13, cl), (88, 110, 16, cl), (112, 108, 15, warm), (70, 106, 12, cl)], key=lambda q: q[1]):
+            p.puff(x, y + 6, R, ramp("5f86cc", "7298d8"), None, .8); p.puff(x, y, R, c, None, .82, None, 0, .3, .02)
+        rd = np.hypot(p.x - 82, p.y - 134)
+        for i, c in enumerate(("f27a7a", "f9a96a", "fbdc7e", "a8dc90", "84c4ee", "b0a0ec")):
+            m = (rd >= 60 - i * 3) & (rd < 63 - i * 3) & (p.y < 118) & (p.a >= 0); p.c[m] = np.array(hx(c)); p.a[m] = np.where(p.a[m] >= 1, 1, .7)
+        p.shade(p.oval(118, 122, 20, 6), .3, "5f86cc"); balloon(p, 104, 58, 25)
+    sh.landmark(scene); return sh.im
+
+WORLDS = dict(sky=sky, frost=frost, garden=garden, marsh=marsh, cave=cave)
+
+
+# ---- The door: the same arch for every world, with something of that world on it ----
+
+def door(name):
+    p = Pic(44, 54); r = np.random.default_rng(4); cx, by = 22, 50
+    def arch(w, h): X = abs(p.x + .5 - cx); t = by - h; return (X < w) & (p.y < by) & ((p.y >= t + w) | (np.hypot(X, p.y + .5 - t - w) < w))
+    st = ramp(*dict(sky=("8f7fb8", "bda9d6", "e6d6ec", "fff6f0"), frost=("4a5f8a", "6f88b0", "9fb8d6", "dcebf6"), garden=("5a4038", "8a6650", "b98f66", "e6c290"), marsh=("3a2b52", "5a4672", "806a90", "b09ab0"), cave=("4a2c30", "704640", "986654", "c8917a"))[name])
+    p.put(arch(18, 44), INK); o = arch(17, 43); a = np.arctan2(p.y - (by - 26), p.x - cx); seg = np.where(p.y < by - 26, np.floor(a * 3.6), np.floor(p.y / 6.) + 40)
+    ln = np.zeros((54, 44), bool); ln[:, 1:] |= seg[:, 1:] != seg[:, :-1]; ln[1:] |= seg[1:] != seg[:-1]
+    p.put(o, p.quant(.72 - (p.x - cx) / 40 - (p.y - by + 22) / 90, st, .5)); p.put(o & ln, st[0]); p.put(arch(13, 38), INK)
+    q = np.hypot((p.x + .5 - cx) / 12, (p.y + .5 - by) / 37); p.put(arch(12, 37), p.quant(1.02 - q * .95, ramp("e8862e", "f7a93f", "ffc95c", "ffe493", "fff6d2", "ffffff"), .55))
+    foot = abs(p.x + .5 - cx) < 19; p.put(foot & (p.y >= by) & (p.y < by + 3), st[2]); p.put(foot & (p.y == by + 3), st[0])
+    if name == "garden":
+        for k in range(26):
+            t = k / 25; x = cx - 17 + 24 * t * t if t < .55 else cx - 9 + (t - .55) * 40; y = by - 3 - t * 62 if t < .55 else by - 41 - 3 * np.sin((t - .55) * 6); x += r.integers(-1, 3)
+            for a, b, c in ((0, 0, "64ae4f"), (1, 0, "43904a"), (0, 1, "2d7349"), (1, -1, "8cc75a")): p.px(x + a, y + b, c)
+        for x, y in ((cx - 15, by - 20), (cx - 11, by - 36), (cx + 4, by - 44)): p.flower(x, y, "ffb3c7")
+    elif name == "frost":
+        a = arch(18, 46); m = a & ~np.roll(a, 5, 0) & (p.y < by - 26); p.put(m, "ffffff"); p.put(m & ~np.roll(m, -1, 0), "b4cce8")
+        for x in (-12, -6, 3, 10): [p.px(cx + x, by - (34 if abs(x) > 8 else 38) + j, "e6f6ff") for j in range(4)]
+    elif name == "marsh":
+        for x, y, R in ((cx - 16, by + 2, 6), (cx + 17, by + 2, 4.5)): shroom(p, x, y, R, GLOWCAP, r, "ffffff", COLD)
+    elif name == "cave": crystal(p, cx - 16, by + 3, 13, VIOLET, r, 3); crystal(p, cx + 17, by + 3, 9, TEAL, r, 3)
+    else:
+        for x, y, R in ((-17, 1, 6), (16, 2, 6), (-11, 3, 4), (10, 3, 4)): p.puff(cx + x, by + y, R, ramp("a3bdec", "c6d8f6", "e2ebfb", "ffffff"), None, .8)
+    return p.image()
+
+
+# ---- The round windows on the shift buttons ----
+
+RIM = dict(sky=("fff6e0", "e8bd80"), frost=("ffffff", "9fbfe0"), garden=("fff3cf", "c9a05a"), marsh=("f6e4ff", "9a78c8"), cave=("ffe2c4", "b0705a"))
+def window(name, R):
+    """Each is 2R + 4 wide."""
+    P = Image.open(ART / f"title/{name}.png").convert("RGBA"); big = Image.new("RGBA", (512, 346))
+    for fr, tall, under in ((0, 330, 12), (330, 130, 6), (460, 110, 8), (570, 90, 12), (660, 230, 214)): big.alpha_composite(P.crop((0, fr, 512, fr + min(tall, 346))), (0, max(0, 318 + under - tall)))
+    S = R * 2 + 4; mid = dict(sky=265, frost=235, garden=258, marsh=239, cave=250)[name]; pic = np.asarray(big.crop((mid - S // 2, 330 - S, mid - S // 2 + S, 330)).convert("RGB")).astype(float)
+    p = Pic(S, S); q = np.hypot(p.x + .5 - S / 2, p.y + .5 - S / 2); hi, lo = RIM[name]
+    p.put(q < R + 1, INK); p.put(q < R, hi); p.put((q < R) & (p.x + p.y > S + 4), lo); p.put(q < R - 3, INK); m = q < R - 4; p.put(m, pic)
+    s = m & (np.hypot(p.x + .5 - S / 2, p.y + .5 - S / 2 - 2) > R - 5) & (p.y < S / 2); p.c[s] *= .6
+    g = (q < R - 7) & (abs(p.x + p.y - S * .62) < 3) & (p.y < S * .5); p.c[g] = p.c[g] * .75 + 64
+    return p.image()
+
+
+# ---- Alena ----
+
+N = 44
+HAIR = ramp("5a4f9a", "8079c4", "a9a5e2", "cbc9f5", "ebe9ff"); RED, RED1, RED2 = "d8304a", "f2656f", "a01f3e"      # the red of the rift
+def alena(view="d", step=0, sway=0, blink=False):
+    p = Pic(N, N); i, j = p.x, p.y; put = p.put; s = sway
+    def poly(*pts):
+        im = Image.new("L", (N * 8, N * 8)); ImageDraw.Draw(im).polygon([(x * 8, y * 8) for x, y in pts], fill=255); return np.asarray(im.resize((N, N), Image.BOX)) > 127
+    oval = p.oval; side = view == "r"
+    def leg(x, up=0, fwd=0):
+        x += fwd; put((i >= x) & (i < x + 4) & (j >= 35) & (j < 39 - up), "f2cdbd"); put((i >= x) & (i < x + 4 + side) & (j >= 38 - up) & (j < 43 - up), "4a2f45"); put((i == x) & (j >= 38 - up) & (j < 42 - up), "7a5068"); put((i >= x) & (i < x + 4 + side) & (j == 42 - up), "2e1c30")
+    def legs():
+        if side: leg(20, 2 * (step == 1), -4 * (step == 1) + 3 * (step == 2)); leg(20, 2 * (step == 2), 3 * (step == 1) - 4 * (step == 2))
+        else: leg(17, 3 * (step == 1)); leg(23, 3 * (step == 2))
+    def dress(l, m, d, *pts):
+        q = poly(*pts); put(q, m); put(q & (i < 20 + side * 3), l); put(q & (i > 26 - side), d); put(q & (j == 37), "e6d3ff"); put(q & (j == 36) & (i % 2 == 0), "9a78d2")
+    def gleam(m, cx=22): 
+        L = (-(i - cx) * .5 - (j - 9) * .75) / 9; put(m, HAIR[2]); put(m & (L > .02), HAIR[3]); put(m & (L < -.75), HAIR[1]); put(m & (i > cx + 8), HAIR[1])
+        put(m & (np.abs(np.hypot((i - cx) * .9, j - 17) - 10.4) < 1.1) & (j < 11) & (i < cx + 6), HAIR[4])
+    def bow(x, y):
+        for sg in (-1, 1): put(poly((x, y), (x + sg * 4.6, y - 3), (x + sg * 4.6, y + 3)), RED if sg < 0 else RED2)
+        put(oval(x, y, 1.4, 1.4), RED1)
+    if view == "u":       # from behind: mostly hair
+        legs(); dress("7c57b8", "5f3f96", "472d78", (17, 25), (27, 25), (29, 30), (31.5, 38), (12.5, 38), (15, 30))
+        for sg in (-1, 1): put(oval(22 + sg * 9, 33, 1.7, 1.6), "f7dccd")
+        hair = oval(22, 14.8, 12.6, 12.4) | poly((9.4, 14), (34.6, 14), (35.4, 24), (36 + s, 31), (33.5 + s, 35), (31 + s, 32.5), (29 + s, 36.5), (25.5 + s, 33.5), (22 + s, 37), (18.5 + s, 33.5), (15 + s, 36.5), (13 + s, 32.5), (10.5 + s, 35), (8 + s, 31), (8.6, 24))
+        gleam(hair); put(hair & (j > 21 - (i - 22) * .5) & (i < 27), HAIR[2]); put(hair & (j + i * .4 > 40), HAIR[1])
+        for x, a, b in ((14, 15, 33), (18, 12, 31), (22, 17, 34), (26, 13, 32), (30, 16, 34)): put(hair & (i == x + (j > 27) * s) & (j > a) & (j < b), HAIR[1] if x < 27 else HAIR[0])
+        put(hair & (i > 32), HAIR[0]); bow(14, 7)
+    elif side:
+        back = oval(21, 15.2, 12, 12.4) | poly((9, 14), (22, 14), (22, 30), (18 + s, 37), (15.5 + s, 33.5), (12.5 + s, 37.5), (10.5 + s, 33), (7.5 + s, 35), (6.6 + s, 29), (8, 22))
+        put(back, HAIR[1]); put(back & (i < 14) & (j > 13), HAIR[2]); put(back & (j > 27) & ((i + j // 3) % 5 == 0), HAIR[0])
+        legs(); dress("7c57b8", "5f3f96", "472d78", (18, 25), (26, 25), (28, 31), (30, 38), (15, 38), (17, 30))
+        sw = {0: 0, 1: 3, 2: -3}[step]; put(poly((20, 26), (24.4, 26), (25 + sw, 32.5), (21 + sw, 33)), "8a63c6"); put((i >= 22 + sw) & (i < 25 + sw) & (j >= 32) & (j < 35), "f7dccd")
+        f = oval(25.4, 18.4, 7.4, 7.4); put(f, "fde6d8"); put(f & (j > 23), "f2cdbd"); put(f & (j < 17), "efc7bd")
+        put(poly((17, 25), (29, 25), (29.6, 28), (26, 29.6), (18, 29.6), (16, 28)), RED); put((j == 25) & (i >= 18) & (i < 28), RED1); t = poly((17, 27), (20.4, 28), (14 - s + step % 2, 34), (10.4 - s, 32)); put(t, RED); put(t & (j > 31), RED2)
+        x = 28
+        if blink: put((i >= x) & (i < x + 3) & (j == 20), "5a3f6a")
+        else: put((i >= x) & (i < x + 3) & (j >= 17) & (j < 22), "17616e"); put((i >= x) & (i < x + 3) & (j == 17), "2a1f45"); put((i >= x) & (i < x + 3) & (j >= 20) & (j < 22), "3fd0c0"); put((i == x) & (j >= 18) & (j < 20), "ffffff")
+        put((i >= 27) & (i < 29) & (j == 22), "f7a8a8"); put((i == 30) & (j == 23), "b8586a")
+        top = (oval(21.6, 14.4, 12, 11.9) & ((j < 13) | (i < 22) & (j < 23))) | poly((20, 12), (33.4, 12), (32.6, 17.6), (30.6, 15.2), (28.4, 17.8), (26.6, 15.4), (24, 21), (22.6, 27), (19.6, 28), (18.6, 20))
+        gleam(top, 21); put(top & (i > 31), HAIR[1]); put(top & (j > 13) & ~np.roll(top, -1, 0) & (i > 21), HAIR[1]); bow(15, 7)
+    else:
+        back = oval(22, 15.5, 12.6, 12.6) | poly((9.4, 14), (34.6, 14), (36, 24), (37 + s, 31), (35 + s, 36), (32.5 + s, 33), (31 + s, 38), (28 + s, 34), (16 + s, 34), (13 + s, 38), (11.5 + s, 33), (9 + s, 36), (7 + s, 31), (8, 24))
+        put(back, HAIR[1]); put(back & (i < 13 + (j > 24) * s) & (j > 12), HAIR[2]); put(back & (j > 27) & ((i + j // 3) % 5 == 0), HAIR[0]); put(back & (i > 31), HAIR[0])
+        legs(); dress("7c57b8", "5f3f96", "472d78", (17, 25), (27, 25), (29, 30), (31.5, 38), (12.5, 38), (15, 30))
+        for sg in (-1, 1): put(poly((22 + sg * 4.5, 26), (22 + sg * 7, 27), (22 + sg * 9.3, 32), (22 + sg * 6.6, 33.4)), "7c57b8" if sg < 0 else "472d78"); put(oval(22 + sg * 8.2, 33.6 - (step == (1 if sg > 0 else 2)), 1.7, 1.5), "f7dccd")
+        f = oval(22, 18.6, 9.3, 7.6); put(f, "fde6d8"); put(f & (j > 23), "f2cdbd"); put(f & (j < 17), "efc7bd")
+        put(poly((15, 25), (29, 25), (30, 28), (26, 29.6), (18, 29.6), (14, 28)), RED); put((j == 25) & (i >= 16) & (i < 28), RED1); put((j == 28) & (i >= 16) & (i < 28), RED2); t = poly((25, 28), (29, 28), (30.5 + s, 34), (26.5 + s, 35)); put(t, RED); put(t & (i > 28), RED2)
+        for x in (16, 25):
+            if blink: put((i >= x) & (i < x + 3) & (j == 20), "5a3f6a")
+            else: put((i >= x) & (i < x + 3) & (j >= 17) & (j < 22), "17616e"); put((i >= x) & (i < x + 3) & (j == 17), "2a1f45"); put((i >= x) & (i < x + 3) & (j >= 20) & (j < 22), "3fd0c0"); put((i == x) & (j >= 18) & (j < 20), "ffffff"); put((i == x + 2) & (j == 21), "a5f5e0")
+        for x in (14, 28): put((i >= x) & (i < x + 2) & (j == 22), "f7a8a8")
+        put((i >= 21) & (i < 23) & (j == 23), "b8586a")
+        top = (oval(22, 14.5, 12.2, 12) & (j < 15)) | poly((9.8, 14), (14.4, 14), (13.4, 20), (12.4, 25), (10.2, 29), (9, 22)) | poly((34.2, 14), (29.6, 14), (30.6, 20), (31.6, 25), (33.8, 29), (35, 22)) \
+            | poly((12, 12), (20, 12), (17, 18.4), (15.5, 16), (12.8, 20)) | poly((18, 12), (27, 12), (22.6, 17.8), (20.6, 15.4), (18.4, 17.4)) | poly((24, 12), (32, 12), (31.4, 20), (28.6, 16), (27, 17.8))
+        gleam(top); put(top & (j < 14) & (j > 8) & np.isin(i, [17, 24, 28]), HAIR[1]); put(top & (j > 13) & ~np.roll(top, -1, 0) & (i > 13) & (i < 31), HAIR[1]); bow(30, 7)
+    a = p.a > 0; o = np.zeros_like(a); oc = np.zeros((N, N, 3))       # an outline in a dark shade of what it surrounds
+    for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)): m = np.roll(a, (dy, dx), (0, 1)); n = m & ~a & ~o; oc[n] = np.roll(p.c, (dy, dx), (0, 1))[n]; o |= n
+    p.c = np.where(o[..., None], oc * .30 + np.array([26, 16, 44]) * .75, p.c); p.a = (a | o) * 1.
+    return p.image()
+
+
+def noise_map():
+    """Red: the uneven edge of the paths. Green: small spots. Blue: large ones."""
+    p = Pic(256, 256, True); a = p.noise(11, 9) * .62 + p.noise(12, 4) * .38
+    return Image.fromarray((np.dstack([a, p.noise(13, 6), p.noise(14, 64)]) * 255).astype("uint8"))
+
+
+def lamp():
+    """A pool of light that gets weaker in steps, white and see-through."""
+    p = Pic(144, 116); q = np.clip(1 - np.hypot((p.x + .5 - 72) / 72, (p.y + .5 - 58) / 58), 0, 1) ** 1.2
+    p.c[:] = 255; p.a = np.floor(np.clip(q * 7 + p.bay * .9, 0, 7)) / 7
+    return p.image()
+
+
+def main(names):
+    (ART / "worlds").mkdir(exist_ok=True)
+    for n in names or WORLDS: WORLDS[n]().save(ART / f"worlds/{n}.png")
+    if names: return
+    noise_map().save(ART / "noise.png")
+    lamp().save(ART / "lamp.png")
+    d = Image.new("RGBA", (44 * 5, 54)); [d.paste(door(n), (i * 44, 0)) for i, n in enumerate(WORLDS)]; d.save(ART / "doors.png")
+    w = Image.new("RGBA", (112 * 5, 202)); [w.paste(window(n, R), (i * 112, y)) for i, n in enumerate(WORLDS) for R, y in ((54, 0), (43, 112))]; w.save(ART / "windows.png")
+    h = Image.new("RGBA", (N * 3, N * 5))
+    for x, v in enumerate("dur"):
+        for y, k in enumerate((dict(), dict(step=1), dict(step=2, sway=1), dict(sway=1), dict(blink=True))): h.paste(alena(v, **k), (x * N, y * N))
+    h.save(ART / "alena.png")
+
+if __name__ == "__main__": main(sys.argv[1:])

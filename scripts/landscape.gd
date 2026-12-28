@@ -15,8 +15,8 @@ const STRIPS: Array[Dictionary] = [
 	{ from = 570, tall = 90, under = 12, sway = 5.0 },
 	{ from = 660, tall = 230, under = 214, sway = 0.0 },
 ]
-const SNOWMAN := Rect2(32, 168, 32, 40)    ## in walls.png
-const KITE := Rect2(96, 128, 32, 40)
+const SNOWMAN := Rect2(848, 276, 32, 40)   ## in art/worlds/frost.png
+const KITE := Rect2(784, 276, 32, 40)      ## in art/worlds/sky.png
 
 var world := 2
 var room := Vector2(195, 332)   ## the size of the screen, in dots of the picture
@@ -45,10 +45,10 @@ func _draw() -> void:
 	var foot := horizon - 32.0              # where a picture of 40 dots starts, to stand on the ground
 	match world:
 		0:
-			draw_texture_rect_region(Worlds.WALLS, Rect2(middle - 76, horizon - 84 + roundf(sin(time * 1.3) * 3), 32, 40), KITE)
+			draw_texture_rect_region(Scenery.SHEETS[0], Rect2(middle - 76, horizon - 84 + roundf(sin(time * 1.3) * 3), 32, 40), KITE)
 		1:
-			draw_texture_rect_region(Worlds.WALLS, Rect2(middle - 68, foot, 32, 40), SNOWMAN)
+			draw_texture_rect_region(Scenery.SHEETS[1], Rect2(middle - 68, foot, 32, 40), SNOWMAN)
 		2:
 			var frame := int(time / 0.45) % 2
 			draw_texture_rect_region(Worlds.THINGS, Rect2(middle - 70, foot + 2, 32, 40), Worlds.thing_region("+", frame))
-			draw_texture_rect_region(Worlds.THINGS, Rect2(middle + 38, foot, 32, 40), Worlds.thing_region("E", frame))
+			draw_texture_rect_region(Worlds.DOORS, Rect2(Vector2(middle + 32, foot - 12), Worlds.DOOR), Worlds.door_region(2))

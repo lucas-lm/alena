@@ -1,8 +1,11 @@
 class_name WorldLayer
 extends Node2D
-## Draws one map at 16 units per tile, and Alena if she is on it. The art has 32 pixels per tile, two for each unit.
+## Shows one map at 16 units per tile: its scenery, the tiles that do something, and Alena if she is on it.
+## The art has 32 pixels per tile, two for each unit.
 
 const T := 16
+const LANTERN := [0.0, 0.0, 0.0, 0.16, 0.24]    ## in the dark worlds she carries a little light: how strong it is
+const ON_HER: Array[Color] = [Color.WHITE, Color(0.94, 0.97, 1), Color(1, 0.98, 0.94), Color(0.93, 0.87, 1), Color(0.97, 0.90, 0.94)]  ## the light of each world
 
 var maze: Maze
 var z := 0
@@ -14,8 +17,8 @@ var hero := false
 var hero_at := Vector2.ZERO     ## in tiles
 var hero_lift := 0.0            ## in pixels
 var hero_alpha := 1.0
-var around := Vector2i.ZERO     ## how many tiles of wall to draw beyond the map, on each side
-var pose := 0                   ## 0 standing, 1 and 2 walking: the row in alena.png
+var scenery: Scenery             ## the picture of the map
+var pose := 0                   ## 0 standing, 1 and 2 walking
 var face := "d"
 var flip := false
 var goal := Vector2i(-1, -1)
@@ -29,17 +32,19 @@ func _draw() -> void:
 		_draw_hero()
 		return
 	var w: int = maze.worlds[z]
-	if seen != null:
-		draw_rect(Rect2(0, 0, maze.width * T, maze.height * T), Color("1a1420"))
-	var xs := range(-around.x, maze.width + around.x)
-	var ys := range(-around.y, maze.height + around.y)
-	for y: int in ys:
-		for x: int in xs:
-			if _shown(x, y):
-				draw_texture_rect_region(Worlds.ART, Rect2(x * T, y * T, T, T), Worlds.floor_region(w, x, y))
-	for y: int in ys:
-		for x: int in xs:
-			if _shown(x, y):
+	if scenery:
+		var picture := scenery.get_texture()
+		if seen == null:
+			draw_texture_rect(picture, Rect2(scenery.part.position * T, scenery.part.size * T), false)
+		else:
+			draw_rect(Rect2(0, 0, maze.width * T, maze.height * T), Color("1a1420"))
+			for cell: Vector2i in seen:
+				draw_texture_rect_region(picture, Rect2(cell * T, Vector2(T, T)), Rect2((cell - scenery.part.position) * Scenery.T, Vector2(Scenery.T, Scenery.T)))
+	if not building and LANTERN[w] > 0.0 and state.pos.z == z:
+		_draw_lamp(hero_at + Vector2(0.5, 0.45), 1.0, Color(1, 0.84, 0.62, LANTERN[w]))
+	for y in maze.height:
+		for x in maze.width:
+			if _shown(x, y) and maze.maps[z][y][x] not in "#.":
 				_draw_tile(w, x, y)
 		if hero and roundi(hero_at.y) == y:
 			_draw_hero()
@@ -56,13 +61,18 @@ func _shown(x: int, y: int) -> bool:
 	return seen == null or seen.has(Vector2i(x, y))
 
 
+func _draw_lamp(at: Vector2, big: float, color: Color) -> void:
+	var box := Vector2(72, 58) * big
+	draw_texture_rect(Worlds.LAMP, Rect2(at * T - box / 2, box), false, color)
+
+
 func _draw_tile(w: int, x: int, y: int) -> void:
 	var c := maze.at(Vector3i(x, y, z))
-	var spot := Rect2(x * T, y * T - 4, T, 20)      # tiles stand 4 pixels tall over the row behind
-	if c == "#":
-		Worlds.draw_wall(self, w, x, y, T, maze.at(Vector3i(x, y - 1, z)) != "#", maze.at(Vector3i(x, y + 1, z)) != "#")
-		return
 	var frame := tick % 2
+	if c == "E":      # stands with its foot on the lower edge of the tile, and its light breathes a little
+		draw_texture_rect_region(Worlds.DOORS, Rect2(Vector2(x * T + 8, y * T + 16) - Vector2(11, 27), Worlds.DOOR / 2), Worlds.door_region(w))
+		_draw_lamp(Vector2(x + 0.5, y + 0.6), 0.7, Color(1, 0.8, 0.4, 0.10 + 0.05 * sin(tick * 0.9)))
+		return
 	if not building and state.key:
 		if c == "k":
 			return
@@ -70,21 +80,27 @@ func _draw_tile(w: int, x: int, y: int) -> void:
 			c = "d"
 	if c == "x":
 		frame = 0 if building or state.pos == Vector3i(x, y, z) else state.steps % 3
-	if c != ".":
-		draw_texture_rect_region(Worlds.THINGS, spot, Worlds.thing_region(c, frame))
+	# tiles stand 8 dots tall over the row behind, and a wall in front hides the lower part of what lies on the ground
+	var hidden := 0 if c in "SkDd" or maze.at(Vector3i(x, y + 1, z)) != "#" else Scenery.UP
+	var from := Worlds.thing_region(c, frame)
+	from.size.y -= hidden
+	draw_texture_rect_region(Worlds.THINGS, Rect2(Vector2(x * T, y * T - (7 if c == "S" else 4)), from.size / 2), from)
 
 
 func _draw_hero() -> void:
 	# she moves by pixels of the screen, which are finer than those of the art
 	var fine := get_screen_transform().get_scale()
 	var here := (hero_at * T * fine).round() / fine
-	draw_rect(Rect2(here + Vector2(3, 13), Vector2(10, 2)), Color(0, 0, 0, 0.27 * hero_alpha))
-	var at := here + Vector2(-1, -4 - hero_lift - tick % 2 * 0.5)
-	var frame := Rect2("dur".find(face) * 36, pose * 36, 36, 36)
-	var tint := Color(0.6, 0.92, 0.45) if state.poison > 0 else Color.WHITE
+	for i in 3:
+		draw_rect(Rect2(here + Vector2(3.5 - i, 11.5 + i * 0.5), Vector2(9 + i * 2, 3 - i)), Color(0.1, 0.06, 0.17, 0.2 * hero_alpha))
+	var row := pose
+	if pose == 0:     # her hair moves, and now and then she blinks
+		row = 4 if tick % 9 == 8 else 3 * (tick / 2 % 2)
+	var at := here + Vector2(8, 13.5 - hero_lift) - Vector2(11, 22)
+	var tint := Color(0.6, 0.92, 0.45) if state.poison > 0 else (ON_HER[maze.worlds[z]] if maze else Color.WHITE)
 	tint.a = hero_alpha
 	if flip and face == "r":
-		draw_set_transform(Vector2(at.x + 18, at.y), 0, Vector2(-1, 1))
+		draw_set_transform(Vector2(at.x + 22, at.y), 0, Vector2(-1, 1))
 		at = Vector2.ZERO
-	draw_texture_rect_region(Worlds.ALENA, Rect2(at, Vector2(18, 18)), frame, tint)
+	draw_texture_rect_region(Worlds.ALENA, Rect2(at, Worlds.HER / 2), Worlds.her_region(face, row), tint)
 	draw_set_transform(Vector2.ZERO)

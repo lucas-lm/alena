@@ -26,6 +26,7 @@ var _at := 0
 var _across := 3
 var _cards: Array[Button] = []       ## one for each stage, and the last one to build a stage
 var _photos: Array[Control] = []
+var _sceneries: Array[Scenery] = []  ## what is in each photo
 
 var _scroll := ScrollContainer.new()
 var _page := Control.new()
@@ -84,6 +85,11 @@ func _add_card(i: int) -> void:
 	photo.draw.connect(_draw_photo.bind(photo, i))
 	b.add_child(photo)
 	_photos.append(photo)
+	var shot := _shots[i]
+	var scenery := Scenery.new()
+	add_child(scenery)
+	scenery.paint(shot.maze, shot.z, Rect2i(shot.at, Vector2i(VIEW, VIEW)))
+	_sceneries.append(scenery)
 
 
 ## Picks a piece of each maze: from the world that was in the fewest photos so far, where most is to be seen.
@@ -230,24 +236,21 @@ func _draw_card(n: int) -> void:
 func _draw_photo(p: Control, n: int) -> void:
 	var shot := _shots[n]
 	var maze: Maze = shot.maze
-	var w: int = maze.worlds[shot.z]
 	var at: Vector2i = shot.at
 	var t := p.size.x / VIEW
+	p.draw_texture_rect(_sceneries[n].get_texture(), Rect2(Vector2.ZERO, p.size), false)
 	p.draw_set_transform(-Vector2(at) * t)
-	for y in range(at.y - 1, at.y + VIEW + 1):
-		for x in range(at.x - 1, at.x + VIEW + 1):
-			p.draw_texture_rect_region(Worlds.ART, Rect2(x * t, y * t, t, t), Worlds.floor_region(w, x, y))
-	for y in range(at.y - 1, at.y + VIEW + 2):
-		for x in range(at.x - 1, at.x + VIEW + 1):
+	for y in range(at.y, at.y + VIEW + 1):
+		for x in range(at.x, at.x + VIEW):
 			var c := maze.at(Vector3i(x, y, shot.z))
-			if c == "#":
-				Worlds.draw_wall(p, w, x, y, t, maze.at(Vector3i(x, y - 1, shot.z)) != "#", maze.at(Vector3i(x, y + 1, shot.z)) != "#")
-			elif c not in ".S":
+			if c == "E":
+				p.draw_texture_rect_region(Worlds.DOORS, Rect2(Vector2(x + 0.5, y + 1) * t - Vector2(22, 54) * t / 32, Worlds.DOOR * t / 32), Worlds.door_region(maze.worlds[shot.z]))
+			elif c not in ".S#":
 				p.draw_texture_rect_region(Worlds.THINGS, Rect2(x * t, (y - 0.25) * t, t, t * 1.25), Worlds.thing_region(c, 2 if c == "x" else 0))
 		if n == _at and y == shot.her.y:
 			var her: Vector2 = Vector2(shot.her) * t
-			p.draw_rect(Rect2(her + Vector2(0.19, 0.81) * t, Vector2(0.62, 0.13) * t), Color(0, 0, 0, 0.27))
-			p.draw_texture_rect_region(Worlds.ALENA, Rect2(her - Vector2(0.06, 0.25) * t, Vector2(1.125, 1.125) * t), Rect2(0, 0, 36, 36))
+			p.draw_rect(Rect2(her + Vector2(0.19, 0.72) * t, Vector2(0.62, 0.13) * t), Color(0, 0, 0, 0.27))
+			p.draw_texture_rect_region(Worlds.ALENA, Rect2(her + Vector2(16 - 22, 27 - 44) * t / 32, Worlds.HER * t / 32), Worlds.her_region("d", 0))
 	p.draw_set_transform(Vector2.ZERO)
 	# the number on a slip of paper in the corner, with a tick once the stage is finished
 	var font := get_theme_font("font", "Label")

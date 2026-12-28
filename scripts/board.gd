@@ -36,6 +36,9 @@ var _filmed: Maze             ## the maze the camera is in
 var _lens := 0.0              ## 0 to 1: how far the rift for looking is open
 var _mist := Color.BLACK
 var _looked := []             ## the part she saw last
+var _sceneries: Array[Scenery] = []   ## one for each map of the stage
+var _painted: Array[int] = [] ## what is on each of them
+var _around := Vector2i.ZERO  ## how many tiles of wall the screen shows beyond the map, on each side
 
 @onready var _window: Control = $Window
 @onready var _world: WorldLayer = $Window/World
@@ -103,6 +106,10 @@ func _scrolls() -> bool:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	if is_visible_in_tree() and not building and _play.maze and not _play.busy:
+		for z in _play.maze.maps.size():      # paint the other worlds ahead of time, one in each frame
+			if _paint(_play.maze, z):
+				break
 	if not _scrolls():
 		return
 	_follow(1.0 if still or _filmed != _play.maze else 1.0 - exp(-delta * 9.0))
@@ -194,7 +201,25 @@ func _open_lens() -> void:
 	material.set_shader_parameter("opening", (LENS * _lens).max(Vector2.ONE))
 
 
+## Paints the scenery of map z if it is not there yet. True if there was something to paint.
+func _paint(maze: Maze, z: int) -> bool:
+	while _sceneries.size() <= z:
+		_sceneries.append(Scenery.new())
+		_painted.append(0)
+		add_child(_sceneries[-1])
+	var scenery := _sceneries[z]
+	var tiles := Rect2i(-_around, Vector2i(maze.width, maze.height) + _around * 2)
+	var now := hash([maze.maps[z], maze.worlds[z]])
+	if _painted[z] == now and scenery.part.encloses(tiles):
+		return false
+	_painted[z] = now
+	scenery.paint(maze, z, tiles)
+	return true
+
+
 func _feed(layer: WorldLayer, maze: Maze, z: int) -> void:
+	_paint(maze, z)
+	layer.scenery = _sceneries[z]
 	layer.maze = maze
 	layer.z = z
 	layer.seen = null
@@ -221,8 +246,7 @@ func _fit(maze: Maze) -> void:
 		_window.scale = Vector2(zoom, zoom)
 		_window.size = cells
 		_window.position = (room.get_center() - cells * zoom / 2).round()
-	for layer: WorldLayer in [_world, _rift, _front]:
-		layer.around = around
+	_around = around
 	queue_redraw()
 
 
@@ -260,20 +284,13 @@ func _draw() -> void:
 	draw_rect(r, Color("1a1420"))
 
 
-## Dims the world around a small maze, so it stands out. On a wide screen, mist hides what is further than ACROSS tiles on a big map.
+## On a wide screen, mist hides what is further than ACROSS tiles on a big map.
 func _draw_shade() -> void:
-	if not _scrolls():
+	if not _scrolls() or not _play.maze.big() or clear.size.x > size.x - 1.0:
 		return
-	var big := _play.maze.big()
-	var inner := maze_rect()
-	var tint := Color(0.06, 0.05, 0.12, 0.5)
-	var soft := tile * 1.5
-	if big:
-		inner = Rect2(clear.position.x, -tile * 2, clear.size.x, size.y + tile * 4)
-		tint = _mist.darkened(0.35)
-		if clear.size.x > size.x - 1.0:
-			return
-	var outer := inner.grow(soft)
+	var inner := Rect2(clear.position.x, -tile * 2, clear.size.x, size.y + tile * 4)
+	var tint := _mist.darkened(0.35)
+	var outer := inner.grow(tile * 1.5)
 	var none := Color(tint, 0.0)
 	var a := [inner.position, Vector2(inner.end.x, inner.position.y), inner.end, Vector2(inner.position.x, inner.end.y)]
 	var b := [outer.position, Vector2(outer.end.x, outer.position.y), outer.end, Vector2(outer.position.x, outer.end.y)]

@@ -25,6 +25,8 @@ This file has what the code does not show.
 - The title screen shows the worlds as landscapes from the side, with the same rift as in the game. ([0010](docs/decisions/0010-landscapes-on-the-title-screen.md))
 - The stages are made one at a time with the owner, starting from five. The older ones were taken out. ([0016](docs/decisions/0016-start-again-with-five-stages.md))
 - Finishing everything leads to a small ending of its own, and the title screen does not change after it. ([0018](docs/decisions/0018-an-ending-of-its-own.md))
+- The worlds are painted from the map, each at the hour of its landscape on the title screen. Nothing among the walls hides a path.
+  ([0019](docs/decisions/0019-worlds-painted-from-the-map.md))
 - No keys and doors for now. ([0004](docs/decisions/0004-no-keys-and-doors-for-now.md))
 
 ## Decisions
@@ -83,6 +85,7 @@ Every tile needs:
 1. `scripts/maze.gd`: add the letter to `TILES`, and to the comment at the top.
 2. `scripts/rules.gd`: what it does, in `step()`. If it can block the way, also in `solid()`.
 3. `scripts/worlds.gd`: name and explanation in `TILES`, and the letter in `ROWS`, in the same order as the rows of `things.png`.
+   The exit is not there: each world has its own in `doors.png`.
    Add it to `HOME` if its icon should not stand on garden ground.
 4. `art/things.png`: a new row at the bottom, 40 pixels high, with frames 32 pixels wide. Frames 1 and 2 alternate, so draw both.
    Run the import again.
@@ -156,18 +159,19 @@ To open a web export at a certain stage, put `"args":["--","--stage=5"]` in `GOD
   The tests do this for every stage on six upright phones and eight other screens.
 - **The hint covered the maze when the game opened.** A wrapping `Label` only knows its height a frame too late,
   so `main.gd` measures and draws that text itself.
-- **Walls looked like stripes,** because each wall drew its own dark front. `Worlds.draw_wall()` draws the front only where
-  the tile below is open, and the uneven upper edge only where the tile above is open.
+- **Walls looked like stripes, and forests like a grid,** because each tile drew its own. `scenery.gdshader` now paints the
+  whole map at once from its cells, and `Scenery._scatter()` puts things down evenly but not in rows.
+- **Light can be slow on a phone,** so a scenery is painted once and then only shown. Do not make it paint in every frame. What
+  moves, such as Alena, the door and its glow, is drawn on top by `world_layer.gd`.
 - **A shift could start with a flash.** The rift keeps its last size, so `board.gd` sets it before the first picture of an animation.
 
 ## Not finished, or not tested
 
-- Frost and marsh still look a bit like a grid, because their trees and mushrooms stand one on each tile.
-- The kites in the sky can be too many in one stage. `EXTRAS` and `RARE` in `worlds.gd` say what stands among the walls and how often.
+- No stage has the sky now, so its look was only tried on a map made for that.
 - Stages 1 and 2 are drawn by hand, and a search made stages 3 to 5: it changed walls bit by bit and kept what was better, for a
   good length, one shortest way and few dead ends. The search tool is not in the project.
 - No stage has ice, poison, herbs or spikes now. The rules, the art, the guide and the builder still have them.
-- The art has 32 pixels per tile. Only the key and the doors are still the old 16-pixel art, doubled.
+- The art has 32 pixels per tile. Only the key and its doors (`k`, `D`) are still the old 16-pixel art, doubled.
 - The in-game builder does not scroll, so big maps are hard to edit in it.
 - The gamepad buttons are set up but were never tried on a real gamepad.
 - Only the web export is set up.

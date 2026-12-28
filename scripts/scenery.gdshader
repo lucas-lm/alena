@@ -1,0 +1,141 @@
+shader_type canvas_item;
+// Paints a map from its cells. Used only while a Scenery paints itself, so it may take its time.
+// The first pass draws ground and walls; the second draws the things that stand on them. Both get the same light.
+
+const float T = 32.0;          // dots per tile
+const float UP = 10.0;         // how high the walls are, in dots
+const float FAR = 8.0;         // Scenery.FAR
+const float SHARP = 2.0;       // how square the paths are: 1 is very round
+const float SPAN = T / SHARP;  // the dots over which open() goes from 1 to 0
+
+uniform bool ground = true;                                        // the first pass
+uniform sampler2D cells : filter_nearest, repeat_disable;          // red: open or wall; green: how far from the paths
+uniform sampler2D noise : filter_linear, repeat_enable;            // see tools/art.py
+uniform sampler2D sheet : filter_nearest, repeat_disable;          // the picture of the world
+uniform vec2 size;             // of the cells
+uniform vec2 margin;           // cells around the map
+uniform vec2 edge = vec2(2.0, 3.0);        // how wide the edge of the ground is: at least, and up to this much more
+uniform vec4 rim : source_color = vec4(0.0);   // a line along the upper edge of the walls
+uniform float rim_width = 0.0;
+
+uniform vec3 sun = vec3(1.0);        // the colour of the light. It may be brighter than 1
+uniform vec3 shade = vec3(0.6);      // of a shadow
+uniform vec3 deep = vec3(0.6);       // of what is far from the paths
+uniform vec4 beams = vec4(0.0);      // sunbeams: their colour, and how strong they are
+uniform float aurora = 0.0;
+uniform float tint = 0.3;            // on dark ground a lamp adds light; on bright ground it only warms it, or it would burn out
+const int LAMPS = 12;              // Scenery.LAMPS: the door and the landmarks
+uniform int lamps = 0;
+uniform vec4 lamp_spots[LAMPS];      // x, y, how far it reaches, how strong
+uniform vec4 lamp_colors[LAMPS];
+
+varying vec2 spot;
+
+void vertex() {
+	spot = VERTEX;
+}
+
+float bayer(vec2 p) {
+	ivec2 i = ivec2(p) & ivec2(3);
+	int m[16] = int[](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
+	return float(m[i.y * 4 + i.x]) / 16.0 - 0.47;
+}
+
+vec2 cell(ivec2 c) {
+	return texelFetch(cells, clamp(c, ivec2(0), ivec2(size) - 1), 0).rg;
+}
+
+// How open this spot is: 1 in the middle of a tile of the path, 0.5 at its edge, 0 in the middle of a wall. Corners come out round.
+float open(vec2 p) {
+	vec2 g = p / T + margin - 0.5;
+	ivec2 i = ivec2(floor(g));
+	vec2 f = clamp((g - floor(g) - 0.5) * SHARP + 0.5, 0.0, 1.0);
+	float a = cell(i).r, b = cell(i + ivec2(1, 0)).r, c = cell(i + ivec2(0, 1)).r, d = cell(i + ivec2(1, 1)).r;
+	float o = mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+	if (a == d && b == c && a != b) {   // two tiles that only touch with a corner: there is no way through
+		o -= 0.3 * (1.0 - smoothstep(0.0, 0.45, length(f - 0.5)));
+	}
+	return o + (texture(noise, p / 256.0).r - 0.5) * 0.36;
+}
+
+float distance_out(vec2 p) {      // from the paths, in dots
+	vec2 g = p / T + margin - 0.5;
+	ivec2 i = ivec2(floor(g));
+	vec2 f = g - floor(g);
+	return mix(mix(cell(i).g, cell(i + ivec2(1, 0)).g, f.x), mix(cell(i + ivec2(0, 1)).g, cell(i + ivec2(1, 1)).g, f.x), f.y) * FAR * T;
+}
+
+vec4 from_sheet(float n, vec2 p) {
+	return texelFetch(sheet, ivec2(int(n) * 256, 0) + (ivec2(floor(p)) & ivec2(255)), 0);
+}
+
+const float EDGE = 0.38;          // the paths are a little wider than their tiles, so that she does not hide one she is shut in on
+
+void fragment() {
+	vec2 p = floor(spot) + 0.5;
+	float dots = bayer(floor(p));
+	float here = open(p);
+	bool path = here > EDGE && open(p + vec2(0.0, UP)) > EDGE;     // seen, and not behind the wall in front of it
+	vec3 light = sun;
+	float glow = tint;
+	if (ground) {
+		if (path) {
+			float inside = (here - EDGE) * SPAN;
+			float n = texture(noise, p / 256.0).g;
+			COLOR = from_sheet(inside < edge.x + n * edge.y ? 1.0 : 0.0, p);
+			if (inside < edge.x + 2.5 + n * edge.y && inside >= edge.x + n * edge.y) {
+				COLOR.rgb *= 0.86;
+			}
+		} else if (here > EDGE || open(p + vec2(0.0, UP)) <= EDGE) {
+			COLOR = from_sheet(2.0, p);
+			float back = (EDGE - open(p + vec2(0.0, UP))) * SPAN;
+			if (back < rim_width && back >= 0.0) {
+				COLOR.rgb = rim.rgb;
+			}
+			COLOR.rgb *= 0.93 + 0.14 * texture(noise, p / 512.0).b;
+		} else {
+			COLOR = from_sheet(3.0, p);
+		}
+	} else {
+		COLOR = texture(sheet, UV);
+		if (COLOR.a < 0.05) {
+			discard;
+		}
+	}
+	if (ground && path) {
+		float near = clamp(1.0 - (here - EDGE) * SPAN / 7.0 + dots * 0.3, 0.0, 1.0);
+		light *= 1.0 - floor(near * 4.0) / 4.0 * 0.2;
+		for (float i = 3.0; i <= 9.0; i += 3.0) {      // the shadow of the wall behind and to the left
+			if (open(p - vec2(i * 0.75, i)) <= EDGE) {
+				light = sun * shade;
+				break;
+			}
+		}
+	} else {
+		float away = clamp((distance_out(p) - 14.0) / 115.0 + dots * 0.09, 0.0, 1.0);
+		light *= mix(vec3(1.0), deep, floor(away * 9.0) / 9.0);
+	}
+	vec3 add = vec3(0.0);
+	for (int i = 0; i < lamps; i++) {
+		vec4 l = lamp_spots[i];
+		float q = pow(clamp(1.0 - length((p - l.xy) / vec2(1.0, 0.8)) / l.z, 0.0, 1.0), 1.35);
+		q = floor(clamp(q * 7.0 + dots * 0.9, 0.0, 7.0)) / 7.0 * l.w;
+		vec3 c = lamp_colors[i].rgb;
+		add += c * q * glow;
+		light = mix(light, glow < 0.2 ? max(light, vec3(0.92)) * (c * 0.62 + 0.44) : light + c * 0.5, min(q, 1.0) * 0.75);
+	}
+	if (beams.a > 0.0) {
+		float u = p.x + p.y * 0.62;
+		float b = clamp(sin(u / 27.0) + sin(u / 13.3 + 1.2) * 0.6 - 0.55, 0.0, 1.0);
+		add += beams.rgb * floor(clamp(b * 5.0 + dots * 0.9, 0.0, 5.0)) / 5.0 * beams.a;
+	}
+	if (aurora > 0.0) {
+		for (int i = 0; i < 2; i++) {
+			float n = texture(noise, p / vec2(700.0, 1500.0) + vec2(float(i) * 0.37, 0.0)).b;
+			float b = clamp(1.0 - abs(n - 0.5 - float(i) * 0.12) * 7.0, 0.0, 1.0);
+			add += (i == 0 ? vec3(0.27, 0.94, 0.75) : vec3(0.67, 0.47, 1.0)) * floor(clamp(b * 6.0 + dots * 0.9, 0.0, 6.0)) / 6.0 * aurora;
+		}
+	}
+	vec3 lit = clamp(COLOR.rgb * light, 0.0, 1.0);
+	COLOR.rgb = lit + clamp(add, 0.0, 1.0) * (1.0 - lit);
+}
