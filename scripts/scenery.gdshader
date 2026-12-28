@@ -58,7 +58,8 @@ float open(vec2 p) {
 	if (a == d && b == c && a != b) {   // two tiles that only touch with a corner: there is no way through
 		o -= 0.43 * (1.0 - smoothstep(0.0, 0.45, length(f - 0.5)));
 	}
-	return o + (texture(noise, p / 256.0).r - 0.5) * 0.36;
+	// uneven near the edge only, or spots in the middle of a wall would be taken for its rim
+	return o + (texture(noise, p / 256.0).r - 0.5) * 0.36 * smoothstep(0.0, 0.06, o);
 }
 
 // How much of this spot is water or a cliff, like open(). x: all of it, y: without what lies under a bridge, z: only cliffs.
