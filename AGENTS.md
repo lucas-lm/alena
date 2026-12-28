@@ -24,6 +24,7 @@ This file has what the code does not show.
 - Restart asks first and then starts fresh: Undo does not take it back. ([0017](docs/decisions/0017-restart-asks-first.md))
 - The title screen shows the worlds as landscapes from the side, with the same rift as in the game. ([0010](docs/decisions/0010-landscapes-on-the-title-screen.md))
 - The stages are made one at a time with the owner, starting from five. The older ones were taken out. ([0016](docs/decisions/0016-start-again-with-five-stages.md))
+- Finishing everything leads to a small ending of its own, and the title screen does not change after it. ([0018](docs/decisions/0018-an-ending-of-its-own.md))
 - No keys and doors for now. ([0004](docs/decisions/0004-no-keys-and-doors-for-now.md))
 
 ## Decisions

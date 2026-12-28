@@ -51,6 +51,7 @@ func _ready() -> void:
 	%Title.sound_pressed.connect(_set_sound.bind(true))
 	%Title.play_pressed.connect(func() -> void: open_stage(_next_stage()))
 	%Title.stages_pressed.connect(show_stages)
+	%Title.home_pressed.connect(show_title)
 	%Album.chosen.connect(open_stage)
 	%Album.build_pressed.connect(build)
 	%Album.closed.connect(show_title)
@@ -86,23 +87,49 @@ func _first_stage() -> int:
 # ---- Screens: the title, the album of the stages, a stage and the builder ----
 
 var _titled := false       ## the title screen shows
+var _ended := false        ## it shows the ending
+var _leaving := false      ## the last stage is finished, and the curtain falls before the ending
+var _fall: Tween           ## the curtain
 
 ## Hides the other screens and lifts a dark curtain, so nothing changes with a jump.
-func _change_screen(title: bool, album: bool) -> void:
-	var stays: bool = title == _titled and album == %Album.visible
+func _change_screen(title: bool, album: bool, ending := false) -> void:
+	var stays: bool = title == _titled and album == %Album.visible and ending == _ended and not _leaving
 	%Help.hide()
 	_titled = title
+	_ended = ending
+	_leaving = false
 	%Title.visible = title
 	%Album.visible = album
 	%Hud.visible = not title and not album
 	_board.visible = not title and not album
 	if stays:
 		return
+	_draw_curtain(1.0)
+	_fall.tween_property(%Curtain, "modulate:a", 0.0, 0.3)
+	_fall.tween_callback(%Curtain.hide)
+
+
+func _draw_curtain(dark: float) -> void:
+	if _fall:
+		_fall.kill()
+	_fall = create_tween()
 	%Curtain.show()
-	%Curtain.modulate.a = 1.0
-	var lift := create_tween()
-	lift.tween_property(%Curtain, "modulate:a", 0.0, 0.3)
-	lift.tween_callback(%Curtain.hide)
+	%Curtain.modulate.a = dark
+	%Curtain.mouse_filter = MOUSE_FILTER_STOP if _leaving else MOUSE_FILTER_IGNORE
+
+
+## The last stage is finished and so are all the others: she has a moment in the door, and then comes the ending.
+func _leave() -> void:
+	_leaving = true
+	_draw_curtain(0.0)
+	_fall.tween_property(%Curtain, "modulate:a", 1.0, 0.5).set_delay(0.4)
+	_fall.tween_callback(show_ending)
+
+
+func show_ending() -> void:
+	_play.calm()
+	_change_screen(true, false, true)
+	%Title.end(_result())
 
 
 func show_title() -> void:
@@ -113,11 +140,7 @@ func show_title() -> void:
 	_make_maps()
 	_layout()
 	_refresh()
-	if _all_done():
-		%Title.open("Play again", "All %d stages finished" % stages.size(), _sound.on)
-	else:
-		var fresh := not _best.has_section("steps") and not _best.has_section_key("game", "last")
-		%Title.open("Play" if fresh else "Continue", "%d  %s" % [stage + 1, stages[stage].title], _sound.on)
+	%Title.open(not _best.has_section("steps") and not _best.has_section_key("game", "last"), "%d  %s" % [stage + 1, stages[stage].title], _sound.on)
 
 
 ## Opened from the title screen only: in a stage, the way on is the next stage.
@@ -135,6 +158,7 @@ func _all_done() -> bool:
 
 
 ## The stage she played last if it is not finished yet, otherwise the first one that is not.
+## With everything finished it stays the last one, so the title does not look as if the game started over.
 func _next_stage() -> int:
 	var last := -1
 	for i in stages.size():
@@ -145,7 +169,7 @@ func _next_stage() -> int:
 	for i in stages.size():
 		if not _best.has_section_key("steps", _key(i)):
 			return i
-	return 0
+	return maxi(last, 0)
 
 
 ## Remembers the choice. Turning it on makes the sounds ahead of time.
@@ -209,10 +233,16 @@ func _forget_numbers() -> void:
 const MOVES := { "walk_left": "l", "walk_right": "r", "walk_up": "u", "walk_down": "d", "shift_up": "U", "shift_down": "D" }
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _leaving:
+		return
 	if %Help.visible:
 		_help_input(event)
 		return
 	var yes := event.is_action_pressed("shift_any") or event.is_action_pressed("ui_accept")
+	if _ended:
+		if yes or event.is_action_pressed("ui_cancel"):
+			show_title()
+		return
 	if _titled:
 		if yes:
 			open_stage(_next_stage())
@@ -270,6 +300,8 @@ func _on_ended() -> void:
 	if stage >= 0 and _play.now.steps < _best.get_value("steps", _key(stage), 100000):
 		_best.set_value("steps", _key(stage), _play.now.steps)
 		_best.save(records)
+	if stage == stages.size() - 1 and _all_done():
+		_leave()
 
 
 func _on_built(rebuilt: bool) -> void:
@@ -506,7 +538,7 @@ func _draw_toast() -> void:
 
 func _show_say() -> void:
 	var now := _play.now
-	%Say.visible = now.over() and not _play.busy
+	%Say.visible = now.over() and not _play.busy and not _leaving and not _ended
 	if not %Say.visible:
 		return
 	for c in %SayButtons.get_children():
@@ -514,11 +546,7 @@ func _show_say() -> void:
 		c.queue_free()
 	if now.won:
 		%SayTitle.text = "Out of the maze"
-		%SayText.text = "%d steps, the shortest way there is." % now.steps if now.steps == _shortest \
-			else "%d steps. The shortest way takes %d." % [now.steps, _shortest]
-		if stage == stages.size() - 1 and _all_done():
-			%SayTitle.text = "Out of every maze"
-			%SayText.text += "\nThat was the last stage. Thank you for playing!"
+		%SayText.text = _result()
 		if stage < 0:
 			_say_button("Back to building", build)
 		elif stage < stages.size() - 1:
@@ -532,6 +560,11 @@ func _show_say() -> void:
 		_say_button("Undo", _play.undo)
 		_say_button("Restart", _ask_restart)
 	_place_say()
+
+
+func _result() -> String:
+	var steps := _play.now.steps
+	return "%d steps, the shortest way there is." % steps if steps == _shortest else "%d steps. The shortest way takes %d." % [steps, _shortest]
 
 
 func _say_button(text: String, action: Callable) -> void:

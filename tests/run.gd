@@ -180,16 +180,43 @@ func _run() -> void:
 		for m in Rules.solve(play.maze):
 			tap(keys[m])
 			await process_frame
-		check(play.now.won and main.get_node("%Say").visible, "stage %d can be finished by keyboard" % (i + 1))
+		check(play.now.won and main.get_node("%Say").visible == (i < big), "stage %d can be finished by keyboard" % (i + 1))
 
-	# the last stage has no next one, so its panel leads out; from the title, the album opens and closes
-	var ways_on: Array = main.get_node("%SayButtons").get_children().filter(func(b: Node) -> bool: return not b.is_queued_for_deletion())
-	check(ways_on.map(func(b: Button) -> String: return b.text) == ["Replay", "Quit"], "the last stage offers Replay and Quit")
-	check(main._all_done() and main.get_node("%SayTitle").text == "Out of every maze" and "last stage" in main.get_node("%SayText").text, "the last panel says that the game is finished")
-	ways_on[1].pressed.emit()
+	# with every stage finished, the last one leads to the ending: out of the door and once through all the worlds
+	tap(KEY_Z)
 	await process_frame
-	check(title.visible, "Quit goes to the title screen")
-	check(title._play.words == "Play again" and title._play.small == "All 5 stages finished", "the title knows that everything is finished, got %s, %s" % [title._play.words, title._play.small])
+	check(play.now.won and main._leaving, "nothing gets in between while the curtain falls")
+	await _wait(1.1)
+	check(title.visible and title._ending and not main._leaving and not main.get_node("%Hud").visible, "the ending has its own screen")
+	check(title._home.visible and not title._play.visible and not title._stages.visible and "38 steps" in title._result, "with one button and the steps: %s" % title._result)
+	var been := {}
+	for i in TitleScreen.ROUND.size():
+		check(title._wait < 10.0, "the ending goes on to the next world")
+		title.shift()
+		been[title.world] = true
+	check(been.size() == 5 and title.world == TitleScreen.START and title._wait == INF, "it passes through all the worlds once and stays in the garden")
+	for screen: Vector2i in [Vector2i(360, 640), Vector2i(390, 664), Vector2i(1080, 2340), Vector2i(844, 390), Vector2i(667, 375),
+			Vector2i(768, 1024), Vector2i(1000, 760), Vector2i(1920, 1080), Vector2i(800, 800)]:
+		main.touch = screen.x > screen.y
+		root.size = screen
+		await _wait(0.05)
+		main._arrange()
+		await process_frame
+		var her := title.her_box()
+		var parts := [title._name_box, her.expand(her.end + Vector2(TitleScreen.DOOR * TitleScreen.ZOOM, 0)), title._home.get_rect()]
+		for i in parts.size():
+			check(Rect2(Vector2.ZERO, title.size).encloses(parts[i]), "ending on %s: part %d is on screen: %s" % [screen, i, parts[i]])
+			for j in i:
+				check(not parts[i].intersects(parts[j]), "ending on %s: parts %d and %d overlap" % [screen, j, i])
+	main.touch = false
+	root.size = Vector2i(1000, 760)
+	await _wait(0.05)
+	main._arrange()
+	tap(KEY_SPACE)
+	await process_frame
+	check(title.visible and not title._ending and title._play.visible and not title._home.visible, "Space goes from the ending to the title screen")
+	check(title._play.words == "Continue" and title._play.small == "5  Out of sight", "the title does not change after finishing, got %s, %s" % [title._play.words, title._play.small])
+	# from the title, the album opens and closes
 	title._stages.pressed.emit()
 	await process_frame
 	check(album.visible and not title.visible, "the title opens the album")
@@ -211,7 +238,13 @@ func _run() -> void:
 	main.open_stage(big)
 	for m in Rules.solve(play.maze):
 		play.move(m)
-	check(play.now.won and main.get_node("%SayTitle").text == "Out of the maze", "the last stage is not the end while another one is left")
+	await _wait(1.1)
+	check(play.now.won and main.get_node("%Say").is_visible_in_tree(), "the last stage is not the end while another one is left")
+	var ways_on: Array = main.get_node("%SayButtons").get_children()
+	check(ways_on.map(func(b: Button) -> String: return b.text) == ["Replay", "Quit"], "then it offers Replay and Quit")
+	ways_on[1].pressed.emit()
+	await process_frame
+	check(title.visible and not title._ending, "Quit goes to the title screen")
 	main.show_stages()
 	album._pick(0)
 	for k: Key in [KEY_RIGHT, KEY_RIGHT, KEY_SPACE]:

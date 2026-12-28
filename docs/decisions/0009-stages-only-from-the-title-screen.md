@@ -1,6 +1,6 @@
 # 0009: Stages are picked only from the title screen
 
-- Status: Accepted
+- Status: Accepted, but the last stage leads to an ending with [0018](0018-an-ending-of-its-own.md)
 - Date: 2026-12-27
 
 ## Why

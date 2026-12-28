@@ -13,7 +13,7 @@ Each file here is one decision about Alena, whether about the game, its look or 
 | [0006](0006-a-smooth-shift.md) | The shift is one smooth opening | Accepted |
 | [0007](0007-stages-in-a-photo-album.md) | The stages are photos in an album | Accepted |
 | [0008](0008-a-short-pause-menu.md) | A short pause menu, with the guide on its own page | Accepted, changed in part by 0009 |
-| [0009](0009-stages-only-from-the-title-screen.md) | Stages are picked only from the title screen | Accepted |
+| [0009](0009-stages-only-from-the-title-screen.md) | Stages are picked only from the title screen | Accepted, changed in part by 0018 |
 | [0010](0010-landscapes-on-the-title-screen.md) | The title screen shows the worlds as landscapes | Accepted |
 | [0011](0011-github-pages-first.md) | The game is on GitHub Pages first | Accepted |
 | [0012](0012-steps-are-the-clock.md) | Steps are the clock of the world | Accepted |
@@ -22,6 +22,7 @@ Each file here is one decision about Alena, whether about the game, its look or 
 | [0015](0015-real-mazes-before-the-hazards.md) | Real mazes before the hazards | Accepted |
 | [0016](0016-start-again-with-five-stages.md) | Start again with five stages | Accepted |
 | [0017](0017-restart-asks-first.md) | Restart asks first, and starts fresh | Accepted |
+| [0018](0018-an-ending-of-its-own.md) | An ending of its own | Accepted |
 
 ## When to write one
 
