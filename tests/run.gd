@@ -238,7 +238,7 @@ func _run() -> void:
 	tap(KEY_ENTER)
 	await process_frame
 	check(not title.visible and main.get_node("%Hud").visible and main.stage == 0, "Enter starts stage 1")
-	check("E shifts" in main._words and "Q" in main._words and not "Space" in main._words, "stage 1 names the keys to shift on a computer: %s" % main._words)
+	check("glowing door" in main._words and "WASD" in main._words, "stage 1 starts with the goal and how to walk: %s" % main._words)
 	_check_controls(main, "right after the start")
 
 	# every stage can be read, written back and solved in the number of steps it claims
@@ -721,6 +721,7 @@ func _run() -> void:
 		main._arrange()
 		board.still = false
 
+	await _check_tips(main)
 	_check_sceneries(main)
 	_check_bridges()
 
@@ -742,6 +743,58 @@ func _run() -> void:
 	DirAccess.remove_absolute("user://test_records.cfg")
 	print("All good." if _failed == 0 else "%d checks failed." % _failed)
 	quit(mini(_failed, 1))
+
+
+## The tips of stage 1 fit what she does, also after a detour, and never cover the maze.
+func _check_tips(main: Control) -> void:
+	var play: Play = main.get_node("%Play")
+	var tips: Tips = main.get_node("%Tips")
+	main.get_node("%Board").still = true
+	# the moves, what the tip says then, and what glows
+	var ways := [["", "glowing door", "walk"], ["l", "hedge is in the way", "shift"], ["lu", "red line", "walk"], ["U", "no hedge here", "walk"],
+		["Urr", "no hedge here", "walk"], ["Urrr", "shift back", "shift"], ["UrrrD", "", ""], ["lUD", "hedge is in the way", "shift"], ["UrrrrD", "", ""]]
+	for screen: Vector2i in [Vector2i(360, 640), Vector2i(390, 844), Vector2i(844, 390), Vector2i(667, 375), Vector2i(768, 1024), Vector2i(1000, 760)]:
+		main.touch = screen != Vector2i(1000, 760)
+		root.size = screen
+		await _wait(0.05)
+		main._arrange()
+		for way: Array in ways:
+			main.open_stage(0)
+			for m: String in way[0]:
+				play.move(m)
+			tips._process(1.0)
+			await process_frame
+			var what := "%s after \"%s\"" % [screen, way[0]]
+			check((main._said == "" if way[1] == "" else way[1] in main._said) and tips._spot == way[2], "%s the tip is about %s, got: %s (%s)" % [what, way[1], main._said, tips._spot])
+			if way[2] == "shift":
+				check(("Tap" in main._said) == main.touch and ("Press" in main._said) != main.touch, "%s it speaks of fingers or keys: %s" % [what, main._said])
+			_check_controls(main, what)
+	# a tip goes at once when it is done, and the next one waits until she stands still
+	main.open_stage(0)
+	play.move("l")
+	check(main._said == "", "a tip goes away when it is done")
+	tips._process(0.1)
+	check(main._said == "", "the next one does not come while she walks")
+	# holding the button too long
+	play.peek(0)
+	tips._shift_pad.peeked.emit(0)
+	tips._shift_pad.peeked.emit(-1)
+	tips._process(1.0)
+	check("only looks" in main._said, "after a look the tip says why nothing happened: %s" % main._said)
+	play.undo()
+	tips._process(1.0)
+	check("only looks" in main._said and play.now.steps == 0, "Undo does not bring back what she has learned: %s" % main._said)
+	for m in "Urrr":
+		play.move(m)
+	play.move("D")
+	play.restart()
+	tips._process(1.0)
+	check(main._said == "", "nor does a restart: %s" % main._said)
+	main.open_stage(1)
+	check(main._said == main.stages[1].hint and tips._spot == "", "the other stages still show their hint")
+	main.touch = false
+	main._arrange()
+	main.get_node("%Board").still = false
 
 
 ## The music follows her through the worlds without starting over, and every sound is there.

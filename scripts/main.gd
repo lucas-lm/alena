@@ -22,7 +22,9 @@ func _ready() -> void:
 	_best.load(records)
 	_forget_numbers()
 	_board.setup(_play)
+	%Tips.setup(_play, %DPad, %ShiftPad)      # before _refresh is connected, so that it finds the tip that fits
 	_play.changed.connect(_refresh)
+	%Tips.changed.connect(_show_words)
 	_play.animate.connect(_on_move)
 	_play.ended.connect(_on_ended)
 	_play.spotted.connect(func() -> void:
@@ -163,6 +165,7 @@ func show_title() -> void:
 	_change_screen(true, false)
 	_board.edited = null
 	stage = _next_stage()
+	%Tips.open("")
 	_play.open(Maze.parse(stages[stage].map))      # out of sight, but the layout needs one
 	_make_maps()
 	_layout()
@@ -226,6 +229,7 @@ func open_stage(n: int) -> void:
 	var maze := _builder.maze if n < 0 else Maze.parse(stages[n].map)
 	_shortest = Rules.solve(maze).length() if n < 0 else stages[n].shortest
 	_play.open(Maze.parse(maze.to_text()))
+	%Tips.open("" if n < 0 else _key(n))
 	_make_maps()
 	_layout()
 	_refresh()
@@ -379,6 +383,7 @@ func _arrange() -> void:
 	var flat_phone := touch and win.size.x > win.size.y * 1.6
 	var phone := win.size.x < win.size.y * 0.7
 	%ShiftPad.keys = not touch
+	%Tips.touch = touch
 	var units := Vector2i(760, 430) if flat_phone else (Vector2i(390, 400) if phone else Vector2i(390, 760))
 	if win.content_scale_size != units:
 		win.content_scale_size = units
@@ -443,6 +448,8 @@ func _layout() -> void:
 		_put(_board, Vector2(0, head), room)
 		var tools := Vector2(room.x + EDGE, head) if beside else Vector2(EDGE, head + room.y + 6)
 		_put(%Scroll, tools, Vector2(size.x - EDGE, bottom) - tools)
+	if not building:
+		%Tips.refit()
 	_fit_help()
 
 
@@ -497,6 +504,7 @@ func _refresh() -> void:
 	var view := _builder.view if building else (now.pos.z if _play.busy else _play.view)
 	for c: Control in [%Undo, %Restart, %Steps]:
 		c.visible = not building
+	%Tips.visible = not building
 	%BarPlay.visible = building
 	%DPad.visible = not building and (not _wide or touch)
 	if building:
@@ -535,18 +543,26 @@ func _refresh() -> void:
 	%Steps.text = "%d %s%s" % [now.steps, "step" if now.steps == 1 else "steps", ", has key" if now.key else ""]
 	%Undo.disabled = _play.past.is_empty()
 	%Restart.disabled = now.steps == 0
-	var words := _play.note
-	if words == "" and now.poison > 0:
-		words = "Poison: %d %s left" % [now.poison, "move" if now.poison == 1 else "moves"]
-	elif words == "" and now.steps == 0 and stage >= 0:
-		words = stages[stage].hint
-		if stage == 0 and not touch and _wide:
-			words += "\n" + %Keys.text
-	_toast("" if now.over() else words, Color("ffb3e6") if now.poison > 0 and _play.note == "" else Color.WHITE)
+	_show_words()
 	var rest := 0.3 if now.over() else 1.0
 	%DPad.modulate.a = rest
 	%ShiftPad.modulate.a = rest
 	_show_say()
+
+
+## What to say over the world: a note or the poison count, otherwise the tip that fits, or the hint until her first step.
+func _show_words() -> void:
+	if _board.building or _play.now == null:
+		return
+	var now := _play.now
+	var words := _play.note
+	if words == "" and now.poison > 0:
+		words = "Poison: %d %s left" % [now.poison, "move" if now.poison == 1 else "moves"]
+	elif words == "" and %Tips.on:
+		words = %Tips.words
+	elif words == "" and now.steps == 0 and stage >= 0:
+		words = stages[stage].hint
+	_toast("" if now.over() else words, Color("ffb3e6") if now.poison > 0 and _play.note == "" else Color.WHITE)
 
 
 ## How to play, for the guide: with fingers or with keys.
