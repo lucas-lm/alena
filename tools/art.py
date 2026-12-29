@@ -119,9 +119,9 @@ class Sheet:
         if slot is not None: s.n = slot
         p = Pic(64, 64); draw(p); s.im.paste(p.image(), (s.n % 16 * 64, 256 + s.n // 16 * 64)); s.n += 1
     def landmark(s, draw): p = Pic(192, 192); draw(p); s.im.paste(p.image(), (0, 384))
-    def river(s, water, wood=None, moss=None):          # without wood there are no bridges: see ridge in Scenery.LOOKS
+    def river(s, water, piece=None):          # piece draws bridge number i. Without it there are none: see ridge in Scenery.LOOKS
         s.im.paste(water.image(), (768, 320))
-        for i in range(8 if wood else 0): s.im.paste(bridge(wood, moss, i).image(), (192 + i * 64, 384))
+        for i in range(8 if piece else 0): s.im.paste(piece(i).image(), (192 + i * 64, 384))
 
 
 # ---- Things ----
@@ -249,6 +249,107 @@ def bridge(wood, moss, i):
                 for h in range(-4, 4): p.px(16 + (a + q if along else b + q - (0 if b else 1)), 16 + (b + h if along else a + h), top if h < -2 else [lit, mid, mid, deep][q])
     return p
 
+def ivy(p, i):
+    """Grows along both ropes of a bridge and hangs over its front, with a few flowers."""
+    r = np.random.default_rng(920 + i); along, kind = i < 4, i % 4; lo, hi = (7 if kind & 2 else 0), (24 if kind & 1 else 32)
+    def leaf(a, b, c):
+        x, y = (a, b) if along else (b, a)
+        for u, v, w in ((0, 0, c), (1, 0, c), (0, 1, "2d7349"), (1, 1, "1f5743")): p.px(16 + x + u, 16 + y + v, w)
+    for b in (0, 29):
+        for a in range(lo, hi - 1):
+            if r.random() < .52: leaf(a, b + int(r.integers(-2, 2)), ["43904a", "64ae4f", "8cc75a"][r.integers(3)])
+    if along:
+        for a in range(lo + 2, hi - 2, 5):
+            for j in range(int(r.integers(1, 5))): leaf(a + j % 2 + int(r.integers(0, 2)), 30 + j * 2, ["43904a", "64ae4f"][j % 2])
+    for k in range(3):
+        a, b = int(r.integers(lo + 2, hi - 3)), (0, 29, 30)[k]; x, y = (a, b) if along else (b, a); c = ("ffb3c7", "fff6e0", "ffb3c7")[k]
+        for u, v in ((-1, 0), (1, 0), (0, -1), (0, 1)): p.px(16 + x + u, 16 + y + v, c)
+        p.px(16 + x, 16 + y, "f2a63c")
+    return p
+
+def snowed(p, i):
+    """Snow in soft heaps on the ropes and on the planks, and ice under the front."""
+    r = np.random.default_rng(930 + i); along, kind = i < 4, i % 4; lo, hi = (7 if kind & 2 else 0), (24 if kind & 1 else 32); solid = p.a.copy()
+    v = .6 * p.noise(940 + i, 7) + .4 * p.noise(945 + i, 2.5); X, Y = p.x - 16, p.y - 16; a, b = (X, Y) if along else (Y, X)
+    m = (solid >= 1) & (v + .50 * (abs(b - 15.5) / 15.5) ** 2 > .74) & (b > 1) & (b < 30)
+    p.put(m, "e2edf8"); p.put(m & ~np.roll(m, -1, 0), "a9c0dc"); p.put(m & np.roll(m, 1, 0) & np.roll(m, 1, 1), "ffffff")
+    for s in (0, 28):
+        for k in range(lo, hi):
+            h = 2 + int(1.6 * np.sin(k * .55 + i + s) + r.random())
+            for j in range(-max(h, 1), 2): x, y = (k, s + j) if along else (s + 1 + j % 3, k); p.px(16 + x, 16 + y, "ffffff" if j < 0 else "c4d6ea")
+    if along:
+        for k in range(lo + 1, hi - 1, 3):
+            for j in range(int(r.integers(2, 6))): p.px(16 + k, 47 + j - 1, "eaf6ff" if j < 2 else "a5d0ea")
+    return p
+
+def boardwalk(i):
+    """The bridge of the marsh, in the same eight pieces as bridge(): old logs of all lengths, half eaten by moss, between crooked
+    posts with a vine from one to the next."""
+    p = Pic(64, 64); r = np.random.default_rng(950 + i); along, kind = i < 4, i % 4; X, Y = p.x - 16, p.y - 16
+    bark = ("1d1b24", "37322f", "594d3f", "7d6d55", "a3936e"); moss = ("27452f", "3f6a38", "639445", "93c05a")
+    lo, hi = (8 if kind & 2 else 0), (24 if kind & 1 else 32)
+    def dot(a, b, c): p.px(16 + (a if along else b), 16 + (b if along else a), c)
+    if along: p.shade((X >= lo - 2) & (X < hi + 2) & (Y > 30) & (Y < 41), .34)
+    else: p.shade((Y >= lo) & (Y < hi + 2) & (X > 28) & (X < 37), .34)
+    if along:                  # a log below the front, and what hangs from it
+        for a in range(lo, hi):
+            for b in range(30, 36): dot(a, b, bark[[2, 2, 1, 1, 0, 0][b - 30]])
+    a = 0
+    for n, w in enumerate((5, 6, 5, 5, 6, 5)):     # the logs, round and each with a length of its own
+        first, last = int(r.integers(0, 4)), 32 - int(r.integers(0, 4)); mid = a + w / 2; lift = int(r.integers(0, 2))
+        if mid < lo or mid > hi:
+            near = abs(mid - (lo if mid < lo else hi)) < 6     # the last one is broken off
+            if not near: a += w; continue
+            first, last = (first, 12 + int(r.integers(0, 5))) if n % 2 else (19 - int(r.integers(0, 5)), last)
+        for b in range(first, last):
+            for k in range(w):
+                t = k / (w - 1); c = 4 if t < .2 else 3 if t < .45 else 2 if t < .8 else 0
+                if r.random() < .10: c = max(c - 1, 0)
+                if (b * 3 + n * 5) % 13 == 0 and 0 < c < 4: c -= 1
+                dot(a + k, b, bark[c])
+        for k in range(1, w - 1):                              # the sawn end shows its rings
+            if along: dot(a + k, last - 1, bark[4 if k % 2 else 3]); dot(a + k, last, bark[1])
+        a += w
+    wood = p.a >= 1; v = .62 * p.noise(960 + i, 8) + .38 * p.noise(970 + i, 3); across = Y if along else X; f = p.noise(980 + i, 1.6)
+    m = nd.binary_dilation(wood, iterations=1) & (v + .52 * (abs(across - 15.5) / 15.5) ** 2 + (f - .5) * .16 > .73) & (across > -2) & (across < 34)
+    p.put(m, p.quant(.45 + (v - .5) * 1.1 + (f - .5) * .6, ramp(*moss), .4)); p.put(m & ~np.roll(m, -1, 0), moss[0])
+    if along:                  # moss in long threads below the front
+        for q in range(lo + 1, hi - 1):
+            if r.random() < .5:
+                for j in range(int(r.integers(1, 7))): dot(q, 33 + j, moss[2 if j < 2 else 1 if j < 4 else 0])
+    def post(q, b, high, lean):
+        foot = 45 if along and b > 16 else b + 3
+        if along and b > 16:                                    # duckweed gathers where it stands in the water
+            for k in range(-4, 8): dot(q + k, 45 + (abs(k - 2) < 4), moss[3 if k % 3 == 0 else 2])
+        for y in range(b - high, foot):
+            s = round(lean * (b - y) / high) if y < b else 0
+            for k in range(4):
+                x, z = (q + s + k, y) if along else (b + s + k, q + (y - b))
+                p.px(16 + x, 16 + z, bark[(4, 3, 2, 0)[k]])
+        for k in range(-1, 5):                                  # a cap of moss that runs down on one side
+            for j in range(-2, 3 if k < 2 else 1):
+                if (k in (-1, 4)) and j != 0: continue
+                x, z = (q + round(lean) + k, b - high + j) if along else (b + round(lean) + k, q - high + j)
+                p.px(16 + x, 16 + z, moss[3 if j < 0 else 2 if k < 3 else 1])
+    spots = [q for q in (3, 19) if q >= lo - 2 and q + 4 <= hi + 2] or [14]
+    for b in (0, 29):
+        for q in range(lo, hi):                                 # the vine sags between the posts
+            t = ((q - 5) % 16) / 16; y = b - 6 + round(4 * 4 * t * (1 - t))
+            x, z = (q, y) if along else (b + 2 + (q * 2 // 5) % 2, q)
+            p.px(16 + x, 16 + z, moss[1]); p.px(16 + x, 17 + z, moss[0])
+            if r.random() < .34: p.px(16 + x, 18 + z, moss[2]); p.px(17 + x, 18 + z, moss[1])
+        for n, q in enumerate(spots):
+            if not (along and b and n): post(q, b, (6 if along and b else 8) + (n + b + i) % 3, (-1.2, .9)[(n + i) % 2])   # one in front is enough
+    def cap(x, y, c, w):                                       # small mushrooms, away from the middle where she walks
+        p.px(x, y, w); p.px(x, y - 1, w)
+        for k in (-1, 0, 1): p.px(x + k, y - 2, c[1]); p.px(x + k * .5, y - 3, c[2])
+        p.px(x + 1, y - 2, c[0])
+    glow = ("1f8a86", "3cc0ab", "dcffe9"); warm = ("b04e40", "de7a48", "ffd38a"); q = (lo + hi) // 2
+    some = ((q + 2, 31, glow), (q + 5, 33, glow)) if along else ((28, q + 1, glow), (30, q + 4, glow))
+    for x, y, c in some if kind == 0 else (((q + 1, 3, warm) if along else (3, q + 4, warm)),):
+        cap(16 + x, 16 + y, c, "d9c4b8")
+    return p
+
 def light_of(c): return tuple(int(v + (255 - v) * .45) for v in hx(c))
 
 VIOLET = ramp("4a2f7a", "6a48b0", "9270dc", "bfa2f4", "f0e2ff"); TEAL = ramp("145a68", "1f8c98", "42c2c2", "93ecdf", "e6fff8")
@@ -294,7 +395,7 @@ def garden():
         p.flower(cx - 18, cy + 2, "ffd1e0", "fff2b0", True); p.flower(cx + 14, cy + 11, "ffffff", "ffe27a", True)
         for i in range(5): [p.px(cx - 26 + i * 12 + k, cy - 14 + (i * 17) % 30, "d8f7ea") for k in range(5)]
         tree(p, cx + 4, cy - 24, 23, pink, r)
-    sh.landmark(pond); sh.river(water(81, ramp("1d5a78", "2a7a94", "3f9dae", "66c0c0"), "a5e2d4"), ("3d2630", "6b4334", "96633f", "bd8650", "e0b070"), "74bb50"); return sh.im
+    sh.landmark(pond); sh.river(water(81, ramp("1d5a78", "2a7a94", "3f9dae", "66c0c0"), "a5e2d4"), lambda i: ivy(bridge(("3d2630", "6b4334", "96633f", "bd8650", "e0b070"), "74bb50", i), i)); return sh.im
 
 
 def frost():
@@ -326,7 +427,7 @@ def frost():
         p.put((abs(X - x - 20) < 4) & (Y > y + 19) & (Y < y + 31), "3a222c"); p.put((abs(X - x - 22) < 3) & (Y > y - 6) & (Y < y + 4), "6e4a50"); p.put((abs(X - x - 22) < 3.6) & (Y > y - 8) & (Y <= y - 5), "ffffff")
         for a, b, q in ((24, -12, 3), (28, -19, 4), (34, -27, 5)): p.puff(x + a, y + b, q, ramp("b9c9e4", "d6e2f2", "eef4fb"), None, .9)
         for x, y, h in ((50, 86, 34), (140, 92, 40), (128, 140, 30), (66, 142, 26), (150, 128, 30)): pine(p, x, y, h, r, green, snow, .4)
-    sh.landmark(lake); sh.river(water(82, ramp("1f4a78", "2f6698", "4d88ba", "69a6d0"), "bfe4f4"), ("2c2a44", "4c4660", "7b6e84", "b4b4cc", "f4faff"), "ffffff"); return sh.im
+    sh.landmark(lake); sh.river(water(82, ramp("1f4a78", "2f6698", "4d88ba", "69a6d0"), "bfe4f4"), lambda i: snowed(bridge(("2c2a44", "4c4660", "75657a", "9c90a6", "c3bccb"), "ffffff", i), i)); return sh.im
 
 
 def marsh():
@@ -396,7 +497,7 @@ def marsh():
         shroom(p, 94, 126, 34, red, r)
         for x, y, R, c in ((58, 122, 6.5, GLOWCAP), (66, 128, 4.5, GLOWCAP), (134, 122, 13, org), (120, 132, 6, vio), (76, 134, 5, red)):
             shroom(p, x, y, R, c, r, "ffffff" if c is GLOWCAP else "ffe9dc", COLD if c is GLOWCAP else STEM)
-    sh.landmark(giant); sh.river(swamp(83), ("22163a", "432a50", "6a4660", "93696c", "c39a80"), "3cc0ab"); return sh.im
+    sh.landmark(giant); sh.river(swamp(83), boardwalk); return sh.im
 
 
 def rocks(p, seed, d, rp, flat, hi):
@@ -467,7 +568,7 @@ def sky():
         for i, c in enumerate(("f27a7a", "f9a96a", "fbdc7e", "a8dc90", "84c4ee", "b0a0ec")):
             m = (rd >= 60 - i * 3) & (rd < 63 - i * 3) & (p.y < 118) & (p.a >= 0); p.c[m] = np.array(hx(c)); p.a[m] = np.where(p.a[m] >= 1, 1, .7)
         p.shade(p.oval(118, 122, 20, 6), .3, "5f86cc"); balloon(p, 104, 58, 25)
-    sh.landmark(scene); sh.river(water(85, ramp("2f6db4", "3d7fc4", "5596d4", "78b2e4"), "c6e4f8", .05, .6), ("6a4a5c", "9a6a5c", "c89468", "ecc088", "fff0cc"), "ffffff"); return sh.im
+    sh.landmark(scene); sh.river(water(85, ramp("2f6db4", "3d7fc4", "5596d4", "78b2e4"), "c6e4f8", .05, .6), lambda i: bridge(("6a4a5c", "9a6a5c", "c89468", "ecc088", "fff0cc"), "ffffff", i)); return sh.im
 
 WORLDS = dict(sky=sky, frost=frost, garden=garden, marsh=marsh, cave=cave)
 
