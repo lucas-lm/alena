@@ -1,23 +1,26 @@
 class_name Tips
 extends Control
-## The guided tour: a few big words on a card, an arrow at the control to use, and a trail on the ground where she should go.
+## The guided tour: a few big words on a card, a curved arrow to the control to use, and footprints where she should go.
 ## A tip follows from where she is, not from a list of steps, so it is still right after a detour or Undo. It never blocks anything.
 
 const TOURS := ["behind_the_hedge"]     ## the stages with tips, by file name without the number. The others show their hint
-const GOLD := Color("ffc95c")
-const INK := IconButton.INK
+const CREAM := IconButton.CREAM
+const PLUM := IconButton.PLUM
+const TAN := Color("cdb08c")
 const CALM := 0.45             ## seconds she has to stand still before the next tip comes, so that it does not flicker while she walks
-const BIG := 30                ## the size of the words on the first line of a card, and of those below
+const BIG := 28                ## the size of the words on the first line of a card, and of those below
 const SMALL := 17
 const CAP := 30.0              ## a key on the card
-const ARROW := 4.0             ## screen units for each pixel of the arrow at a control
+const PIXEL := 1.0             ## screen units for each pixel of an arrow
+const SHOE: Array[String] = [".##.", "####", "####", "####", ".##.", "....", ".##.", ".##."]
 const NOTHING := { "say": "", "more": "", "keys": "", "use": "", "goal": false }
 
 var on := false                ## this stage has tips
 var touch := false             ## speak of fingers, not of keys
 var tip := NOTHING             ## what to show now: "say" and "more" are the words, "keys" are drawn as keys, "use" is the control
 var card := Rect2()            ## where the words are
-var arrow := Rect2()           ## where the arrow at the control is, with room to bob; empty without one
+var arrow := Rect2()           ## where the arrow to the control is; empty without one
+var tip_of_arrow := Vector2.ZERO
 
 var _play: Play
 var _board: Board
@@ -33,9 +36,10 @@ var _clock := 0.0
 var _wide := false
 var _top := 0.0                ## below the buttons at the top
 var _glow := Control.new()     ## the light around the control. Only its strength changes, so it is drawn once
-var _marks := Control.new()    ## what moves: the arrows and the trail
-
-static var _picture: ImageTexture
+var _marks := Control.new()    ## what moves: the arrows and the footprints
+var _pointer: ImageTexture     ## the arrow to the control
+var _to_door: ImageTexture     ## the one to the door, and where it is
+var _door_at := Rect2()
 
 
 func _init() -> void:
@@ -98,9 +102,9 @@ func _process(delta: float) -> void:
 		if _wait <= 0.0:
 			_show()
 	# a note, such as why a shift is blocked, goes before the tip
-	modulate.a = move_toward(modulate.a, 1.0 if tip.say != "" and _play.note == "" else 0.0, delta * 6.0)
+	modulate.a = move_toward(modulate.a, 1.0 if tip.say != "" and _play.note == "" else 0.0, delta * 4.0)
 	if modulate.a > 0.0:
-		_glow.modulate.a = 0.75 + 0.25 * sin(_clock * 3.2)
+		_glow.modulate.a = 0.7 + 0.2 * sin(_clock * 2.0)
 		_marks.queue_redraw()
 
 
@@ -134,22 +138,22 @@ func _behind_the_hedge() -> Dictionary:
 	var pos := _play.now.pos
 	var home := _play.maze.start.z
 	if not _done.has("walk") and pos.z == home and not _done.has("look"):
-		return _say("Reach the door!", "Use the arrows, or tap a tile." if touch else "Use the arrow keys or WASD, or click a tile.", "walk", "ludr", true)
+		return _say("Reach the door", "Use the arrows, or tap a tile." if touch else "Use the arrow keys or WASD, or click a tile.", "walk", "ludr", true)
 	if _near_door(pos):
 		_done["passed"] = true
 	if _done.has("passed"):
 		return NOTHING
 	if pos.z != home:
 		if _near_door(Vector3i(pos.x, pos.y, home)):
-			return _say("Now shift back!", "The door is in the garden.", "shift", "Q")
+			return _say("Now shift back", "Tap once more. The door is in the garden." if touch else "The door is in the garden.", "shift", "Q")
 		_trail = _way(func(p: Vector3i) -> bool: return _near_door(Vector3i(p.x, p.y, home)))
-		return _say("Walk past the hedge!", "It is not in this world.", "walk", "ludr", true)
+		return _say("Walk past the hedge", "It is not in this world.", "walk", "ludr")
 	if _play.blocked(pos + Rules.DIRS["U"]):
 		_trail = _way(func(p: Vector3i) -> bool: return not _play.blocked(p + Rules.DIRS["U"]))
-		return _say("Blocked here!", "The red cross shows it. Try another spot.", "walk")
+		return _say("Blocked here", "The red cross shows it. Try another spot.", "walk")
 	if _done.has("look"):
-		return _say("Just a short tap!" if touch else "Just a short click!", "Holding the button only looks.", "shift", "E")
-	return _say("Swap the world!", "The hedge is in the way.", "shift", "E")
+		return _say("Just a short tap" if touch else "Just a short click", "Holding the button only looks.", "shift", "E")
+	return _say("Swap the world", "Tap to get past the hedge." if touch else "The hedge is in the way.", "shift", "E")
 
 
 ## Whether she could walk from here to the door without shifting.
@@ -188,24 +192,43 @@ func _middle(cell: Vector2i) -> Vector2:
 	return inside().position + (Vector2(cell) - Vector2(0.5, 0.5)) * _board.tile
 
 
-## The card is near the maze: below it on an upright screen, above it on a wide one. The arrow is right above its control.
+## The card is near the maze: below it on an upright screen, above it on a wide one.
+## The arrow comes from the card and ends beside its control, or above it on a wide screen, where the card is further away.
 func _place() -> void:
 	arrow = Rect2()
-	var tall := Vector2(_arrow_picture().get_size()) * ARROW
-	var at := Vector2.INF
+	_pointer = null
+	var button := Rect2()
 	if _shown.use == "shift":
 		var s := _shift_pad.spot("U")      # with two worlds there is only one button
-		at = _shift_pad.position + Vector2(s.x, s.y - s.z - 14)
+		button = Rect2(_shift_pad.position + Vector2(s.x - s.z, s.y - s.z), Vector2(s.z, s.z) * 2)
 	elif _shown.use == "walk" and _dpad.visible and not _done.has("walk"):
-		at = _dpad.position + Vector2(_dpad.arrow("u").get_center().x, -8)
-	if at != Vector2.INF:
-		arrow = Rect2(at.x - tall.x / 2, at.y - tall.y - 8, tall.x, tall.y + 8)
+		button = Rect2(_dpad.position + _dpad.arrow("u").position, _dpad.arrow("u").size)
+	if button.has_area():
+		var side := -1.0 if _shown.use == "shift" else 1.0       # it comes from the middle of the screen
+		var from := Vector2.ZERO
+		var bend := Vector2.ZERO
+		if _wide:
+			tip_of_arrow = Vector2(button.get_center().x, button.position.y - 18)
+			from = tip_of_arrow + Vector2(side * 66, -56)
+			bend = Vector2(tip_of_arrow.x, from.y)
+		else:
+			tip_of_arrow = Vector2(button.position.x if side < 0 else button.end.x, button.get_center().y - 6) + Vector2(side * 14, 0)
+			from = Vector2(tip_of_arrow.x + side * 50, _shift_pad.position.y - 32)
+			bend = Vector2(from.x, tip_of_arrow.y)
+		var drawn := _draw_arrow(from, bend, tip_of_arrow)
+		_pointer = drawn[0]
+		arrow = drawn[1]
+	if _shown.goal:
+		var at := _middle(_door()) + Vector2(0.1, -1.0) * _board.tile
+		var drawn := _draw_arrow(at + Vector2(1.15, -0.75) * _board.tile, at + Vector2(0.1, -0.8) * _board.tile, at)
+		_to_door = drawn[0]
+		_door_at = drawn[1]
 	var room := minf(size_of_screen().x - 20, 420)
 	var box := Vector2(maxf(_wide_as(_big(), _shown.say, BIG), minf(_wide_as(_small(), _shown.more, SMALL), room - 32)) + 32, 0)
 	box.y = 12 + 36 + _small().get_multiline_string_size(_shown.more, HORIZONTAL_ALIGNMENT_CENTER, box.x - 32, SMALL).y + 12
 	if _shown.keys != "":
 		box.y += CAP + 10
-	var bottom := inside().position.y - 12 - _board.tile * 0.6 if _wide else _shift_pad.position.y - 8 - tall.y - 14
+	var bottom := inside().position.y - 12 - _board.tile * 0.6 if _wide else _shift_pad.position.y - 46
 	card = Rect2((Vector2(_board.clear.get_center().x - box.x / 2, maxf(bottom - box.y, _top))).round(), box.round())
 
 
@@ -230,30 +253,39 @@ func _wide_as(font: Font, words: String, tall: int) -> float:
 func _draw() -> void:
 	if _shown.say == "":
 		return
-	draw_rect(Rect2(card.position + Vector2(0, 5), card.size).grow(3), Color(INK, 0.4))
-	_plate(card, 3, IconButton.CREAM)
+	var paper := StyleBoxFlat.new()
+	paper.bg_color = CREAM
+	paper.border_color = TAN
+	paper.set_border_width_all(2)
+	paper.set_corner_radius_all(12)
+	paper.shadow_color = Color(PLUM, 0.35)
+	paper.shadow_size = 8
+	paper.shadow_offset = Vector2(0, 3)
+	draw_style_box(paper, card)
 	var y := card.position.y + 12
-	draw_string(_big(), Vector2(card.position.x, y + 26), _shown.say, HORIZONTAL_ALIGNMENT_CENTER, card.size.x, BIG, IconButton.PLUM)
+	draw_string(_big(), Vector2(card.position.x, y + 26), _shown.say, HORIZONTAL_ALIGNMENT_CENTER, card.size.x, BIG, PLUM)
 	y += 36
-	draw_multiline_string(_small(), Vector2(card.position.x + 16, y + _small().get_ascent(SMALL)), _shown.more, HORIZONTAL_ALIGNMENT_CENTER, card.size.x - 32, SMALL, -1, INK)
+	draw_multiline_string(_small(), Vector2(card.position.x + 16, y + _small().get_ascent(SMALL)), _shown.more, HORIZONTAL_ALIGNMENT_CENTER, card.size.x - 32, SMALL, -1, PLUM)
 	var keys: String = _shown.keys
 	var x := card.get_center().x - (keys.length() * (CAP + 6) - 6) / 2
 	for k in keys:
 		var cap := Rect2(roundf(x), card.end.y - 12 - CAP, CAP, CAP)
-		_plate(cap, 2, Color("b9a58c"))
-		draw_rect(cap.grow_individual(0, 0, 0, -4), GOLD)
+		var box := StyleBoxFlat.new()
+		box.bg_color = Color("f3e4c6")
+		box.border_color = TAN
+		box.set_border_width_all(2)
+		box.border_width_bottom = 5
+		box.set_corner_radius_all(6)
+		draw_style_box(box, cap)
 		if Rules.DIRS.has(k) and k in "lrud":
-			_chevron(self, cap.get_center() - Vector2(0, 2), Vector2(Rules.DIRS[k].x, Rules.DIRS[k].y), 7, INK)
+			_draw_key(cap.get_center() - Vector2(0, 2), Vector2(Rules.DIRS[k].x, Rules.DIRS[k].y) * 6)
 		else:
-			draw_string(_small(), cap.position + Vector2(0, 20), k, HORIZONTAL_ALIGNMENT_CENTER, CAP, 20, INK)
+			draw_string(_small(), cap.position + Vector2(0, 20), k, HORIZONTAL_ALIGNMENT_CENTER, CAP, 18, PLUM)
 		x += CAP + 6
 
 
-## A box with an edge of ink and pixel corners.
-func _plate(box: Rect2, edge: int, color: Color) -> void:
-	draw_rect(box.grow_individual(edge, 0, edge, 0), INK)
-	draw_rect(box.grow_individual(0, edge, 0, edge), INK)
-	draw_rect(box, color)
+func _draw_key(at: Vector2, way: Vector2) -> void:
+	draw_colored_polygon(PackedVector2Array([at + way, at - way * 0.7 + way.orthogonal(), at - way * 0.7 - way.orthogonal()]), PLUM)
 
 
 func _draw_glow() -> void:
@@ -267,34 +299,41 @@ func _draw_glow() -> void:
 
 func _light(around: Rect2, corner: int) -> void:
 	var box := StyleBoxFlat.new()
-	box.bg_color = GOLD
-	box.set_corner_radius_all(corner + 4)
+	box.bg_color = Color("ffe9b8")
+	box.set_corner_radius_all(corner + 2)
 	box.corner_detail = 16
-	box.shadow_color = Color(GOLD, 0.6)
-	box.shadow_size = 12
-	_glow.draw_style_box(box, around.grow(4))
+	box.shadow_color = Color("ffe9b8", 0.5)
+	box.shadow_size = 10
+	_glow.draw_style_box(box, around.grow(2))
 
 
 func _draw_marks() -> void:
-	var picture := _arrow_picture()
-	var bob := roundf(4.0 + 4.0 * sin(_clock * 5.0))
-	if arrow.size.y > 0:
-		_marks.draw_texture_rect(picture, Rect2(arrow.position + Vector2(0, bob), arrow.size - Vector2(0, 8)), false)
-		if touch and _shown.use == "shift":
-			var at := arrow.position + Vector2(-72, 38 + bob)
-			_marks.draw_string_outline(_big(), at, "Tap!", HORIZONTAL_ALIGNMENT_RIGHT, 68, BIG, 10, INK)
-			_marks.draw_string(_big(), at, "Tap!", HORIZONTAL_ALIGNMENT_RIGHT, 68, BIG, IconButton.CREAM)
+	var nudge := sin(_clock * 2.4) * 2.5       # a calm push towards the control
+	if _pointer:
+		_marks.draw_texture_rect(_pointer, Rect2(arrow.position + (Vector2(0, nudge) if _wide else Vector2(-nudge if _shown.use == "walk" else nudge, 0)), arrow.size), false)
 	if _play.view != _play.now.pos.z or tip.say == "":      # what is on the ground belongs to her world
 		return
-	for i in range(1, _trail.size()):      # a light runs along the trail
-		var way := Vector2(_trail[i] - _trail[i - 1])
-		var lit := 0.55 + 0.45 * maxf(0.0, cos(_clock * 5.0 - i * 1.1))
-		_chevron(_marks, _middle(_trail[i]), way, _board.tile * 0.27, Color(INK, lit), 5.0)
-		_chevron(_marks, _middle(_trail[i]), way, _board.tile * 0.27, Color(GOLD, lit))
 	if _shown.goal:
-		var over := _middle(_trail[-1]) - Vector2(0, _board.tile * 0.45) if not _trail.is_empty() else _middle(_door()) - Vector2(0, _board.tile * 1.0)
-		var box := Vector2(picture.get_size()) * roundf(_board.tile / 16.0)
-		_marks.draw_texture_rect(picture, Rect2((over - Vector2(box.x / 2, box.y + 8 - bob)).round(), box), false)
+		_marks.draw_texture_rect(_to_door, Rect2(_door_at.position + Vector2(0, nudge), _door_at.size), false)
+	for i in range(1, _trail.size()):      # footprints, darker one after the other, as if somebody walked there
+		var way := Vector2(_trail[i] - _trail[i - 1])
+		var dark := 0.35 + 0.4 * pow(0.5 + 0.5 * cos(_clock * 2.6 - i * 0.9), 2)
+		for foot in 2:
+			var at := _middle(_trail[i]) + (way * (0.22 if foot == 0 else -0.22) + way.orthogonal() * (0.13 if foot == 0 else -0.13)) * _board.tile
+			_draw_foot(at, way, Color(PLUM, dark))
+
+
+## The print of a small shoe, in pixels. The tip of the shoe is the first row.
+func _draw_foot(at: Vector2, way: Vector2, color: Color) -> void:
+	var p := _board.tile / 32.0 * 1.4
+	for row in SHOE.size():
+		var from := SHOE[row].find("#")
+		if from < 0:
+			continue
+		var wide := SHOE[row].count("#")
+		var middle := at + (way * (SHOE.size() / 2.0 - row - 0.5) + way.orthogonal() * (from + wide / 2.0 - 2.0)) * p
+		var box := (way.abs() + way.orthogonal().abs() * wide) * p
+		_marks.draw_rect(Rect2(middle - box / 2, box), color)
 
 
 func _door() -> Vector2i:
@@ -305,29 +344,30 @@ func _door() -> Vector2i:
 	return Vector2i.ZERO
 
 
-## A solid arrow head. With an edge it is drawn a little larger, to lie below another one.
-func _chevron(on_what: CanvasItem, at: Vector2, way: Vector2, reach: float, color: Color, edge := 0.0) -> void:
-	var side := way.orthogonal()
-	var points := PackedVector2Array([at + way * reach, at - way * reach * 0.7 + side * reach, at - way * reach * 0.7 - side * reach])
-	if edge > 0.0:
-		on_what.draw_polyline(points + PackedVector2Array([points[0], points[1]]), color, edge)
-		return
-	on_what.draw_colored_polygon(points, color)
-
-
-## A thick arrow that points down, in pixels, with an edge of ink and a shaded side.
-static func _arrow_picture() -> ImageTexture:
-	if _picture:
-		return _picture
-	var rows := [5, 5, 5, 5, 5, 13, 11, 9, 7, 5, 3, 1]      # how wide each row is
-	var image := Image.create_empty(15, rows.size() + 2, false, Image.FORMAT_RGBA8)
-	for pass_number in 2:
-		for y in rows.size():
-			for x in range(7 - rows[y] / 2, 8 + rows[y] / 2):
-				if pass_number == 0:
-					for by: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-						image.set_pixelv(Vector2i(x, y + 1) + by, INK)
-				else:
-					image.set_pixel(x, y + 1, Color("fff0b8") if x == 7 - rows[y] / 2 else (Color("e89a3c") if x >= 7 + rows[y] / 2 - 1 and rows[y] > 1 else GOLD))
-	_picture = ImageTexture.create_from_image(image)
-	return _picture
+## A curved arrow, as if drawn with a brush: thin where it starts, thicker at the head. Returns the picture and where it goes.
+func _draw_arrow(from: Vector2, bend: Vector2, to: Vector2) -> Array:
+	var dots: Array[Vector3] = []      # x, y and radius, in its own pixels
+	for i in 91:
+		var t := i / 90.0
+		var at := from.lerp(bend, t).lerp(bend.lerp(to, t), t)
+		dots.append(Vector3(at.x, at.y, lerpf(1.5, 2.7, t)))
+	var back := (bend - to).normalized()
+	for side: float in [-1.0, 1.0]:
+		for i in 13:
+			var t := i / 12.0
+			var at := to + back.rotated(side * lerpf(0.95, 0.72, t)) * t * 16.0
+			dots.append(Vector3(at.x, at.y, lerpf(2.7, 1.7, t)))
+	var box := Rect2(from, Vector2.ZERO)
+	for dot in dots:
+		box = box.expand(Vector2(dot.x, dot.y))
+	box = Rect2((box.position / PIXEL).floor() * PIXEL, (box.size / PIXEL).ceil() * PIXEL).grow(6)
+	var image := Image.create_empty(int(box.size.x / PIXEL), int(box.size.y / PIXEL), false, Image.FORMAT_RGBA8)
+	for edge: float in [1.8, 0.0]:
+		for dot in dots:
+			var at := (Vector2(dot.x, dot.y) - box.position) / PIXEL
+			var reach := (dot.z + edge) / PIXEL
+			for y in range(floori(at.y - reach), ceili(at.y + reach) + 1):
+				for x in range(floori(at.x - reach), ceili(at.x + reach) + 1):
+					if Vector2(x + 0.5, y + 0.5).distance_to(at) <= reach and Rect2i(Vector2i.ZERO, image.get_size()).has_point(Vector2i(x, y)):
+						image.set_pixel(x, y, PLUM if edge > 0.0 else CREAM)
+	return [ImageTexture.create_from_image(image), box]

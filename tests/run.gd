@@ -239,7 +239,7 @@ func _run() -> void:
 	await process_frame
 	check(not title.visible and main.get_node("%Hud").visible and main.stage == 0, "Enter starts stage 1")
 	var first: Tips = main.get_node("%Tips")
-	check(first.tip.say == "Reach the door!" and "WASD" in first.tip.more, "stage 1 starts with the goal and how to walk: %s" % first.tip)
+	check(first.tip.say == "Reach the door" and "WASD" in first.tip.more, "stage 1 starts with the goal and how to walk: %s" % first.tip)
 	_check_controls(main, "right after the start")
 
 	# every stage can be read, written back and solved in the number of steps it claims
@@ -753,8 +753,8 @@ func _check_tips(main: Control) -> void:
 	var tips: Tips = main.get_node("%Tips")
 	board.still = true
 	# the moves, what the tip says then, which control it is about, and how long the trail is
-	var ways := [["", "Reach the door!", "walk", 0], ["l", "Swap the world!", "shift", 0], ["lu", "Blocked here!", "walk", 2], ["U", "Walk past the hedge!", "walk", 4],
-		["Urr", "Walk past the hedge!", "walk", 2], ["Urrr", "Now shift back!", "shift", 0], ["UrrrD", "", "", 0], ["lUD", "Swap the world!", "shift", 0], ["UrrrrD", "", "", 0]]
+	var ways := [["", "Reach the door", "walk", 0], ["l", "Swap the world", "shift", 0], ["lu", "Blocked here", "walk", 2], ["U", "Walk past the hedge", "walk", 4],
+		["Urr", "Walk past the hedge", "walk", 2], ["Urrr", "Now shift back", "shift", 0], ["UrrrD", "", "", 0], ["lUD", "Swap the world", "shift", 0], ["UrrrrD", "", "", 0]]
 	for screen: Vector2i in [Vector2i(360, 640), Vector2i(390, 664), Vector2i(1080, 2340), Vector2i(844, 390), Vector2i(667, 375), Vector2i(768, 1024), Vector2i(800, 800), Vector2i(1000, 760)]:
 		main.touch = screen != Vector2i(1000, 760)
 		root.size = screen
@@ -780,8 +780,15 @@ func _check_tips(main: Control) -> void:
 					continue
 				check(Rect2(Vector2.ZERO, main.size).encloses(box) and not box.intersects(inside), "%s the card and the arrow are clear of the maze: %s, %s" % [what, box, inside])
 				for c in _controls(main):
-					# the corner of the buttons beside their round window is empty
-					check(c.name == "ShiftPad" and box == tips.arrow or not box.intersects(c.get_global_rect()), "%s %s is not covered: %s" % [what, c.name, box])
+					if box != tips.arrow or c.name not in ["DPad", "ShiftPad"]:
+						check(not box.intersects(c.get_global_rect()), "%s %s is not covered: %s" % [what, c.name, box])
+			# the arrow may use the empty corners of the controls, but not lie on a button
+			var arrows: DPad = main.get_node("%DPad")
+			var pad: ShiftPad = main.get_node("%ShiftPad")
+			var window := pad.global_position + Vector2(pad.spot("U").x, pad.spot("U").y)
+			check(not tips.arrow.has_area() or tips.tip_of_arrow.distance_to(window) > pad.spot("U").z + 5, "%s the arrow stays off the shift button" % what)
+			for dir: String in DPad.SPOTS:
+				check(not arrows.visible or not tips.arrow.has_area() or not tips.arrow.grow(-4).intersects(Rect2(arrows.global_position + arrows.arrow(dir).position, arrows.arrow(dir).size)), "%s the arrow stays off the walking buttons" % what)
 			check(not tips.arrow.has_area() or not tips.card.intersects(tips.arrow), "%s the arrow is clear of the card" % what)
 	# a tip goes at once when it is done, and the next one waits until she stands still
 	main.open_stage(0)
