@@ -26,6 +26,9 @@ uniform float aurora = 0.0;
 uniform vec4 abyss : source_color = vec4(0.1, 0.1, 0.2, 1.0);   // the bottom of a cliff
 uniform vec4 mist : source_color = vec4(0.5, 0.6, 0.7, 1.0);    // and what drifts there
 uniform vec4 glare = vec4(0.0);      // water that shines on its banks: the colour, and how strong it is
+uniform float rise = 7.0;           // how high the ground is above the water, in dots
+uniform vec4 foam : source_color = vec4(1.0, 1.0, 1.0, 0.3);    // where the water meets the bank
+uniform float ember = 0.0;          // how strongly the foot of the bank glows
 uniform float tint = 0.3;            // on dark ground a lamp adds light; on bright ground it only warms it, or it would burn out
 const int LAMPS = 12;              // Scenery.LAMPS: the door and the landmarks
 uniform int lamps = 0;
@@ -143,13 +146,15 @@ void fragment() {
 		if (water && river.z * 2.0 > river.x) {
 			COLOR = vec4(down_the_cliff(p, dots), 1.0);
 		} else if (water) {
-			if (wet(p - vec2(0.0, 7.0)).x <= 0.5) {               // the bank behind it, and its edge
+			if (wet(p - vec2(0.0, rise)).x <= 0.5) {              // the bank behind it, and its edge
 				COLOR = from_sheet(3.0, p);
+				float down = to_edge(p, vec2(0.0, -1.0), rise) / rise;
 				COLOR.rgb *= 0.8;
+				COLOR.rgb = mix(COLOR.rgb, foam.rgb, ember * floor(clamp((down - 0.45) * 6.0 + dots * 0.9, 0.0, 3.0)) / 3.0);
 			} else {
 				COLOR = texelFetch(sheet, ivec2(768, 320) + (ivec2(floor(p)) & ivec2(255)), 0);
-				if (wet(p - vec2(0.0, 9.0)).x <= 0.5 || river.x < 0.5 + 2.0 / SPAN) {
-					COLOR.rgb = mix(COLOR.rgb, vec3(1.0), 0.3);   // foam
+				if (wet(p - vec2(0.0, rise + 2.0)).x <= 0.5 || river.x < 0.5 + 2.0 / SPAN) {
+					COLOR.rgb = mix(COLOR.rgb, foam.rgb, foam.a);
 				}
 			}
 		} else if (path) {

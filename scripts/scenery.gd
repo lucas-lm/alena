@@ -20,7 +20,8 @@ const APART := 9               ## at least this many tiles between two landmarks
 const WARM := Color(1, 0.75, 0.35)
 
 ## The light of each world is the hour of its landscape on the title screen.
-## sun, shade and deep: the colour of the light, of a shadow, and of what is far from the paths. The rest is explained in the shader.
+## sun, shade and deep: the colour of the light, of a shadow, and of what is far from the paths. The rest is explained in the shader, but
+## swamp: things grow in the water. ridge: a bridge here is no wood but the ground itself, a low ridge of rock.
 const LOOKS: Array[Dictionary] = [
 	{ abyss = Color("3f7cc0"), mist = Color("b9dbf6"),
 		sun = Vector3(1.03, 1.0, 0.95), shade = Vector3(0.70, 0.70, 0.94), deep = Vector3(0.80, 0.88, 1.0), tint = 0.10,
@@ -33,10 +34,11 @@ const LOOKS: Array[Dictionary] = [
 		beams = Color(1, 0.84, 0.51, 0.16), edge = Vector2(1.2, 4.4) },
 	{ abyss = Color("120c2c"), mist = Color("4a3a86"),
 		sun = Vector3(0.92, 0.80, 1.0), shade = Vector3(0.47, 0.40, 0.72), deep = Vector3(0.46, 0.38, 0.68), tint = 0.30, edge = Vector2(1, 4),
-		glare = Color(0.31, 0.94, 0.78, 0.14) },
+		glare = Color(0.52, 0.86, 0.48, 0.10), rise = 5.0, foam = Color(0.30, 0.45, 0.28, 0.75), swamp = true },
 	{ abyss = Color("150a14"), mist = Color("6a2a26"),
 		sun = Vector3(0.92, 0.80, 0.85), shade = Vector3(0.62, 0.56, 0.68), deep = Vector3(0.55, 0.42, 0.56), tint = 0.30,
-		edge = Vector2(2.5, 3.5), rim = Color("a27c72"), rim_width = 1.6, glare = Color(1, 0.45, 0.14, 0.55) },
+		edge = Vector2(2.5, 3.5), rim = Color("a27c72"), rim_width = 1.6, glare = Color(1, 0.45, 0.14, 0.55),
+		rise = 12.0, foam = Color(1, 0.82, 0.42, 0.6), ember = 0.6, ridge = true },
 ]
 const SHEETS: Array[Texture2D] = [
 	preload("res://art/worlds/sky.png"), preload("res://art/worlds/frost.png"), preload("res://art/worlds/garden.png"),
@@ -46,6 +48,8 @@ const NOISE := preload("res://art/noise.png")
 var maze: Maze
 var z := 0
 var part := Rect2i()           ## the tiles in the picture. It goes on past the map, where everything is wall
+
+var fog: Array[Vector2i] = []  ## the tiles in the middle of a bank of fog, which WorldLayer draws because it moves
 
 var _ground := Node2D.new()
 var _things := Node2D.new()
@@ -90,15 +94,19 @@ func paint(m: Maze, map: int, tiles: Rect2i) -> void:
 	_lamps.clear()
 	_small_lamps.clear()
 	_rows.clear()
+	fog.clear()
 	_place_landmarks()
 	_place_things()
-	_place_bridges()
+	if LOOKS[maze.worlds[z]].get("swamp", false):
+		_place_swamp()
+	if not _ridge():
+		_place_bridges()
 	_light_door()
 	var image := Image.create_empty(_wide, _tall, false, Image.FORMAT_RGBA8)
 	for i in _open.size():
 		var tile := _tile(i % _wide - FAR, i / _wide - FAR)
-		image.set_pixel(i % _wide, i / _wide, Color(_open[i] / 255.0, minf(_away[i] / FAR, 1.0), float(tile in "wv="),
-			(2.0 * float(tile == "=") + float(_gap(i % _wide - FAR, i / _wide - FAR) == "v")) / 3.0))
+		image.set_pixel(i % _wide, i / _wide, Color(_open[i] / 255.0, minf(_away[i] / FAR, 1.0), float(tile in "wv" or tile == "=" and not _ridge()),
+			(2.0 * float(tile == "=" and not _ridge()) + float((tile != "=" or not _ridge()) and _gap(i % _wide - FAR, i / _wide - FAR) == "v")) / 3.0))
 	var cells := ImageTexture.create_from_image(image)
 	var look := LOOKS[maze.worlds[z]]
 	var spots := PackedVector4Array()
@@ -109,7 +117,7 @@ func paint(m: Maze, map: int, tiles: Rect2i) -> void:
 	for layer: Node2D in [_ground, _things]:
 		layer.position = -part.position * T
 		var material: ShaderMaterial = layer.material
-		for key: String in ["sun", "shade", "deep", "tint", "beams", "aurora", "edge", "rim", "rim_width", "glare", "abyss", "mist"]:
+		for key: String in ["sun", "shade", "deep", "tint", "beams", "aurora", "edge", "rim", "rim_width", "glare", "abyss", "mist", "rise", "foam", "ember"]:
 			material.set_shader_parameter(key, look.get(key))
 		material.set_shader_parameter("ground", layer == _ground)
 		material.set_shader_parameter("cells", cells)
@@ -231,6 +239,43 @@ func _gap(x: int, y: int) -> String:
 			if next in "wv":
 				return next
 	return "w"
+
+
+## Whether a bridge in this world is a ridge of rock. The shader paints it, as ground.
+func _ridge() -> bool:
+	return LOOKS[maze.worlds[z]].get("ridge", false)
+
+
+## Leaves, tussocks and dead wood in the water, clear of its banks and of the bridges. What is high needs water behind it too.
+func _place_swamp() -> void:
+	var free := func(at: Vector2, wide: float, up: float, down: float) -> bool:
+		for x: float in [-wide, 0.0, wide]:
+			for y: float in [-up, -up / 2.0, 0.0, down]:
+				if _tile(floori((at.x + x) / T), floori((at.y + y) / T)) != "w":
+					return false
+		return true
+	var from := Vector2(part.position) * T
+	var high: Array[Vector2] = []
+	for layer: Array in [[62.0, 11, true], [31.0, 12, false]]:     # first the high things, then leaves around them
+		var step: float = layer[0]
+		for j in ceili(part.size.y * T / step) + 1:
+			for i in ceili(part.size.x * T / step) + 1:
+				var n := hash(Vector4i(i, j, layer[1], z))
+				var at := from.snappedf(step) + (Vector2(i, j) + Vector2((n & 255) / 255.0, (n >> 8 & 255) / 255.0) * 0.8) * step
+				var pick := n >> 16 & 0xff
+				if layer[2]:
+					if pick % 4 < 3 and free.call(at, 15.0, 48.0, 14.0):
+						high.append(at)
+						_add([22, 24, 23, 26, 25, 22, 23][pick % 7], at)
+				elif pick % 5 < 3 and free.call(at, 13.0, 22.0, 14.0) and high.all(func(h: Vector2) -> bool: return h.distance_to(at) > 26.0):
+					_add(19 + pick % 3, at)
+	for y in range(0, maze.height, 2):
+		for x in maze.width:
+			var clear := hash(Vector3i(x, y, z)) % 3 > 0
+			for i in 15:
+				clear = clear and _tile(x + i % 5 - 2, y + i / 5 - 1) == "w"
+			if clear:
+				fog.append(Vector2i(x, y))
 
 
 ## Bridges lie over water or a cliff. Which piece it is comes from the tiles around it, so a gap in the bridge gets broken ends.

@@ -1,6 +1,6 @@
 # 0024: Bridges over a river, for the last stage of the first part
 
-- Status: Accepted
+- Status: Accepted, changed in part by [0026](0026-a-swamp-and-a-ridge-over-lava.md)
 - Date: 2026-12-28
 
 ## Why

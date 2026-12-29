@@ -28,6 +28,9 @@ This file has what the code does not show.
 - The stages are made one at a time with the owner, starting from five. The older ones were taken out. ([0016](docs/decisions/0016-start-again-with-five-stages.md))
 - The first part ends with stage 6: four worlds, a river through all of them, and bridges that she crosses by shifting. Still soft, no hazards.
   ([0024](docs/decisions/0024-bridges-over-a-river.md))
+- Bridges cross cliffs too. A cliff only blocks her: she cannot fall in. ([0025](docs/decisions/0025-bridges-over-cliffs-too.md))
+- The water of the marsh is a swamp with fog. Over lava there is no wood, but a ridge of rock. Each crossing of stage 6 is about one
+  thing, and the last one is a calm walk. ([0026](docs/decisions/0026-a-swamp-and-a-ridge-over-lava.md))
 - Finishing everything leads to a small ending of its own, and the title screen does not change after it. ([0018](docs/decisions/0018-an-ending-of-its-own.md))
 - The worlds are painted from the map, each at the hour of its landscape on the title screen. Nothing among the walls hides a path.
   ([0019](docs/decisions/0019-worlds-painted-from-the-map.md))

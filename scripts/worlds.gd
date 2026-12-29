@@ -10,9 +10,9 @@ const ALL: Array[Dictionary] = [
 	{ name = "Garden", back = Color("28503a"), floor = Color("e9c794"), wall = Color("2d7349"), block = "a hedge",
 		river = "the river", water = Color("3f9dae"), wood = Color("96633f") },
 	{ name = "Marsh",  back = Color("54395f"), floor = Color("b9bd77"), wall = Color("463070"), block = "a mushroom",
-		river = "dark water", water = Color("2c5a9a"), wood = Color("93696c") },
+		river = "the swamp", water = Color("35584a"), wood = Color("93696c") },
 	{ name = "Cave",   back = Color("6b352c"), floor = Color("cd906c"), wall = Color("33202d"), block = "rock",
-		river = "lava", water = Color("f0641f"), wood = Color("5d4048") },
+		river = "lava", water = Color("f0641f"), wood = Color("e0a888") },
 ]
 const TILES := {
 	".": ["Floor", "Safe to walk on."],
@@ -25,9 +25,9 @@ const TILES := {
 	"x": ["Spikes", "Down for two steps, up for one. White tips mean they rise next. They stay down while you stand on them."],
 	"k": ["Key", "Opens every door in the stage."],
 	"D": ["Door", "A wall until you have the key."],
-	"w": ["River", "It runs through the worlds, and blocks walking and shifting. Look for a bridge."],
+	"w": ["Water", "A river, a swamp or lava. It blocks walking and shifting. Look for a bridge."],
 	"v": ["Cliff", "Too deep to climb down. It blocks walking and shifting. Look for a bridge."],
-	"=": ["Bridge", "Safe to walk on. Where it is broken, the world above or below may have the next piece."],
+	"=": ["Bridge", "Safe to walk on. Where it is broken, the world above or below may have the next piece. Over lava it is a ridge of rock."],
 }
 const ROWS := "S*~+kDdx"      ## rows of art/things.png; "d" is an open door. The exit is in art/doors.png, one for each world
 const HOME := { "*": 1, "~": 3, "x": 4 }   ## the world a tile's icon is shown in
@@ -35,6 +35,7 @@ const THINGS := preload("res://art/things.png")
 const DOORS := preload("res://art/doors.png")
 const DOOR := Vector2(44, 54)
 const WINDOWS := preload("res://art/windows.png")
+const FOG := preload("res://art/fog.png")      ## three banks of fog, one below the other
 const LAMP := preload("res://art/lamp.png")
 const ALENA := preload("res://art/alena.png")
 const HER := Vector2(44, 44)                ## one picture in alena.png
@@ -69,7 +70,10 @@ static func draw_icon(on: CanvasItem, tile: String, at: Vector2, zoom: float, wo
 			on.draw_texture_rect_region(sheet, Rect2(at + Vector2(0, 8 + i * 3) * zoom, Vector2(16, 3) * zoom), Rect2(832, 64 + i * 6, 32, 6), Color(1, 1, 1, 1.0 - i * 0.3))
 	elif tile in "w=":
 		on.draw_texture_rect_region(sheet, Rect2(at + Vector2(0, 4) * zoom, Vector2(16, 16) * zoom), Rect2(Scenery.WATER, Vector2(32, 32)))
-		if tile == "=":
+		if tile == "=" and Scenery.LOOKS[w].get("ridge", false):
+			on.draw_texture_rect_region(sheet, Rect2(at + Vector2(0, 6) * zoom, Vector2(16, 6) * zoom), Rect2(64, 64, 32, 12))
+			on.draw_texture_rect_region(sheet, Rect2(at + Vector2(0, 12) * zoom, Vector2(16, 5) * zoom), Rect2(832, 64, 32, 10))
+		elif tile == "=":
 			on.draw_texture_rect_region(sheet, Rect2(at + Vector2(0, 2) * zoom, Vector2(16, 18) * zoom), Rect2(Scenery.BRIDGE + Vector2(16, 12), Vector2(32, 36)))
 	elif tile == "E":
 		on.draw_texture_rect_region(DOORS, Rect2(at + Vector2(0.4, 0.4) * zoom, DOOR * 0.345 * zoom), door_region(w))

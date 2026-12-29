@@ -119,9 +119,9 @@ class Sheet:
         if slot is not None: s.n = slot
         p = Pic(64, 64); draw(p); s.im.paste(p.image(), (s.n % 16 * 64, 256 + s.n // 16 * 64)); s.n += 1
     def landmark(s, draw): p = Pic(192, 192); draw(p); s.im.paste(p.image(), (0, 384))
-    def river(s, water, wood, moss):
+    def river(s, water, wood=None, moss=None):          # without wood there are no bridges: see ridge in Scenery.LOOKS
         s.im.paste(water.image(), (768, 320))
-        for i in range(8): s.im.paste(bridge(wood, moss, i).image(), (192 + i * 64, 384))
+        for i in range(8 if wood else 0): s.im.paste(bridge(wood, moss, i).image(), (192 + i * 64, 384))
 
 
 # ---- Things ----
@@ -187,6 +187,24 @@ def water(seed, rp, light, low=.12, high=.62, flow=1.6, streaks=34):
         n = r.integers(4, 9); q = rp[-1] * .55 + np.array(hx(light)) * .45
         for k in range(n): p.px(x + k, y + (k in (0, n - 1)), q)
     return p
+
+def swamp(seed):
+    """Still and dark, with a skin of duckweed that is torn open here and there."""
+    p, r = tile(seed); p.put(p.a < 1, p.quant(.1 + .8 * (.6 * p.noise(seed, 34) + .4 * p.noise(seed + 1, 12)), ramp("1b2238", "20303f", "284445", "35584a"), .5))
+    weed = .62 * p.noise(seed + 2, 34) + .38 * p.noise(seed + 3, 9); fine = p.noise(seed + 4, 1.4)
+    mat = weed + (fine - .5) * .34 > .63            # whole mats, that fall apart into single leaves at their edge
+    p.put(np.roll(mat, 1, 0), "1c3036"); p.put(mat, p.quant(.12 + (weed - .55) * 1.7 + (p.noise(seed + 5, 2) - .5) * .7, ramp("35593f", "4c7446", "689050", "8db05c"), .5))
+    for x, y in p.spots(seed + 6, 40):                # a little light on the water
+        if weed[int(y) % 256, int(x) % 256] < .5:
+            for k in range(r.integers(4, 9)): p.px(x + k, y, "5d8a80")
+    return p
+
+def fog(i):
+    """A bank of fog, white and see-through, in steps like the lamp."""
+    p = Pic(192, 64); q = 1 - np.hypot((p.x + .5 - 96) / 96, (p.y + .5 - 32) / 32)
+    v = np.clip(q * 1.7, 0, 1) * np.clip(-.1 + 1.7 * (.6 * p.noise(300 + i, 34, 9) + .4 * p.noise(310 + i, 13, 4)), 0, 1)
+    p.c[:] = 255; p.a = np.floor(np.clip(v * 6 + p.bay * .9, 0, 6)) / 6
+    return p.image()
 
 def bridge(wood, moss, i):
     """One tile of a bridge in a box of 64: the deck is 32 x 32 in the middle, and what hangs below it reaches further down.
@@ -335,12 +353,50 @@ def marsh():
             for j in range(hh): p.px(X, 59 - j, "5f8250" if k % 2 else "4a6a52")
             for j in range(5): p.px(X, 59 - hh - j, "a8683f"); p.px(X + 1, 59 - hh - j, "7a4636")
     for i in range(2): sh.thing(lambda p, i=i: reeds(p, i))        # 17, 18
+    r2 = np.random.default_rng(91); pad = ("2f5a44", "4c8050", "74a85c", "a4cc74")
+    def pads(p, i):                                   # leaves that lie flat on the swamp, some with a flower
+        for a, b, R in (((0, 0, 7), (11, 4, 4.5)), ((0, 0, 5.5), (-9, 3, 4), (6, 6, 3.5)), ((0, 0, 8.5),))[i]:
+            x, y = 32 + a, 52 + b; m = p.oval(x, y, R, R * .62) & ~((p.x > x) & (abs(p.y - y + (p.x - x) * .35) < 1))
+            p.put(p.oval(x, y + 1.6, R, R * .62), "18263a"); p.put(m, pad[1]); p.put(m & (p.y < y - R * .1) , pad[2]); p.put(m & (p.y < y - R * .42), pad[3])
+        if i == 0:
+            x, y = 30, 50
+            for k, c in ((-3, "e08ab8"), (3, "c46aa4"), (-1, "ffd0e4"), (1, "f5a8cc")):
+                for j in range(4): p.px(x + k * (1 + j * .25), y - j, c)
+            p.px(x, y - 1, "ffe27a"); p.px(x, y - 2, "ffe27a")
+    for i in range(3): sh.thing(lambda p, i=i: pads(p, i))         # 19-21
+    def tuft(p, i):                                   # a tussock: a wet lump of moss with long grass and a few reeds
+        p.put(p.oval(32, 57, 12, 4.4), "18263a"); p.puff(32, 54, 9.5, ramp("27403c", "36574a", "4c7550", "6d9858"), None, .5, bumps=6, seed=i)
+        for k in range(13):
+            hh = int(r2.integers(7, 15)); lean = (k - 6) * .55
+            for j in range(hh): p.px(26 + k + lean * (j / hh) ** 2 * 1.6, 53 - j, ("4a6a52", "6d8f4e", "93b45e")[(k + (j > hh * .6)) % 3])
+        for k in (0, 1) if i else (0, 1, 2):
+            X = 28 + k * 4 + i * 2; hh = 17 + (k * 5 + i * 3) % 7
+            for j in range(hh): p.px(X, 53 - j, "5f8250")
+            for j in range(5): p.px(X, 53 - hh - j, "a8683f"); p.px(X + 1, 53 - hh - j, "7a4636")
+    for i in range(2): sh.thing(lambda p, i=i: tuft(p, i))         # 22, 23
+    bark = ("2a2038", "4a3a4c", "6e5a60", "94807a")
+    def snag(p, i):                                   # a dead tree that stands in the water
+        p.put(p.oval(33, 57, 9, 3), "18263a")
+        def limb(x, y, n, dx, w):
+            for j in range(n):
+                q = w * (1 - j / n * .7)
+                for k in range(int(-q), int(q) + 1): p.px(x + dx * j + k, y - j, bark[3 if k < -q * .3 else 2 if k < q * .4 else 1])
+        limb(32, 57, 27 if i else 20, .12 if i else -.15, 3.4); limb(33, 44, 12, .8, 1.5); limb(32, 40, 9, -.9, 1.2)
+        for k in range(-5, 6): p.px(32 + k, 57 + (abs(k) < 4), "4c7446" if k % 3 else "8db05c")
+    for i in range(2): sh.thing(lambda p, i=i: snag(p, i))         # 24, 25
+    def log(p):
+        p.put(p.oval(33, 56, 17, 4), "18263a")
+        for k in range(-15, 15):
+            for j in range(6): p.px(32 + k, 50 + j + k // 9, bark[(3, 2, 2, 1, 1, 0)[j]])
+        p.put(p.oval(47, 54, 2.4, 3.2), bark[3]); p.put(p.oval(47, 54, 1.2, 1.8), bark[1])
+        for k in (-12, -11, -10, -6, -5, 1, 2, 3, 4): p.px(32 + k, 50 + k // 9, "8db05c"); p.px(32 + k, 51 + k // 9, "689050")
+    sh.thing(log)                                     # 26
     def giant(p):
         for x, y, R, c in ((62, 78, 10, vio), (132, 74, 12, org)): shroom(p, x, y, R, c, r)
         shroom(p, 94, 126, 34, red, r)
         for x, y, R, c in ((58, 122, 6.5, GLOWCAP), (66, 128, 4.5, GLOWCAP), (134, 122, 13, org), (120, 132, 6, vio), (76, 134, 5, red)):
             shroom(p, x, y, R, c, r, "ffffff" if c is GLOWCAP else "ffe9dc", COLD if c is GLOWCAP else STEM)
-    sh.landmark(giant); sh.river(water(83, ramp("1b1440", "28205a", "2f3c78", "2c6a86"), "5fd0b8", .05, .66), ("22163a", "432a50", "6a4660", "93696c", "c39a80"), "3cc0ab"); return sh.im
+    sh.landmark(giant); sh.river(swamp(83), ("22163a", "432a50", "6a4660", "93696c", "c39a80"), "3cc0ab"); return sh.im
 
 
 def rocks(p, seed, d, rp, flat, hi):
@@ -378,7 +434,7 @@ def cave():
         p.put(lv, p.quant(.18 + .75 * (1 - f) + .34 * (p.noise(77, 15, 6) - .5), ramp("8a1f1c", "c0321f", "e8581f", "fb8f2a", "ffc24a", "ffeb9a"), .5)); p.put(lv & ~np.roll(lv, 4, 0), "5e1a1c")
         p.put((abs(p.noise(78, 16, 8) - .5) < .035) & lv & (f > .35), "ffeb9a")
         crystal(p, 142, 134, 24, VIOLET, r, 6); crystal(p, 48, 72, 15, TEAL, r, 4)
-    sh.landmark(lava); sh.river(water(84, ramp("8a1f1c", "c0321f", "e8581f", "fb8f2a", "ffc24a"), "ffeb9a", .05, .72, 1.1), ("1c1018", "3a2630", "5d4048", "8a6660", "b98f7c"), "ff9a4a"); return sh.im
+    sh.landmark(lava); sh.river(water(84, ramp("8a1f1c", "c0321f", "e8581f", "fb8f2a", "ffc24a"), "ffeb9a", .05, .72, 1.1)); return sh.im
 
 
 def balloon(p, cx, cy, R):
@@ -540,6 +596,7 @@ def main(names):
     if names: return
     noise_map().save(ART / "noise.png")
     lamp().save(ART / "lamp.png")
+    f = Image.new("RGBA", (192, 64 * 3)); [f.paste(fog(i), (0, 64 * i)) for i in range(3)]; f.save(ART / "fog.png")
     d = Image.new("RGBA", (44 * 5, 54)); [d.paste(door(n), (i * 44, 0)) for i, n in enumerate(WORLDS)]; d.save(ART / "doors.png")
     w = Image.new("RGBA", (112 * 5, 202)); [w.paste(window(n, R), (i * 112, y)) for i, n in enumerate(WORLDS) for R, y in ((54, 0), (43, 112))]; w.save(ART / "windows.png")
     h = Image.new("RGBA", (N * 3, N * 5))
