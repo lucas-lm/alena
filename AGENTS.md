@@ -31,6 +31,7 @@ This file has what the code does not show.
 - Bridges cross cliffs too. A cliff only blocks her: she cannot fall in. ([0025](docs/decisions/0025-bridges-over-cliffs-too.md))
 - The water of the marsh is a swamp with fog. Over lava there is no wood, but a ridge of rock. Each crossing of stage 6 is about one
   thing, and the last one is a calm walk. ([0026](docs/decisions/0026-a-swamp-and-a-ridge-over-lava.md))
+- Every world has its own kind of bridge. What grows on it stays at its sides. ([0027](docs/decisions/0027-bridges-of-their-world.md))
 - Finishing everything leads to a small ending of its own, and the title screen does not change after it. ([0018](docs/decisions/0018-an-ending-of-its-own.md))
 - The worlds are painted from the map, each at the hour of its landscape on the title screen. Nothing among the walls hides a path.
   ([0019](docs/decisions/0019-worlds-painted-from-the-map.md))
