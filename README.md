@@ -115,7 +115,7 @@ GitHub Pages. It needs one setting, once: Settings > Pages > Source > **GitHub A
 | `scripts/air.gd` | What drifts and lives in the air of each world: snow, leaves, butterflies, fireflies |
 | `scripts/worlds.gd` | Names, colours and pictures of the worlds and tiles |
 | `scripts/main.gd` | Everything that floats over the maze, where it goes on phones and computers, and the pause menu |
-| `scripts/tips.gd` | The guided tour: the tips of stage 1, and the glow around the control they are about |
+| `scripts/tips.gd` | The guided tour: the cards of stage 1, the arrows that point at things, and the trail on the ground |
 | `scripts/title.gd`, `landscape.gd` | The title screen, the ending, and the worlds seen from the side behind it |
 | `scripts/stage_album.gd` | The album to pick a stage from |
 | `scripts/credits.gd` | The credits, and the licences that have to come with the game |

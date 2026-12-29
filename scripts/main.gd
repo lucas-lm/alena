@@ -22,9 +22,8 @@ func _ready() -> void:
 	_best.load(records)
 	_forget_numbers()
 	_board.setup(_play)
-	%Tips.setup(_play, %DPad, %ShiftPad)      # before _refresh is connected, so that it finds the tip that fits
+	%Tips.setup(_play, _board, %DPad, %ShiftPad)
 	_play.changed.connect(_refresh)
-	%Tips.changed.connect(_show_words)
 	_play.animate.connect(_on_move)
 	_play.ended.connect(_on_ended)
 	_play.spotted.connect(func() -> void:
@@ -449,7 +448,8 @@ func _layout() -> void:
 		var tools := Vector2(room.x + EDGE, head) if beside else Vector2(EDGE, head + room.y + 6)
 		_put(%Scroll, tools, Vector2(size.x - EDGE, bottom) - tools)
 	if not building:
-		%Tips.refit()
+		%DPad.visible = not _wide or touch
+		%Tips.refit(_wide, over)
 	_fit_help()
 
 
@@ -543,26 +543,16 @@ func _refresh() -> void:
 	%Steps.text = "%d %s%s" % [now.steps, "step" if now.steps == 1 else "steps", ", has key" if now.key else ""]
 	%Undo.disabled = _play.past.is_empty()
 	%Restart.disabled = now.steps == 0
-	_show_words()
+	var words := _play.note
+	if words == "" and now.poison > 0:
+		words = "Poison: %d %s left" % [now.poison, "move" if now.poison == 1 else "moves"]
+	elif words == "" and now.steps == 0 and stage >= 0 and not %Tips.on:
+		words = stages[stage].hint
+	_toast("" if now.over() else words, Color("ffb3e6") if now.poison > 0 and _play.note == "" else Color.WHITE)
 	var rest := 0.3 if now.over() else 1.0
 	%DPad.modulate.a = rest
 	%ShiftPad.modulate.a = rest
 	_show_say()
-
-
-## What to say over the world: a note or the poison count, otherwise the tip that fits, or the hint until her first step.
-func _show_words() -> void:
-	if _board.building or _play.now == null:
-		return
-	var now := _play.now
-	var words := _play.note
-	if words == "" and now.poison > 0:
-		words = "Poison: %d %s left" % [now.poison, "move" if now.poison == 1 else "moves"]
-	elif words == "" and %Tips.on:
-		words = %Tips.words
-	elif words == "" and now.steps == 0 and stage >= 0:
-		words = stages[stage].hint
-	_toast("" if now.over() else words, Color("ffb3e6") if now.poison > 0 and _play.note == "" else Color.WHITE)
 
 
 ## How to play, for the guide: with fingers or with keys.

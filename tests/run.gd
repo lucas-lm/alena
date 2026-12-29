@@ -238,7 +238,8 @@ func _run() -> void:
 	tap(KEY_ENTER)
 	await process_frame
 	check(not title.visible and main.get_node("%Hud").visible and main.stage == 0, "Enter starts stage 1")
-	check("glowing door" in main._words and "WASD" in main._words, "stage 1 starts with the goal and how to walk: %s" % main._words)
+	var first: Tips = main.get_node("%Tips")
+	check(first.tip.say == "Reach the door!" and "WASD" in first.tip.more, "stage 1 starts with the goal and how to walk: %s" % first.tip)
 	_check_controls(main, "right after the start")
 
 	# every stage can be read, written back and solved in the number of steps it claims
@@ -745,15 +746,16 @@ func _run() -> void:
 	quit(mini(_failed, 1))
 
 
-## The tips of stage 1 fit what she does, also after a detour, and never cover the maze.
+## The tips of stage 1 fit what she does, also after a detour. Their card and arrow never cover the maze or a control.
 func _check_tips(main: Control) -> void:
 	var play: Play = main.get_node("%Play")
+	var board: Board = main.get_node("%Board")
 	var tips: Tips = main.get_node("%Tips")
-	main.get_node("%Board").still = true
-	# the moves, what the tip says then, and what glows
-	var ways := [["", "glowing door", "walk"], ["l", "hedge is in the way", "shift"], ["lu", "red line", "walk"], ["U", "no hedge here", "walk"],
-		["Urr", "no hedge here", "walk"], ["Urrr", "shift back", "shift"], ["UrrrD", "", ""], ["lUD", "hedge is in the way", "shift"], ["UrrrrD", "", ""]]
-	for screen: Vector2i in [Vector2i(360, 640), Vector2i(390, 844), Vector2i(844, 390), Vector2i(667, 375), Vector2i(768, 1024), Vector2i(1000, 760)]:
+	board.still = true
+	# the moves, what the tip says then, which control it is about, and how long the trail is
+	var ways := [["", "Reach the door!", "walk", 0], ["l", "Swap the world!", "shift", 0], ["lu", "Blocked here!", "walk", 2], ["U", "Walk past the hedge!", "walk", 4],
+		["Urr", "Walk past the hedge!", "walk", 2], ["Urrr", "Now shift back!", "shift", 0], ["UrrrD", "", "", 0], ["lUD", "Swap the world!", "shift", 0], ["UrrrrD", "", "", 0]]
+	for screen: Vector2i in [Vector2i(360, 640), Vector2i(390, 664), Vector2i(1080, 2340), Vector2i(844, 390), Vector2i(667, 375), Vector2i(768, 1024), Vector2i(800, 800), Vector2i(1000, 760)]:
 		main.touch = screen != Vector2i(1000, 760)
 		root.size = screen
 		await _wait(0.05)
@@ -765,36 +767,55 @@ func _check_tips(main: Control) -> void:
 			tips._process(1.0)
 			await process_frame
 			var what := "%s after \"%s\"" % [screen, way[0]]
-			check((main._said == "" if way[1] == "" else way[1] in main._said) and tips._spot == way[2], "%s the tip is about %s, got: %s (%s)" % [what, way[1], main._said, tips._spot])
-			if way[2] == "shift":
-				check(("Tap" in main._said) == main.touch and ("Press" in main._said) != main.touch, "%s it speaks of fingers or keys: %s" % [what, main._said])
-			_check_controls(main, what)
+			check(tips.tip.say == way[1] and tips.tip.use == way[2] and tips._trail.size() == way[3], "%s the tip is %s, got: %s %s" % [what, way[1], tips.tip, tips._trail])
+			check(main._said == "", "%s the hint does not show too: %s" % [what, main._said])
+			if way[1] == "":
+				continue
+			var inside := board.maze_rect().grow(-board.tile - 0.1)
+			check((tips.inside().get_center() - inside.get_center()).length() < 1.0 and absf(tips.inside().size.x - inside.size.x) < 1.0, "%s the trail lies on the tiles: %s, %s" % [what, tips.inside(), inside])
+			check(tips.arrow.has_area() == (way[2] == "shift" or (way[0] in ["", "U"] and main.get_node("%DPad").visible)), "%s an arrow points at the control" % what)
+			check((tips.tip.keys == "") == (main.touch or way[0] == "lu"), "%s keys are shown on computers only: %s" % [what, tips.tip.keys])
+			for box: Rect2 in [tips.card.grow(3), tips.arrow]:
+				if not box.has_area():
+					continue
+				check(Rect2(Vector2.ZERO, main.size).encloses(box) and not box.intersects(inside), "%s the card and the arrow are clear of the maze: %s, %s" % [what, box, inside])
+				for c in _controls(main):
+					# the corner of the buttons beside their round window is empty
+					check(c.name == "ShiftPad" and box == tips.arrow or not box.intersects(c.get_global_rect()), "%s %s is not covered: %s" % [what, c.name, box])
+			check(not tips.arrow.has_area() or not tips.card.intersects(tips.arrow), "%s the arrow is clear of the card" % what)
 	# a tip goes at once when it is done, and the next one waits until she stands still
 	main.open_stage(0)
 	play.move("l")
-	check(main._said == "", "a tip goes away when it is done")
+	check(tips.tip.say == "", "a tip goes away when it is done")
 	tips._process(0.1)
-	check(main._said == "", "the next one does not come while she walks")
+	check(tips.tip.say == "", "the next one does not come while she walks")
 	# holding the button too long
 	play.peek(0)
 	tips._shift_pad.peeked.emit(0)
-	tips._shift_pad.peeked.emit(-1)
+	play.peek(-1)
 	tips._process(1.0)
-	check("only looks" in main._said, "after a look the tip says why nothing happened: %s" % main._said)
+	check("only looks" in tips.tip.more, "after a look the tip says why nothing happened: %s" % tips.tip)
 	play.undo()
 	tips._process(1.0)
-	check("only looks" in main._said and play.now.steps == 0, "Undo does not bring back what she has learned: %s" % main._said)
-	for m in "Urrr":
+	check("only looks" in tips.tip.more and play.now.steps == 0, "Undo does not bring back what she has learned: %s" % tips.tip)
+	# a note goes before the tip
+	for m in "luU":
 		play.move(m)
-	play.move("D")
+	tips._process(1.0)
+	check(main._said.begins_with("Blocked") and tips.modulate.a == 0.0, "the card makes room for a note: %s" % main._said)
+	main.open_stage(0)
+	for m in "UrrrD":
+		play.move(m)
 	play.restart()
 	tips._process(1.0)
-	check(main._said == "", "nor does a restart: %s" % main._said)
+	check(tips.tip.say == "", "a restart does not start the tour again: %s" % tips.tip)
 	main.open_stage(1)
-	check(main._said == main.stages[1].hint and tips._spot == "", "the other stages still show their hint")
+	check(main._said == main.stages[1].hint and tips.tip.say == "", "the other stages still show their hint")
 	main.touch = false
+	root.size = Vector2i(1000, 760)
+	await _wait(0.05)
 	main._arrange()
-	main.get_node("%Board").still = false
+	board.still = false
 
 
 ## The music follows her through the worlds without starting over, and every sound is there.
