@@ -14,6 +14,7 @@ already bring them in order, but only with one text that goes away at her first 
 - It shows more than it tells: a few big words on a card, a curved arrow to the control to use, one to the door, and footprints on the
   ground where she should go. One thing at a time.
 - It is calm: slim cream arrows as if drawn by hand, a soft card, and little movement.
+- The first tip waits a little over a second, so that the player can look around first. Its arrows come after the card.
 - A tip stays until the player has done it, and it never blocks anything.
 - Stage 1 comes first: walk, shift, walk past the hedge, shift back. The others follow after the owner has tried it.
 

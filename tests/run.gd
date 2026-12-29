@@ -239,6 +239,8 @@ func _run() -> void:
 	await process_frame
 	check(not title.visible and main.get_node("%Hud").visible and main.stage == 0, "Enter starts stage 1")
 	var first: Tips = main.get_node("%Tips")
+	check(first.tip.say == "", "the first tip does not come at once")
+	_pause(first)
 	check(first.tip.say == "Reach the door" and "WASD" in first.tip.more, "stage 1 starts with the goal and how to walk: %s" % first.tip)
 	_check_controls(main, "right after the start")
 
@@ -746,6 +748,12 @@ func _run() -> void:
 	quit(mini(_failed, 1))
 
 
+## Two seconds in which she stands still.
+func _pause(tips: Tips) -> void:
+	for i in 20:
+		tips._process(0.1)
+
+
 ## The tips of stage 1 fit what she does, also after a detour. Their card and arrow never cover the maze or a control.
 func _check_tips(main: Control) -> void:
 	var play: Play = main.get_node("%Play")
@@ -764,7 +772,7 @@ func _check_tips(main: Control) -> void:
 			main.open_stage(0)
 			for m: String in way[0]:
 				play.move(m)
-			tips._process(1.0)
+			_pause(tips)
 			await process_frame
 			var what := "%s after \"%s\"" % [screen, way[0]]
 			check(tips.tip.say == way[1] and tips.tip.use == way[2] and tips._trail.size() == way[3], "%s the tip is %s, got: %s %s" % [what, way[1], tips.tip, tips._trail])
@@ -790,6 +798,22 @@ func _check_tips(main: Control) -> void:
 			for dir: String in DPad.SPOTS:
 				check(not arrows.visible or not tips.arrow.has_area() or not tips.arrow.grow(-4).intersects(Rect2(arrows.global_position + arrows.arrow(dir).position, arrows.arrow(dir).size)), "%s the arrow stays off the walking buttons" % what)
 			check(not tips.arrow.has_area() or not tips.card.intersects(tips.arrow), "%s the arrow is clear of the card" % what)
+	# the first tip gives time to look around, and its arrows come after the card
+	main.open_stage(0)
+	main._arrange()
+	for i in 10:
+		tips._process(0.1)
+	check(tips.tip.say == "" and tips.modulate.a == 0.0, "a new stage starts without a card")
+	for i in 5:
+		tips._process(0.1)
+	check(tips.tip.say != "" and tips.modulate.a > 0.0 and tips._marks.modulate.a == 0.0, "then the card comes, without its arrows")
+	_pause(tips)
+	check(tips._marks.modulate.a == 1.0, "and then the arrows")
+	main.open_stage(0)
+	play.move("l")
+	for i in 6:
+		tips._process(0.1)
+	check(tips.tip.say == "Swap the world" and tips._marks.modulate.a > 0.0, "whoever walks at once goes on with the next tip: %s" % tips.tip)
 	# a tip goes at once when it is done, and the next one waits until she stands still
 	main.open_stage(0)
 	play.move("l")
@@ -800,21 +824,21 @@ func _check_tips(main: Control) -> void:
 	play.peek(0)
 	tips._shift_pad.peeked.emit(0)
 	play.peek(-1)
-	tips._process(1.0)
+	_pause(tips)
 	check("only looks" in tips.tip.more, "after a look the tip says why nothing happened: %s" % tips.tip)
 	play.undo()
-	tips._process(1.0)
+	_pause(tips)
 	check("only looks" in tips.tip.more and play.now.steps == 0, "Undo does not bring back what she has learned: %s" % tips.tip)
 	# a note goes before the tip
 	for m in "luU":
 		play.move(m)
-	tips._process(1.0)
+	_pause(tips)
 	check(main._said.begins_with("Blocked") and tips.modulate.a == 0.0, "the card makes room for a note: %s" % main._said)
 	main.open_stage(0)
 	for m in "UrrrD":
 		play.move(m)
 	play.restart()
-	tips._process(1.0)
+	_pause(tips)
 	check(tips.tip.say == "", "a restart does not start the tour again: %s" % tips.tip)
 	main.open_stage(1)
 	check(main._said == main.stages[1].hint and tips.tip.say == "", "the other stages still show their hint")

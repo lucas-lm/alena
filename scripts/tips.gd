@@ -7,6 +7,8 @@ const TOURS := ["behind_the_hedge"]     ## the stages with tips, by file name wi
 const CREAM := IconButton.CREAM
 const PLUM := IconButton.PLUM
 const TAN := Color("cdb08c")
+const START := 1.2             ## seconds to look around in a new stage before the first tip comes
+const LEAD := 0.6              ## seconds to read that one before its arrows come
 const CALM := 0.45             ## seconds she has to stand still before the next tip comes, so that it does not flicker while she walks
 const BIG := 28                ## the size of the words on the first line of a card, and of those below
 const SMALL := 17
@@ -32,6 +34,7 @@ var _next := NOTHING           ## the tip that comes as soon as she stands still
 var _shown := NOTHING          ## the tip in the picture, also while it fades
 var _trail: Array[Vector2i] = []       ## the way to go on, from the tile where she stands
 var _wait := 0.0
+var _lead := 0.0               ## how long the arrows still stay away
 var _clock := 0.0
 var _wide := false
 var _top := 0.0                ## below the buttons at the top
@@ -62,13 +65,16 @@ func setup(play: Play, board: Board, dpad: DPad, shift_pad: ShiftPad) -> void:
 			_done["look"] = true)
 
 
-## The first tip of a stage is there at once.
+## The first tip of a stage comes after a moment. Whoever walks on before that does not get to see it.
 func open(stage: String) -> void:
 	_stage = stage
 	on = stage in TOURS
 	_done.clear()
 	modulate.a = 0.0
-	refit(_wide, _top)
+	tip = NOTHING
+	_next = _find()
+	_wait = START
+	_lead = LEAD
 
 
 ## The controls have moved, or changed between fingers and keys.
@@ -76,7 +82,8 @@ func refit(wide: bool, top: float) -> void:
 	_wide = wide
 	_top = top
 	_next = _find()
-	_show()
+	if _wait <= 0.0:
+		_show()
 
 
 ## Something has happened: look whether another tip fits better. One that is done goes right away.
@@ -91,6 +98,7 @@ func follow() -> void:
 		return
 	_next = found
 	_wait = CALM
+	_lead = 0.0
 	if tip != found:
 		tip = NOTHING
 
@@ -98,13 +106,16 @@ func follow() -> void:
 func _process(delta: float) -> void:
 	_clock += delta
 	if _wait > 0.0 and not _play.busy:
-		_wait -= delta
+		_wait -= minf(delta, 0.1)      # painting a new stage can take a while, and that does not count
 		if _wait <= 0.0:
 			_show()
 	# a note, such as why a shift is blocked, goes before the tip
 	modulate.a = move_toward(modulate.a, 1.0 if tip.say != "" and _play.note == "" else 0.0, delta * 4.0)
 	if modulate.a > 0.0:
-		_glow.modulate.a = 0.7 + 0.2 * sin(_clock * 2.0)
+		if tip.say != "":
+			_lead -= minf(delta, 0.1)
+		_marks.modulate.a = 0.0 if _lead > 0.0 else move_toward(_marks.modulate.a, 1.0, delta * 3.0)
+		_glow.modulate.a = (0.7 + 0.2 * sin(_clock * 2.0)) * _marks.modulate.a
 		_marks.queue_redraw()
 
 
