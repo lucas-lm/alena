@@ -174,6 +174,9 @@ To open a web export at a certain stage, put `"args":["--","--stage=5"]` in `GOD
 - **She seemed to be stuck in a wall** after a shift. She was in a hole of one tile, which she covers completely. The first mazes of
   stage 6 had 74 of them. A maze needs at least two tiles together wherever she can shift to; the tests allow no such hole,
   except where she starts.
+- **She seemed to overlap the walls,** though she never did. The wall in front rises over the lower third of her tile and she stood on it,
+  and her hair was as wide as the path. Now `FEET` in `world_layer.gd` puts her on the ground that shows, and the paths are painted
+  a little wider than their tiles (`WIDER` in `scenery.gd`, `EDGE` in the shader: change both together).
 - **Light can be slow on a phone,** so a scenery is painted once and then only shown. Do not make it paint in every frame. What
   moves, such as Alena, the door and its glow, is drawn on top by `world_layer.gd`.
 - **A shift could start with a flash.** The rift keeps its last size, so `board.gd` sets it before the first picture of an animation.

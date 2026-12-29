@@ -249,8 +249,8 @@ func _draw_photo(p: Control, n: int) -> void:
 				p.draw_texture_rect_region(Worlds.THINGS, Rect2(x * t, (y - 0.25) * t, t, t * 1.25), Worlds.thing_region(c, 2 if c == "x" else 0))
 		if n == _at and y == shot.her.y:
 			var her: Vector2 = Vector2(shot.her) * t
-			p.draw_rect(Rect2(her + Vector2(0.19, 0.72) * t, Vector2(0.62, 0.13) * t), Color(0, 0, 0, 0.27))
-			p.draw_texture_rect_region(Worlds.ALENA, Rect2(her + Vector2(16 - 22, 27 - 44) * t / 32, Worlds.HER * t / 32), Worlds.her_region("d", 0))
+			p.draw_rect(Rect2(her + Vector2(0.19, WorldLayer.FEET / WorldLayer.T - 0.12) * t, Vector2(0.62, 0.13) * t), Color(0, 0, 0, 0.27))
+			p.draw_texture_rect_region(Worlds.ALENA, Rect2(her + Vector2(16 - 22, WorldLayer.FEET * 2 - 44) * t / 32, Worlds.HER * t / 32), Worlds.her_region("d", 0))
 	p.draw_set_transform(Vector2.ZERO)
 	# the number on a slip of paper in the corner, with a tick once the stage is finished
 	var font := get_theme_font("font", "Label")
