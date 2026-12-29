@@ -41,7 +41,10 @@ func _ready() -> void:
 	%ShiftPad.setup(_play)
 	%ShiftPad.fired.connect(_play.press)
 	%ShiftPad.peeked.connect(_play.peek)
-	%Undo.pressed.connect(_play.undo)
+	%ShiftPad.peeked.connect(func(z: int) -> void:
+		if z >= 0:
+			_sound.say("look"))
+	%Undo.pressed.connect(_undo)
 	%Restart.pressed.connect(_ask_restart)
 	%AskNo.pressed.connect(%Help.hide)
 	%AskYes.pressed.connect(func() -> void:
@@ -70,6 +73,10 @@ func _ready() -> void:
 	%Maps.draw.connect(_draw_cord)
 	resized.connect(_arrange)
 	_arrange()
+	for b: BaseButton in find_children("*", "BaseButton", true, false):
+		if b != %Undo:
+			b.pressed.connect(_sound.say.bind("tap"))
+	%Title.entered.connect(_sound.music)
 	_set_sound(false)
 	if _first_stage() < 0:
 		show_title()
@@ -186,17 +193,14 @@ func _next_stage() -> int:
 	return maxi(last, 0)
 
 
-## Remembers the choice. Turning it on makes the sounds ahead of time.
+## Remembers the choice. It is for the music and the sounds, and they are on until the player turns them off.
 func _set_sound(turn: bool) -> void:
-	_sound.on = _best.get_value("game", "sound", false) != turn
+	_sound.on = _best.get_value("game", "sound", true) != turn
 	%SoundButton.text = "Sound: on" if _sound.on else "Sound: off"
 	%Title.set_sound(_sound.on)
 	if turn:
 		_best.set_value("game", "sound", _sound.on)
 		_best.save(records)
-		_sound.beep(520, 0.1)
-	if _sound.on:
-		_sound.warm_up()
 
 
 func open_stage(n: int) -> void:
@@ -282,7 +286,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.is_action_released(action):
 			_play.release(MOVES[action])
 	if event.is_action_pressed("undo"):
-		_play.undo()
+		_undo()
 	elif event.is_action_pressed("restart"):
 		_ask_restart()
 	elif %Say.visible and yes:
@@ -292,24 +296,36 @@ func _unhandled_input(event: InputEvent) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
 		_play.release()
+		_sound.pause(true)
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN and is_node_ready():
+		_sound.pause(false)
 
 
-func _on_move(_from: Rules.State, _dir: String, kind: String) -> void:
-	match kind:
-		"bump":
-			_sound.beep(110, 0.08)
-		"walk":
-			_sound.beep(210, 0.07)
-		"shift":
-			_sound.shift(_play.maze.worlds[_play.now.pos.z])
+func _undo() -> void:
+	if not _play.past.is_empty():
+		_sound.say("undo")
+	_play.undo()
+
+
+func _on_move(_from: Rules.State, dir: String, kind: String) -> void:
+	var pos := _play.now.pos
+	var world: int = _play.maze.worlds[pos.z]
+	var ground := Sound.KINDS[world]
+	if kind == "shift":
+		_sound.shift(world, dir == "U")
+	elif kind == "walk":
+		_sound.step("wood" if _play.maze.at(pos) == "=" and ground != "cave" else ground)      # in the cave it is a ridge of rock
+	elif dir in "UD":
+		_sound.say("blocked")
+	else:
+		_sound.bump("water" if _play.maze.at(pos + Rules.DIRS[dir]) == "w" and ground != "sky" else ground)
 
 
 func _on_ended() -> void:
 	if _play.now.dead != "":
-		_sound.beep(80, 0.3)
+		_sound.say("lost")
 		return
-	_sound.beep(660, 0.1)
-	_sound.beep(880, 0.25)
+	_sound.done()
 	if stage >= 0 and _play.now.steps < _best.get_value("steps", _key(stage), 100000):
 		_best.set_value("steps", _key(stage), _play.now.steps)
 		_best.save(records)
@@ -440,7 +456,9 @@ func _make_maps() -> void:
 				_builder.view = z
 				_on_built(false)
 			else:
-				_play.look(z))
+				_play.look(z)
+				if _play.view != _play.now.pos.z or _play.far:
+					_sound.say("look"))
 		%Maps.add_child(b)
 
 
@@ -464,6 +482,8 @@ func _refresh() -> void:
 	if building:
 		%ShiftPad.hide()
 	_board.refresh()
+	if not building and not _titled:
+		_sound.music(maze.worlds[now.pos.z])
 
 	var back: Color = Worlds.ALL[maze.worlds[view]].back
 	create_tween().tween_property(%Back, "color", back, 0.3)

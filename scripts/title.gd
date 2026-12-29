@@ -8,6 +8,7 @@ signal play_pressed
 signal stages_pressed
 signal sound_pressed
 signal home_pressed
+signal entered(world: int)       ## the ending comes to another world, or the title screen opens in the garden
 
 const NAME := preload("res://art/title/name.png")
 const ZOOM := 2.0                ## the size of a dot of the pictures
@@ -94,6 +95,7 @@ func _begin(ending: bool, wait: float) -> void:
 	_opened = 1.0
 	_old.world = START
 	_air.enter(START)
+	entered.emit(START)
 	show()
 	_layout()
 
@@ -112,6 +114,7 @@ func shift() -> void:
 	_wait = EVERY
 	if _ending:      # once through all the worlds, and then she stays in the garden
 		_wait = SHIFT + 1.1 if _turn != 0 else INF
+		entered.emit(world)
 	_air.enter(world)
 	_show_rift()
 
