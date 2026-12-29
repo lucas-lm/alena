@@ -37,6 +37,8 @@ This file has what the code does not show.
   ([0019](docs/decisions/0019-worlds-painted-from-the-map.md))
 - Space does nothing. E and Q shift, and on computers the shift buttons show these letters. Enter accepts in the menus, and so does
   A on a gamepad, which does not shift. ([0020](docs/decisions/0020-no-space-key.md), [0021](docs/decisions/0021-one-key-for-each-shift.md))
+- There is one song, and every world plays it with its own instruments. A shift goes on at the same place in the song. Music and sounds
+  are on until the player turns them off. ([0028](docs/decisions/0028-one-song-for-all-worlds.md))
 - No keys and doors for now. ([0004](docs/decisions/0004-no-keys-and-doors-for-now.md))
 
 ## Decisions
@@ -183,6 +185,8 @@ To open a web export at a certain stage, put `"args":["--","--stage=5"]` in `GOD
   a little wider than their tiles (`WIDER` in `scenery.gd`, `EDGE` in the shader: change both together).
 - **Light can be slow on a phone,** so a scenery is painted once and then only shown. Do not make it paint in every frame. What
   moves, such as Alena, the door and its glow, is drawn on top by `world_layer.gd`.
+- **Music on the web crackled** whenever the game was busy, because the export has no threads, and giving the browser whole songs froze
+  a shift for half a second. `web_music.gd` unpacks small pieces ahead of time. Do not go back to a plain `AudioStreamPlayer` there.
 - **A shift could start with a flash.** The rift keeps its last size, so `board.gd` sets it before the first picture of an animation.
 
 ## Not finished, or not tested

@@ -80,6 +80,9 @@ and the small maps show just what she has seen. Tap one to see it large.
   front, back and side; the rows are standing, one foot forward, the other foot forward, her hair moving, and a blink.
 - **All of a world at once:** except for `things.png` and `title/`, the art is drawn by `tools/art.py` (`python3 tools/art.py garden`,
   needs numpy, scipy and pillow). It overwrites what was painted by hand.
+- **Music and sounds:** change the melody, the chords or the instruments in `tools/sound.py` and run it (needs numpy, scipy, soundfile and pyloudnorm).
+  How loud each kind of sound is stands in `LOUD` in `scripts/sound.gd`. Your own files work too: give them the same names, and for the
+  music the same length in all five.
 - **Light:** the hour of each world is a line in `LOOKS` in `scripts/scenery.gd`.
 
 ## Test it
@@ -116,9 +119,11 @@ GitHub Pages. It needs one setting, once: Settings > Pages > Source > **GitHub A
 | `scripts/stage_album.gd` | The album to pick a stage from |
 | `scripts/dpad.gd`, `shift_pad.gd`, `map_button.gd`, `icon_button.gd` | The arrows, the round shift buttons, the small maps, the buttons with a pixel icon |
 | `scripts/builder.gd` | The in-game stage builder |
-| `scripts/sound.gd` | Synthesised sounds, with one for shifting into each world; there are no sound files |
+| `scripts/sound.gd`, `web_music.gd` | The music and the sounds, and how the music plays on the web |
+| `audio/` | One song in five arrangements, one for each world, and the sounds |
 | `addons/loading_screen/` | The page of the web export, which shows the loading screen, and the plugin that puts the pictures into it |
 | `tools/art.py` | Draws the art of the worlds, the doors, the windows and Alena |
+| `tools/sound.py` | Composes the music and makes all the sounds |
 | `tests/` | The tests, and a script that takes screenshots |
 | `.github/workflows/web.yml` | Tests every pull request and publishes `main` on GitHub Pages |
 | `docs/decisions/` | What was decided about the game, and why |

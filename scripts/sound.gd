@@ -1,98 +1,139 @@
 class_name Sound
 extends Node
-## Small synthesised blips, so the project needs no sound files yet.
+## The music and the sounds. tools/sound.py makes the files in audio/.
+##
+## There is one song, and every world plays it in its own way. All five have the same length and speed, so a shift only
+## fades from one to the other, at the same place in the song. Worlds count as in Worlds.ALL: sky, frost, garden, marsh, cave.
 
-const RATE := 22050
+const MUSIC: Array[AudioStream] = [preload("res://audio/sky.ogg"), preload("res://audio/frost.ogg"), preload("res://audio/garden.ogg"),
+	preload("res://audio/marsh.ogg"), preload("res://audio/cave.ogg")]
+const KINDS: Array[String] = ["sky", "frost", "garden", "marsh", "cave"]   ## in the names of the files
+const MUSIC_LOUD := 0.7
+const FADE := 1.3          ## seconds from one world to another
+const LOUD := { "step": -13.0, "bump": -10.0, "blocked": -9.0, "shift": -6.0, "look": -10.0, "tap": -11.0, "undo": -11.0, "done": -3.0, "lost": -5.0 }
 
-var on := false
-var _cache := {}
+var on := false:
+	set(value):
+		on = value
+		if on:
+			_fade(0.4)
+		elif _web:
+			_web.stop()
+		else:
+			for p in _music:
+				p.stop()
+
+var world := -1            ## whose music plays, or would play with the sound on
+var _web: WebMusic         ## plays the music on the web, instead of _music
+var _music: Array[AudioStreamPlayer] = []
+var _fades: Array[Tween] = [null, null, null, null, null]
+var _files := {}
+var _last_step := 0
 
 
-func beep(hertz: float, seconds: float) -> void:
+func _ready() -> void:
+	if OS.has_feature("web"):
+		_web = WebMusic.new()
+		add_child(_web)
+		return
+	for stream in MUSIC:
+		var p := AudioStreamPlayer.new()
+		p.stream = stream
+		p.volume_linear = 0.0
+		add_child(p)
+		_music.append(p)
+
+
+## Goes over to the music of this world.
+func music(to: int) -> void:
+	if to == world:
+		return
+	world = to
+	if on:
+		_fade(FADE)
+
+
+func _fade(seconds: float) -> void:
+	if world < 0:
+		return
+	if _web:
+		_web.fade(world, MUSIC_LOUD, seconds)
+		return
+	var at := 0.0
+	for p in _music:           # wherever the song is now, this world goes on from there
+		if p.playing:
+			at = p.get_playback_position()
+	for w in _music.size():
+		var p := _music[w]
+		if _fades[w]:
+			_fades[w].kill()
+		if w == world:
+			if not p.playing:
+				p.volume_linear = 0.0
+				p.play(at)
+			_fades[w] = create_tween()
+			_fades[w].tween_property(p, "volume_linear", MUSIC_LOUD, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		elif p.playing:
+			_fades[w] = create_tween()
+			_fades[w].tween_property(p, "volume_linear", 0.0, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+			_fades[w].tween_callback(p.stop)
+
+
+## Silent while the player is in another window. On the web, web_music.gd does this when nobody sees the page.
+func pause(away: bool) -> void:
+	for p in _music:
+		p.stream_paused = away
+
+
+## One foot on the ground of a world, or on the wood of a bridge.
+func step(kind: String) -> void:
+	_last_step = (_last_step + randi_range(1, 2)) % 3          # never the same one twice
+	_play("step", "step_%s_%d" % [kind, _last_step + 1], randf_range(0.95, 1.06))
+
+
+## She walks against something: the walls of a world, or "water".
+func bump(kind: String) -> void:
+	_play("bump", "bump_" + kind)
+
+
+## The rift opens, and the world she lands in answers with three notes: rising on the way up, falling on the way down.
+func shift(to: int, up: bool) -> void:
+	_play("shift", "shift_%s_%s" % [KINDS[to], "up" if up else "down"])
+
+
+## "blocked", "look", "tap", "undo", or "lost".
+func say(what: String) -> void:
+	_play(what, what)
+
+
+## The end of a stage. The music makes room for it.
+func done() -> void:
+	_play("done", "done")
+	if not on or world < 0:
+		return
+	if _web:
+		_web.duck(world, MUSIC_LOUD * 0.3, MUSIC_LOUD, 2.0)
+		return
+	if _fades[world]:
+		_fades[world].kill()
+	_fades[world] = create_tween()
+	_fades[world].tween_property(_music[world], "volume_linear", MUSIC_LOUD * 0.3, 0.15)
+	_fades[world].tween_property(_music[world], "volume_linear", MUSIC_LOUD, 1.5).set_delay(2.0)
+
+
+func _play(what: String, file: String, pitch := 1.0) -> void:
 	if not on:
 		return
-	var key := "%s/%s" % [hertz, seconds]
-	if not _cache.has(key):
-		_cache[key] = _tone(hertz, seconds)
 	var p := AudioStreamPlayer.new()
-	p.stream = _cache[key]
-	p.volume_db = -12.0
+	p.stream = _file(file)
+	p.volume_db = LOUD[what]
+	p.pitch_scale = pitch
 	p.finished.connect(p.queue_free)
 	add_child(p)
 	p.play()
 
 
-## A rush of air as the rift opens, then three notes that belong to the world she lands in.
-## world counts as in Worlds.ALL: sky, frost, garden, marsh, cave.
-func shift(world: int) -> void:
-	if not on:
-		return
-	var p := AudioStreamPlayer.new()
-	p.stream = _shift_sound(world)
-	p.volume_db = -8.0
-	p.finished.connect(p.queue_free)
-	add_child(p)
-	p.play()
-
-
-## Makes the five shift sounds ahead of time, one per frame, so the first shift does not stutter.
-func warm_up() -> void:
-	for world in SHIFTS.size():
-		_shift_sound(world)
-		await get_tree().process_frame
-
-
-## notes in hertz; ring: how long they last in seconds; over: a second tone at this many times the pitch, and how loud;
-## wobble: how far the pitch swings; low: how dull the rush of air is, from 0 (dull) to 1 (hissing)
-const SHIFTS: Array[Dictionary] = [
-	{ notes = [659.3, 880.0, 1318.5], ring = 0.45, over = 2.0,  loud = 0.25, wobble = 0.0,  low = 0.35 },   # airy bells
-	{ notes = [1174.7, 1568.0, 987.8], ring = 0.35, over = 2.76, loud = 0.45, wobble = 0.0, low = 0.6 },    # glass
-	{ notes = [392.0, 493.9, 587.3],  ring = 0.28, over = 3.0,  loud = 0.3,  wobble = 0.0,  low = 0.2 },    # warm wood
-	{ notes = [220.0, 261.6, 207.7],  ring = 0.4,  over = 1.5,  loud = 0.35, wobble = 0.05, low = 0.1 },    # a bubbling bog
-	{ notes = [130.8, 98.0, 65.4],    ring = 0.6,  over = 2.0,  loud = 0.5,  wobble = 0.0,  low = 0.05 },   # deep stone
-]
-
-func _shift_sound(world: int) -> AudioStreamWAV:
-	var key := "shift%d" % world
-	if _cache.has(key):
-		return _cache[key]
-	var how := SHIFTS[world]
-	var count := int(RATE * 0.95)
-	var data := PackedByteArray()
-	data.resize(count * 2)
-	var chance := RandomNumberGenerator.new()
-	chance.seed = world
-	var air := 0.0
-	for i in count:
-		var t := float(i) / RATE
-		var v := 0.0
-		if t < 0.4:   # swells as the rift opens, then dies away
-			air = lerpf(air, chance.randf_range(-1, 1), how.low)
-			v = air * (0.9 / sqrt(how.low)) * (0.4 * t / 0.05 if t < 0.05 else 0.4 * pow(1.0 - (t - 0.05) / 0.35, 2))
-		for n in 3:
-			var s := t - 0.03 - n * 0.075
-			if s > 0.0:
-				var turn: float = s * how.notes[n] + how.wobble * how.notes[n] / 60.0 * sin(s * 56.0)
-				v += 0.3 * minf(s * 250.0, 1.0) * exp(-s * 4.6 / how.ring) * (sin(turn * TAU) + how.loud * sin(turn * how.over * TAU))
-		v *= minf((0.95 - t) * 20.0, 1.0)
-		data.encode_s16(i * 2, int(tanh(v) * 30000.0))
-	_cache[key] = _wave(data)
-	return _cache[key]
-
-
-func _tone(hertz: float, seconds: float) -> AudioStreamWAV:
-	var data := PackedByteArray()
-	var count := int(RATE * seconds)
-	data.resize(count * 2)
-	for i in count:
-		var wave := absf(fposmod(i * hertz / RATE, 1.0) * 4.0 - 2.0) - 1.0
-		data.encode_s16(i * 2, int(wave * 30000.0 * pow(0.01, float(i) / count)))
-	return _wave(data)
-
-
-func _wave(data: PackedByteArray) -> AudioStreamWAV:
-	var s := AudioStreamWAV.new()
-	s.format = AudioStreamWAV.FORMAT_16_BITS
-	s.mix_rate = RATE
-	s.data = data
-	return s
+func _file(file: String) -> AudioStream:
+	if not _files.has(file):
+		_files[file] = load("res://audio/%s.wav" % file)
+	return _files[file]

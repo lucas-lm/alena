@@ -425,17 +425,7 @@ func _run() -> void:
 	await _wait(0.05)
 	main._arrange()
 
-	# every world has its own shift sound, and none of them is cut off at full volume
-	var sound: Sound = main.get_node("%Sound")
-	var sounds := {}
-	for w in Worlds.ALL.size():
-		var data := sound._shift_sound(w).data
-		var loudest := 0
-		for i in range(0, data.size(), 2):
-			loudest = maxi(loudest, absi(data.decode_s16(i)))
-		check(loudest > 6000 and loudest < 29500, "the sound of %s has a good volume: %d" % [Worlds.ALL[w].name, loudest])
-		sounds[data] = true
-	check(sounds.size() == 5, "every world sounds different")
+	await _check_sounds(main)
 
 	# records from when the files still counted with their numbers
 	main._best.clear()
@@ -751,3 +741,47 @@ func _run() -> void:
 	DirAccess.remove_absolute("user://test_records.cfg")
 	print("All good." if _failed == 0 else "%d checks failed." % _failed)
 	quit(mini(_failed, 1))
+
+
+## The music follows her through the worlds without starting over, and every sound is there.
+func _check_sounds(main: Control) -> void:
+	var sound: Sound = main.get_node("%Sound")
+	var play: Play = main.get_node("%Play")
+	for stream: AudioStreamOggVorbis in Sound.MUSIC:
+		check(stream.loop and is_equal_approx(stream.get_length(), Sound.MUSIC[0].get_length()), "the music of all worlds has the same length and repeats")
+	for ground: String in Sound.KINDS + ["wood"]:
+		for i in 3:
+			check(ResourceLoader.exists("res://audio/step_%s_%d.wav" % [ground, i + 1]), "a step on %s" % ground)
+	for wall: String in Sound.KINDS + ["water"]:
+		check(ResourceLoader.exists("res://audio/bump_%s.wav" % wall), "a bump into %s" % wall)
+	for kind: String in Sound.KINDS:
+		for way: String in ["up", "down"]:
+			check(ResourceLoader.exists("res://audio/shift_%s_%s.wav" % [kind, way]), "a shift %s to %s" % [way, kind])
+	for what: String in ["blocked", "look", "tap", "undo", "done", "lost"]:
+		check(ResourceLoader.exists("res://audio/%s.wav" % what) and Sound.LOUD.has(what), "the sound \"%s\"" % what)
+
+	check(sound.on and not main._best.has_section_key("game", "sound"), "music and sounds are on for a new player")
+	main._set_sound(true)
+	check(not sound.on and main._best.get_value("game", "sound") == false, "the switch turns them off, and the game remembers it")
+	main._set_sound(false)
+	check(not sound.on, "they stay off")
+	main._set_sound(true)
+	check(sound.on, "and on again")
+
+	main.open_stage(1)
+	var home: int = play.maze.worlds[play.now.pos.z]
+	check(sound.world == home and sound._music[home].playing, "the music of the first world plays")
+	await _wait(0.3)
+	for z in play.maze.maps.size():      # as after a shift, but to every world of the stage in turn
+		sound.music(play.maze.worlds[z])
+	var last: int = play.maze.worlds[-1]
+	check(sound._music[last].playing and absf(sound._music[last].get_playback_position() - sound._music[home].get_playback_position()) < 0.1, "the next world goes on at the same place in the song")
+	await _wait(Sound.FADE + 0.2)
+	for w in Sound.MUSIC.size():
+		check(sound._music[w].playing == (w == last), "only one world is heard after a shift: %d" % w)
+	sound.on = false
+	check(not sound._music.any(func(p: AudioStreamPlayer) -> bool: return p.playing), "without sound there is no music")
+	main.show_title()
+	check(sound.world == TitleScreen.START, "the title screen has the music of the garden")
+	# from here on it stays off: sounds that still play when Godot ends count as leaked
+	main.open_stage(1)
