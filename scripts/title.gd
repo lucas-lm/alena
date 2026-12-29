@@ -8,6 +8,7 @@ signal play_pressed
 signal stages_pressed
 signal sound_pressed
 signal home_pressed
+signal about_pressed
 signal entered(world: int)       ## the ending comes to another world, or the title screen opens in the garden
 
 const NAME := preload("res://art/title/name.png")
@@ -40,6 +41,7 @@ var _play := IconButton.new()
 var _stages := IconButton.new()
 var _sound := IconButton.new()
 var _home := IconButton.new()
+var _about := IconButton.new()
 
 
 func _ready() -> void:
@@ -61,10 +63,12 @@ func _ready() -> void:
 	_play.raised = true
 	_stages.raised = true
 	_stages.words = "Stages"
+	_about.picture = "about"
+	_about.tooltip_text = "Credits"
 	_home.strong = true
 	_home.raised = true
 	_home.words = "Back to title"
-	for b: Array in [[_play, play_pressed], [_stages, stages_pressed], [_sound, sound_pressed], [_home, home_pressed]]:
+	for b: Array in [[_play, play_pressed], [_stages, stages_pressed], [_sound, sound_pressed], [_home, home_pressed], [_about, about_pressed]]:
 		b[0].pressed.connect(b[1].emit)
 		add_child(b[0])
 	resized.connect(_layout)
@@ -87,7 +91,7 @@ func end(result: String) -> void:
 
 func _begin(ending: bool, wait: float) -> void:
 	_ending = ending
-	for b: IconButton in [_play, _stages, _sound]:
+	for b: IconButton in [_play, _stages, _sound, _about]:
 		b.visible = not ending
 	_home.visible = ending
 	_wait = wait
@@ -165,6 +169,8 @@ func _layout() -> void:
 	_home.size = _play.size
 	_sound.position = Vector2(size.x - 54, 10)
 	_sound.size = Vector2(44, 44)
+	_about.position = Vector2(10, 10)
+	_about.size = Vector2(44, 44)
 
 	_horizon = floorf((_play.position.y - (32.0 if low else 54.0)) / ZOOM) * ZOOM
 	for land: Landscape in [_old, _new]:
