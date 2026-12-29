@@ -26,7 +26,7 @@ map = "@ frost garden marsh cave
 ########vvvvvvv######.#
 #####.##vvvvvvv####...#
 #####.##vvvvvvv######.#
-#.###.#.==vv===.#.#...#
+#.###.##vvvvvvv##.#...#
 #.###.##vvvvvvv##.###.#
 #.#...##vvvvvvv##.###.#
 ########vvvvvvv########
@@ -50,8 +50,8 @@ map = "@ frost garden marsh cave
 #####.##wwwwwww##.#.###
 ###...##wwwwwww.....###
 ###.####wwwwwww.#.#####
-#.#.#...=ww==ww...#####
-#.#.#.##wwwwwww.#######
+#.#.#...wwwwwww#..#####
+#.#.#.##wwwwwww########
 #.....##wwwwwww...#..E#
 ########wwwwwww########
 
@@ -74,7 +74,7 @@ map = "@ frost garden marsh cave
 #.######wwwwwww.#.#####
 #.#.....wwwwwww.#.#####
 #####.##wwwwwww########
-#.#...#.w===www.#######
+#.#...#.wwwwwww.#######
 #.#####.wwwwwww.#######
 #.#####.wwwwwww.#...###
 ########wwwwwww########
@@ -97,9 +97,9 @@ map = "@ frost garden marsh cave
 #...###.wwwwwww.#.#####
 #.#.###.wwwwwww.#.#####
 #.#.###.wwwwwww.....###
-#######.wwwwwww.###.###
-#######.==wwwww.###.###
-#######.wwwwwww########
+#######.ww===ww.###.###
+#######.=======.###.###
+#######.www==ww########
 #######.wwwwwww########
 ########wwwwwww########"
-shortest = 86
+shortest = 84

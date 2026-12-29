@@ -173,6 +173,19 @@ func _check_bridges() -> void:
 	check(scenery._gap(1, 1) == "w" and scenery._gap(0, 1) == "", "there is water below a bridge over a river")
 	scenery.paint(Maze.parse("#vv#\n.==.\nS#E#"), 0, Rect2i(-2, -2, 8, 7))
 	check(scenery._gap(2, 1) == "v" and scenery._tile(1, -5) == "v", "and a cliff below one over a cliff, which goes on past the edge too")
+	scenery.paint(Maze.parse("@ cave\n#www#\n.===.\n#www#\nS##E#"), 0, Rect2i(-2, -2, 9, 8))
+	check(scenery._rows.values().all(func(row: Array) -> bool: return row.all(func(thing: Array) -> bool: return thing[0] < Scenery.PIECE)), "over lava there is a ridge of rock and no wood")
+	var swamp := Maze.parse("@ marsh\nS.wwwwwwwww.E\n..wwwwwwwww..\n..wwwwwwwww..\n..wwwwwwwww..\n..=========..\n..wwwwwwwww..\n..wwwwwwwww..\n..wwwwwwwww..")
+	scenery.paint(swamp, 0, Rect2i(-2, -2, swamp.width + 4, swamp.height + 4))
+	var grown := 0
+	for row: int in scenery._rows:
+		for thing: Array in scenery._rows[row]:
+			if thing[0] >= 19 and thing[0] < Scenery.PIECE:
+				grown += 1
+				var at := Vector2i((thing[1] / Scenery.T).floor())
+				check(scenery._tile(at.x, at.y) == "w" and (thing[0] < 22 or scenery._tile(at.x, at.y - 1) == "w"), "what grows in the swamp hides no path at %s" % at)
+	check(grown > 0 and not scenery.fog.is_empty(), "things grow in the swamp, and there is fog")
+	check(scenery.fog.all(func(cell: Vector2i) -> bool: return absi(cell.y - 4) > 1), "the fog stays off the bridge")
 	scenery.free()
 
 

@@ -44,6 +44,8 @@ func _draw() -> void:
 			draw_rect(Rect2(0, 0, maze.width * T, maze.height * T), Color("1a1420"))
 			for cell: Vector2i in seen:
 				draw_texture_rect_region(picture, Rect2(cell * T, Vector2(T, T)), Rect2((cell - scenery.part.position) * Scenery.T, Vector2(Scenery.T, Scenery.T)))
+	if not building and scenery:
+		_draw_fog()
 	if not building and LANTERN[w] > 0.0 and state.pos.z == z:
 		_draw_lamp(hero_at + Vector2(0.5, 0.45), 1.0, Color(1, 0.84, 0.62, LANTERN[w]))
 	for y in maze.height:
@@ -97,11 +99,41 @@ func _draw_tile(w: int, x: int, y: int) -> void:
 ## A small ripple that drifts down the river, and stays clear of its banks.
 func _draw_flow(w: int, x: int, y: int) -> void:
 	var n := hash(Vector4i(x, y, z, 7))
+	if Scenery.LOOKS[w].get("swamp", false):
+		_draw_bubble(x, y, n)
+		return
 	var at := Vector2(3 + n % 7, ((n >> 4) + flow) % 32 / 2.0)
 	if n % 3 == 0 or at.y < 6 and maze.at(Vector3i(x, y - 1, z)) != "w" and y > 0 or at.y > 12 and maze.at(Vector3i(x, y + 1, z)) != "w":
 		return
 	for i in 2:     # two short lines, one a little lower
 		draw_rect(Rect2(Vector2(x * T, y * T) + at + Vector2(i * 2, i * 0.5), Vector2(2 + n % 2, 0.5)), Color(GLINTS[w], 0.55 - i * 0.2))
+
+
+## A swamp does not flow: now and then a bubble comes up and leaves a ring.
+func _draw_bubble(x: int, y: int, n: int) -> void:
+	var age := (flow + (n >> 9)) % 23
+	if n % 4 != 0 or age > 3 or maze.at(Vector3i(x, y - 1, z)) != "w":
+		return
+	var at := Vector2(x * T + 4 + n % 8, y * T + 5 + (n >> 4) % 7)
+	var color := Color(0.72, 0.88, 0.66, [0.5, 0.85, 0.5, 0.25][age])
+	if age < 2:
+		draw_rect(Rect2(at - Vector2(0.5, 0.5) * (age + 1), Vector2(1, 1) * (age + 1)), color)
+		return
+	var ring := Vector2(age, age * 0.5)
+	for side: float in [-1.0, 1.0]:
+		draw_rect(Rect2(at + Vector2(-ring.x / 2, side * ring.y - 0.25), Vector2(ring.x, 0.5)), color)
+		draw_rect(Rect2(at + Vector2(side * ring.x - 0.25, -ring.y / 2), Vector2(0.5, ring.y)), color)
+
+
+## Low fog over the swamp. It drifts to and fro by dots, and stays away from everything she can walk on.
+func _draw_fog() -> void:
+	for cell: Vector2i in scenery.fog:
+		if not _shown(cell.x, cell.y):
+			continue
+		var n := hash(cell)
+		var way := Vector2(sin(flow * 0.11 + n % 7) * 7.0, sin(flow * 0.07 + n % 5) * 1.5)
+		var at := (((Vector2(cell) + Vector2(0.5, 0.5)) * T + way - Vector2(48, 16)) * 2.0).round() / 2.0
+		draw_texture_rect_region(Worlds.FOG, Rect2(at, Vector2(96, 32)), Rect2(0, n % 3 * 64, 192, 64), Color(0.80, 0.86, 0.90, 0.42))
 
 
 func _draw_hero() -> void:

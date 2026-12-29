@@ -28,8 +28,9 @@ Each file here is one decision about Alena, whether about the game, its look or 
 | [0021](0021-one-key-for-each-shift.md) | One key for each shift, shown on the buttons | Accepted |
 | [0022](0022-the-loading-screen-is-the-title-screen.md) | The loading screen is the title screen | Accepted |
 | [0023](0023-holding-only-looks.md) | Holding a shift button only looks | Accepted |
-| [0024](0024-bridges-over-a-river.md) | Bridges over a river, for the last stage of the first part | Accepted |
+| [0024](0024-bridges-over-a-river.md) | Bridges over a river, for the last stage of the first part | Accepted, changed in part by 0026 |
 | [0025](0025-bridges-over-cliffs-too.md) | Bridges cross cliffs too, not only rivers | Proposed |
+| [0026](0026-a-swamp-and-a-ridge-over-lava.md) | A swamp in the marsh, a ridge of rock over the lava, and a calm last crossing | Accepted |
 
 ## When to write one
 
