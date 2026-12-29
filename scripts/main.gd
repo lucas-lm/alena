@@ -55,6 +55,8 @@ func _ready() -> void:
 	%Title.play_pressed.connect(func() -> void: open_stage(_next_stage()))
 	%Title.stages_pressed.connect(show_stages)
 	%Title.home_pressed.connect(show_title)
+	%Title.about_pressed.connect(show_credits)
+	%Credits.closed.connect(show_title)
 	%Album.chosen.connect(open_stage)
 	%Album.build_pressed.connect(build)
 	%Album.closed.connect(show_title)
@@ -114,8 +116,9 @@ var _fall: Tween           ## the curtain
 
 ## Hides the other screens and lifts a dark curtain, so nothing changes with a jump.
 func _change_screen(title: bool, album: bool, ending := false) -> void:
-	var stays: bool = title == _titled and album == %Album.visible and ending == _ended and not _leaving
+	var stays: bool = title == _titled and album == %Album.visible and ending == _ended and not _leaving and not %Credits.visible
 	%Help.hide()
+	%Credits.hide()
 	_titled = title
 	_ended = ending
 	_leaving = false
@@ -123,8 +126,11 @@ func _change_screen(title: bool, album: bool, ending := false) -> void:
 	%Album.visible = album
 	%Hud.visible = not title and not album
 	_board.visible = not title and not album
-	if stays:
-		return
+	if not stays:
+		_lift_curtain()
+
+
+func _lift_curtain() -> void:
 	_draw_curtain(1.0)
 	_fall.tween_property(%Curtain, "modulate:a", 0.0, 0.3)
 	_fall.tween_callback(%Curtain.hide)
@@ -172,6 +178,13 @@ func show_stages() -> void:
 		done.append(_best.has_section_key("steps", _key(i)))
 	_change_screen(false, true)
 	%Album.open(stages, done, maxi(stage, 0))
+
+
+## They belong to the title screen, and lead back to it.
+func show_credits() -> void:
+	%Credits.open()
+	%Title.hide()
+	_lift_curtain()
 
 
 func _all_done() -> bool:
@@ -258,6 +271,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		_help_input(event)
 		return
 	var yes := event.is_action_pressed("ui_accept")
+	if %Credits.visible:
+		if yes:
+			%Credits.accept()
+		elif event.is_action_pressed("ui_cancel") or event.is_action_pressed("undo"):
+			%Credits.back()
+		%Credits.move(int(event.is_action_pressed("walk_down", true)) - int(event.is_action_pressed("walk_up", true)))
+		return
 	if _ended:
 		if yes or event.is_action_pressed("ui_cancel"):
 			show_title()

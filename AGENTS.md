@@ -39,6 +39,8 @@ This file has what the code does not show.
   A on a gamepad, which does not shift. ([0020](docs/decisions/0020-no-space-key.md), [0021](docs/decisions/0021-one-key-for-each-shift.md))
 - There is one song, and every world plays it with its own instruments. A shift goes on at the same place in the song. Music and sounds
   are on until the player turns them off. ([0028](docs/decisions/0028-one-song-for-all-worlds.md))
+- The credits open from the title screen, with the licences behind them. Those have to stay in the game.
+  ([0029](docs/decisions/0029-credits-from-the-title-screen.md))
 - No keys and doors for now. ([0004](docs/decisions/0004-no-keys-and-doors-for-now.md))
 
 ## Decisions

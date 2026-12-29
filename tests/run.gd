@@ -218,7 +218,7 @@ func _run() -> void:
 		await _wait(0.05)
 		main._arrange()
 		await process_frame
-		var parts := [title._name_box, title.her_box(), title._play.get_rect(), title._stages.get_rect(), title._sound.get_rect()]
+		var parts := [title._name_box, title.her_box(), title._play.get_rect(), title._stages.get_rect(), title._sound.get_rect(), title._about.get_rect()]
 		for i in parts.size():
 			check(Rect2(Vector2.ZERO, title.size).encloses(parts[i]), "title on %s: part %d is on screen: %s" % [screen, i, parts[i]])
 			for j in i:
@@ -227,6 +227,7 @@ func _run() -> void:
 	root.size = Vector2i(1000, 760)
 	await _wait(0.05)
 	main._arrange()
+	await _check_credits(main)
 	key(KEY_RIGHT, true)
 	key(KEY_RIGHT, false)
 	await process_frame
@@ -785,3 +786,31 @@ func _check_sounds(main: Control) -> void:
 	check(sound.world == TitleScreen.START, "the title screen has the music of the garden")
 	# from here on it stays off: sounds that still play when Godot ends count as leaked
 	main.open_stage(1)
+
+
+## The credits open from the title screen, and the licences that have to come with the game are there.
+func _check_credits(main: Control) -> void:
+	var credits: CreditsPage = main.get_node("%Credits")
+	click(main.get_node("%Title")._about.get_global_rect().get_center())
+	await process_frame
+	check(credits.visible and credits._made.visible, "the title screen opens the credits")
+	tap(KEY_ENTER)
+	await process_frame
+	check(credits._licences.visible, "Enter opens the licences")
+	var parts := CreditsPage.licence_texts()
+	for i in parts.size() + 1:
+		await process_frame
+	check(credits._left.is_empty() and credits._licences.size.y > 5000, "all of the licences are on the page")
+	var all := "\n".join(parts.map(func(part: Array) -> String: return part[1]))
+	for words: String in ["Permission is hereby granted, free of charge", "Copyright 2021 The Pixelify Sans Project Authors", "Copyright 2020 Braille Institute", "SIL OPEN FONT LICENSE", "FreeType"]:
+		check(words in all, "the licences have \"%s\"" % words)
+	check(credits._middle.size.x <= main.size.x, "the credits are not wider than the screen")
+	tap(KEY_DOWN)
+	await process_frame
+	check(credits._scroll.scroll_vertical > 0, "the arrow keys scroll")
+	tap(KEY_ESCAPE)
+	await process_frame
+	check(credits.visible and credits._made.visible, "Esc goes back to the credits")
+	tap(KEY_ESCAPE)
+	await process_frame
+	check(not credits.visible and main.get_node("%Title").visible, "and then to the title screen")

@@ -117,6 +117,7 @@ GitHub Pages. It needs one setting, once: Settings > Pages > Source > **GitHub A
 | `scripts/main.gd` | Everything that floats over the maze, where it goes on phones and computers, and the pause menu |
 | `scripts/title.gd`, `landscape.gd` | The title screen, the ending, and the worlds seen from the side behind it |
 | `scripts/stage_album.gd` | The album to pick a stage from |
+| `scripts/credits.gd` | The credits, and the licences that have to come with the game |
 | `scripts/dpad.gd`, `shift_pad.gd`, `map_button.gd`, `icon_button.gd` | The arrows, the round shift buttons, the small maps, the buttons with a pixel icon |
 | `scripts/builder.gd` | The in-game stage builder |
 | `scripts/sound.gd`, `web_music.gd` | The music and the sounds, and how the music plays on the web |

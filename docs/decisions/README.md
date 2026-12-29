@@ -33,6 +33,7 @@ Each file here is one decision about Alena, whether about the game, its look or 
 | [0026](0026-a-swamp-and-a-ridge-over-lava.md) | A swamp in the marsh, a ridge of rock over the lava, and a calm last crossing | Accepted |
 | [0027](0027-bridges-of-their-world.md) | Every world has its own kind of bridge | Accepted |
 | [0028](0028-one-song-for-all-worlds.md) | One song, and every world plays it in its own way | Accepted |
+| [0029](0029-credits-from-the-title-screen.md) | The credits open from the title screen | Accepted |
 
 ## When to write one
 
