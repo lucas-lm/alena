@@ -381,7 +381,7 @@ func _run() -> void:
 		main.open_stage(big)
 		play.open(Maze.parse("###########\n#S.*~+x=wE#\n###########"))          # one of every element
 		play.move("r")
-		for page: String in ["_ask_restart", "_show_help", "_show_elements"]:
+		for page: String in ["_ask_restart", "_show_help", "_show_sound", "_show_elements"]:
 			main.call(page)
 			await _wait(0.1)
 			var paper: Rect2 = main.get_node("%HelpPaper").get_global_rect()
@@ -891,13 +891,51 @@ func _check_sounds(main: Control) -> void:
 	for what: String in ["blocked", "look", "tap", "undo", "done", "lost"]:
 		check(ResourceLoader.exists("res://audio/%s.wav" % what) and Sound.LOUD.has(what), "the sound \"%s\"" % what)
 
-	check(sound.on and not main._best.has_section_key("game", "sound"), "music and sounds are on for a new player")
-	main._set_sound(true)
-	check(not sound.on and main._best.get_value("game", "sound") == false, "the switch turns them off, and the game remembers it")
-	main._set_sound(false)
-	check(not sound.on, "they stay off")
-	main._set_sound(true)
-	check(sound.on, "and on again")
+	var full := Sound.STEPS
+	check(sound.music_volume == full and sound.sound_volume == full, "music and sounds are at full volume for a new player")
+	main._best.set_value("game", "sound", false)
+	main._load_volumes()
+	check(sound.music_volume == 0 and sound.sound_volume == 0, "who had turned the sound off before there were two volumes still has it off")
+	main._best.erase_section_key("game", "sound")
+	main._load_volumes()
+
+	# the page opens from the title screen and leads back to it; a finger on the rail sets one volume and leaves the other alone
+	main.show_title()
+	click(main.get_node("%Title")._sound.get_global_rect().get_center())
+	await _wait(0.1)
+	var music_bar: VolumeBar = main.get_node("%MusicVolume")
+	var sound_bar: VolumeBar = main.get_node("%SoundVolume")
+	check(music_bar.is_visible_in_tree() and sound_bar.is_visible_in_tree() and not main.get_node("%MenuBox").visible, "the speaker on the title screen opens the volumes")
+	var rail := music_bar.get_global_rect()
+	click(Vector2(rail.get_center().x, rail.position.y + VolumeBar.RAIL))
+	await process_frame
+	check(sound.music_volume == full / 2 and sound.sound_volume == full, "a tap in the middle of the rail halves the music only, got %d and %d" % [sound.music_volume, sound.sound_volume])
+	tap(KEY_DOWN)
+	for i in full + 1:
+		tap(KEY_LEFT)
+	await process_frame
+	check(sound.sound_volume == 0 and sound.music_volume == full / 2, "the arrow keys turn off the sounds only")
+	check(main.get_node("%Title")._sound.picture == "sound", "the speaker is not crossed out while there is music")
+	tap(KEY_UP)
+	for i in full:
+		tap(KEY_LEFT)
+	await process_frame
+	check(sound.music_volume == 0 and main.get_node("%Title")._sound.picture == "quiet", "with both off, the speaker is crossed out")
+	tap(KEY_ESCAPE)
+	await process_frame
+	check(not main.get_node("%Help").visible and main._titled, "Esc goes back to the title screen")
+	var kept := ConfigFile.new()
+	kept.load(main.records)
+	check(kept.get_value("game", "music", -1) == 0 and kept.get_value("game", "sounds", -1) == 0, "the game remembers both")
+	music_bar.value = full
+	sound_bar.value = full
+	main.open_stage(1)
+	main._show_help()
+	main.get_node("%SoundButton").pressed.emit()
+	tap(KEY_ENTER)
+	await process_frame
+	check(main.get_node("%MenuBox").is_visible_in_tree(), "from the menu, the page of the volumes leads back to the menu")
+	main.get_node("%Help").hide()
 
 	main.open_stage(1)
 	var home: int = play.maze.worlds[play.now.pos.z]
@@ -910,7 +948,8 @@ func _check_sounds(main: Control) -> void:
 	await _wait(Sound.FADE + 0.2)
 	for w in Sound.MUSIC.size():
 		check(sound._music[w].playing == (w == last), "only one world is heard after a shift: %d" % w)
-	sound.on = false
+	sound.music_volume = 0
+	sound.sound_volume = 0
 	check(not sound._music.any(func(p: AudioStreamPlayer) -> bool: return p.playing), "without sound there is no music")
 	main.show_title()
 	check(sound.world == TitleScreen.START, "the title screen has the music of the garden")
