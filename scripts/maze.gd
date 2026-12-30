@@ -102,9 +102,5 @@ func at(p: Vector3i) -> String:
 	return maps[p.z][p.y][p.x] if has(p) else "#"
 
 
-func put(p: Vector3i, tile: String) -> void:
-	maps[p.z][p.y][p.x] = tile
-
-
 func holds(tile: String) -> bool:
 	return maps.any(func(m: Array) -> bool: return m.any(func(r: Array) -> bool: return r.has(tile)))

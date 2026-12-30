@@ -191,8 +191,7 @@ func _check_bridges() -> void:
 
 func _run() -> void:
 	var scene: PackedScene = load("res://main.tscn")
-	Builder.file = "user://test_stage.txt"          # leave the player's own files alone
-	load("res://scripts/main.gd").records = "user://test_records.cfg"
+	load("res://scripts/main.gd").records = "user://test_records.cfg"      # leave the player's own records alone
 	var main: Control = scene.instantiate()
 	root.add_child(main)
 	await process_frame
@@ -365,10 +364,12 @@ func _run() -> void:
 	await _wait(0.1)
 	check(main.stage == 1 and not album.visible, "a click on a photo opens that stage")
 	main.show_stages()
-	album._pick(main.stages.size())
+	check(album._cards.size() == main.stages.size(), "the album has a place for each stage and no more")
+	for i in main.stages.size():
+		tap(KEY_RIGHT)
 	tap(KEY_ENTER)
 	await process_frame
-	check(board.building and not album.visible, "the last card opens the builder")
+	check(main.stage == big and not album.visible, "the arrow keys stop at the last stage, got %d" % (main.stage + 1))
 	main.open_stage(1)
 	for screen: Vector2i in [Vector2i(360, 640), Vector2i(844, 390), Vector2i(1280, 800)]:
 		root.size = screen
@@ -722,21 +723,6 @@ func _run() -> void:
 	_check_sceneries(main)
 	_check_bridges()
 
-	# builder
-	main.build()
-	await process_frame
-	var b: Builder = main.get_node("%Builder")
-	var before := b.maze.to_text()
-	b._resize(1)
-	b._add_map()
-	check(Maze.parse(b.maze.to_text()).error == "", "a grown stage is still valid")
-	b._undo()
-	b._undo()
-	check(b.maze.to_text() == before, "undo restores the stage")
-	main.open_stage(-1)
-	check(play.maze.to_text() == before, "the built stage can be played")
-
-	DirAccess.remove_absolute("user://test_stage.txt")
 	DirAccess.remove_absolute("user://test_records.cfg")
 	print("All good." if _failed == 0 else "%d checks failed." % _failed)
 	quit(mini(_failed, 1))

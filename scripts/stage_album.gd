@@ -4,7 +4,6 @@ extends Control
 ## so a new stage gets its photo by itself. Alena stands in the photo of the stage she is at.
 
 signal chosen(n: int)
-signal build_pressed
 signal closed
 
 const PAGE := Color("f1e3c6")
@@ -24,7 +23,7 @@ var _done: Array[bool] = []
 var _shots: Array[Dictionary] = []   ## maze, z, at: the piece of the maze in each photo; her: where Alena can stand
 var _at := 0
 var _across := 3
-var _cards: Array[Button] = []       ## one for each stage, and the last one to build a stage
+var _cards: Array[Button] = []       ## one for each stage
 var _photos: Array[Control] = []
 var _sceneries: Array[Scenery] = []  ## what is in each photo
 
@@ -60,7 +59,7 @@ func open(stages: Array[StageData], done: Array[bool], at: int) -> void:
 		for data in stages:
 			_names.append(data.title)
 		_shots = take_photos(stages)
-		for i in stages.size() + 1:
+		for i in stages.size():
 			_add_card(i)
 	show()
 	_layout()
@@ -77,8 +76,6 @@ func _add_card(i: int) -> void:
 	b.pressed.connect(_choose.bind(i))
 	_page.add_child(b)
 	_cards.append(b)
-	if i == _names.size():
-		return
 	var photo := Control.new()
 	photo.clip_contents = true
 	photo.mouse_filter = MOUSE_FILTER_IGNORE
@@ -128,7 +125,7 @@ static func take_photos(stages: Array[StageData]) -> Array[Dictionary]:
 	return shots
 
 
-## Arrow keys. The photos are in rows, and the last one is the builder.
+## Arrow keys. The photos are in rows.
 func press(dir: String) -> void:
 	var to: int = _at + { "l": -1, "r": 1, "u": -_across, "d": _across }[dir]
 	if dir == "d" and to >= _cards.size() and _at / _across < (_cards.size() - 1) / _across:
@@ -142,10 +139,7 @@ func accept() -> void:
 
 
 func _choose(n: int) -> void:
-	if n == _names.size():
-		build_pressed.emit()
-	else:
-		chosen.emit(n)
+	chosen.emit(n)
 
 
 func _pick(n: int) -> void:
@@ -214,18 +208,6 @@ func _draw_card(n: int) -> void:
 	var name_at := Vector2(-GAP / 2, b.size.x + 19)
 	var font := get_theme_font("font", "Label")
 	var small := 14 if b.size.x < 130 else 16
-	if n == _names.size():      # the empty place at the end is for a stage of your own
-		var color := GOLD if here else Color("bda98b")
-		var dash := paper.size.x / 13
-		for i in range(0, 13, 2):
-			for r: Rect2 in [Rect2(i * dash, 0, dash, 3), Rect2(i * dash, paper.size.y - 3, dash, 3), Rect2(0, i * dash, 3, dash), Rect2(paper.size.x - 3, i * dash, 3, dash)]:
-				b.draw_rect(r, color)
-		var middle := paper.size / 2
-		var arm := roundf(paper.size.x * 0.13)
-		b.draw_rect(Rect2(middle - Vector2(arm, 3), Vector2(arm * 2, 6)), color)
-		b.draw_rect(Rect2(middle - Vector2(3, arm), Vector2(6, arm * 2)), color)
-		b.draw_string(font, name_at, "Build your own", HORIZONTAL_ALIGNMENT_CENTER, b.size.x + GAP, small, INK if here else SOFT)
-		return
 	b.draw_rect(Rect2(paper.position + Vector2(2, 4), paper.size), Color(0.35, 0.22, 0.1, 0.22))
 	if here:
 		b.draw_rect(paper.grow(3), GOLD)

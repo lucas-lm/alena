@@ -61,7 +61,6 @@ and the small maps show just what she has seen. Tap one to see it large.
 ```
 
 1. Right-click `stages/` > Create New > Resource > `StageData`, and fill in the map in the inspector.
-   "Copy text" in the in-game builder (Stages > Build your own, from the title screen) gives you a map to paste in.
 2. Press **Check stage**. It says whether the stage can be solved, and fills in the shortest solution.
 3. Open `main.tscn`, select `Main`, and drag the file into **Stages**. It gets its photo in the album by itself.
 
@@ -115,7 +114,6 @@ GitHub Pages. It needs one setting, once: Settings > Pages > Source > **GitHub A
 | `scripts/stage_album.gd` | The album to pick a stage from |
 | `scripts/credits.gd` | The credits, and the licences that have to come with the game |
 | `scripts/dpad.gd`, `shift_pad.gd`, `map_button.gd`, `icon_button.gd` | The arrows, the round shift buttons, the small maps, the buttons with a pixel icon |
-| `scripts/builder.gd` | The in-game stage builder |
 | `scripts/sound.gd`, `web_music.gd` | The music and the sounds, and how the music plays on the web |
 | `audio/` | One song in five arrangements, one for each world, and the sounds |
 | `addons/loading_screen/` | The page of the web export, which shows the loading screen, and the plugin that puts the pictures into it |

@@ -42,6 +42,7 @@ This file has what the code does not show.
 - The credits open from the title screen, with the licences behind them. Those have to stay in the game.
   ([0029](docs/decisions/0029-credits-from-the-title-screen.md))
 - No keys and locked doors. ([0030](docs/decisions/0030-no-keys-and-doors.md))
+- No stage builder in the game. Stages are made as text in the Godot editor. ([0031](docs/decisions/0031-no-stage-builder-in-the-game.md))
 
 ## Decisions
 
@@ -75,7 +76,7 @@ godot --headless --path . -s tests/run.gd
 ```
 
 It checks each rule, solves every stage, and plays them all through the real scene with key presses. It also covers
-touch, the layouts for phones, tablets and computers, and the builder. It takes about half a minute and ends with "All good."
+touch, and the layouts for phones, tablets and computers. It takes about half a minute and ends with "All good."
 
 ## Look at it
 
@@ -104,9 +105,8 @@ Every tile needs:
 4. `art/things.png`: a new row at the bottom, 40 pixels high, with frames 32 pixels wide. Frames 1 and 2 alternate, so draw both.
    Run the import again.
 5. `scripts/map_button.gd`: its colour on the small maps, in `MARKS`.
-6. `scripts/builder.gd`: the letter in the list in `_ready()`, so it can be painted.
-7. `scripts/main.gd`: the letter in the list in `_show_elements()`, so the guide explains it.
-8. `tests/run.gd` and `README.md`: a `rule(...)` check, and a line in the table of map letters.
+6. `scripts/main.gd`: the letter in the list in `_show_elements()`, so the guide explains it.
+7. `tests/run.gd` and `README.md`: a `rule(...)` check, and a line in the table of map letters.
 
 Only for some tiles:
 
@@ -196,9 +196,8 @@ To open a web export at a certain stage, put `"args":["--","--stage=5"]` in `GOD
 - No stage has the sky now, so its look was only tried on a map made for that.
 - Stages 1 and 2 are drawn by hand, and a search made stages 3 to 5 and both banks of stage 6: it changed walls bit
   by bit and kept what was better, for a good length, one shortest way, few dead ends and no holes of one tile. The search tool is not in the project.
-- No stage has ice, poison, herbs or spikes now. The rules, the art, the guide and the builder still have them.
+- No stage has ice, poison, herbs or spikes now. The rules, the art and the guide still have them.
 - The art has 32 pixels per tile.
-- The in-game builder does not scroll, so big maps are hard to edit in it.
 - The gamepad buttons are set up but were never tried on a real gamepad.
 - Only the web export is set up.
 

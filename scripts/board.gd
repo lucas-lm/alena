@@ -6,7 +6,6 @@ signal settled
 signal tapped(cell: Vector2i)
 signal swiped(dir: String)
 signal lifted
-signal painted(cell: Vector2i)
 
 const FRAME := 8.0
 const SWIPE := 22.0
@@ -14,10 +13,6 @@ const ACROSS := 12.0       ## tiles across the screen. Even, so that half tiles 
 const REACH := 1.35        ## how far past the screen the rift opens, so that it covers the corners before the shift ends
 const LENS := Vector2(76, 60)   ## on a big map, looking into another world opens a rift this wide and high each way
 
-var edited: Maze = null    ## the builder's maze while building
-var edited_view := 0
-var building: bool:
-	get: return edited != null
 var tile := 32.0           ## the size of a tile while playing, in our own units; main.gd picks it
 var clear := Rect2(0, 0, 390, 390)   ## the part of the screen that a map may fill; the controls float around it
 var corner := Rect2()      ## where the small maps float. On a big map they may lie over tiles, so the camera keeps her out from under them
@@ -66,9 +61,9 @@ func setup(play: Play) -> void:
 
 ## Draw everything as it is, without animation.
 func refresh() -> void:
-	var maze := edited if building else _play.maze
-	var view := edited_view if building else _play.view
-	if maze == null or (_play.busy and not building):
+	var maze := _play.maze
+	var view := _play.view
+	if maze == null or _play.busy:
 		return
 	if _tween:
 		_tween.kill()
@@ -77,10 +72,10 @@ func refresh() -> void:
 	_front.visible = false
 	_world.modulate = Color.WHITE
 	_feed(_world, maze, view)
-	_mist = Worlds.ALL[maze.worlds[view if building else _play.now.pos.z]].back
+	_mist = Worlds.ALL[maze.worlds[_play.now.pos.z]].back
 	_air.visible = _scrolls()
-	_air.enter(maze.worlds[view if building or not maze.big() else _play.now.pos.z])
-	_world.hero = not building
+	_air.enter(maze.worlds[view if not maze.big() else _play.now.pos.z])
+	_world.hero = true
 	_world.hero_at = _flat(_play.now.pos)
 	_world.hero_lift = 0.0
 	_world.pose = 0
@@ -94,19 +89,19 @@ func refresh() -> void:
 	else:
 		_place(Vector2.ZERO)
 		_lens = 0.0
-		_world.seen = _play.seen(view) if not building else null
+		_world.seen = _play.seen(view)
 	_world.queue_redraw()
 	_shade.queue_redraw()
 
 
 ## Playing: the world fills the screen and moves along with her. Around the map its walls go on to the edges.
 func _scrolls() -> bool:
-	return not building and _play.maze != null and not _play.far
+	return _play.maze != null and not _play.far
 
 
 func _process(delta: float) -> void:
 	_clock += delta
-	if is_visible_in_tree() and not building and _play.maze and not _play.busy:
+	if is_visible_in_tree() and _play.maze and not _play.busy:
 		for z in _play.maze.maps.size():      # paint the other worlds ahead of time, one in each frame
 			if _paint(_play.maze, z):
 				break
@@ -224,12 +219,11 @@ func _feed(layer: WorldLayer, maze: Maze, z: int) -> void:
 	layer.z = z
 	layer.seen = null
 	layer.state = _play.now
-	layer.building = building
 	layer.tick = _tick if not _play.busy else 0
 	layer.flow = _tick
 	layer.face = _play.face
 	layer.flip = _play.flip
-	layer.goal = _play.goal if not building else Vector2i(-1, -1)
+	layer.goal = _play.goal
 
 
 func _fit(maze: Maze) -> void:
@@ -242,7 +236,7 @@ func _fit(maze: Maze) -> void:
 		var span := _span(maze)
 		around = Vector2i(((-span.position).max(span.end + _window.size - cells) / WorldLayer.T).ceil()).max(Vector2i.ZERO) + Vector2i.ONE
 	else:   # the whole map in a frame
-		var room := Rect2(Vector2.ZERO, size).grow(-FRAME) if building else _beside_corner(cells)
+		var room := _beside_corner(cells)
 		var zoom := minf(room.size.x / cells.x, room.size.y / cells.y)
 		_window.scale = Vector2(zoom, zoom)
 		_window.size = cells
@@ -392,17 +386,12 @@ func _gui_input(event: InputEvent) -> void:
 		if event.pressed:
 			_from = event.position
 			_swipe = ""
-			if building:
-				painted.emit(cell_at(event.position))
 		elif _from != Vector2.INF:
 			_from = Vector2.INF
 			lifted.emit()
-			if not building and _swipe == "" and (_play.far or map_rect().has_point(event.position)):
+			if _swipe == "" and (_play.far or map_rect().has_point(event.position)):
 				tapped.emit(cell_at(event.position))
 	elif event is InputEventMouseMotion and _from != Vector2.INF:
-		if building:
-			painted.emit(cell_at(event.position))
-			return
 		var way: Vector2 = event.position - _from     # swipe to walk, keep the finger down to keep walking
 		if maxf(absf(way.x), absf(way.y)) < SWIPE:
 			return
