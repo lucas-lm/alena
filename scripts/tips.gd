@@ -15,12 +15,31 @@ const SMALL := [17, 15]
 const CAP := 30.0              ## a key on the card
 const PIXEL := 1.0             ## screen units for each pixel of an arrow
 const SHOE: Array[String] = [".##.", "####", "####", "####", ".##.", "....", ".##.", ".##."]
+const HAND: Array[String] = [      ## C is cream and P the plum line around it. It points at the middle of its second row, HAND_TIP
+	"...PP........",
+	"..PCCP.......",
+	"..PCCP.......",
+	"..PCCP.......",
+	"..PCCPPP.....",
+	"..PCCPCCPP...",
+	"..PCCPCCPCPP.",
+	"PPPCCCCCPCPCP",
+	"PCPCCCCCCCCCP",
+	"PCCCCCCCCCCCP",
+	".PCCCCCCCCCCP",
+	"..PCCCCCCCCP.",
+	"..PCCCCCCCCP.",
+	"...PCCCCCCP..",
+	"...PPPPPPPP.."]
+const HAND_TIP := Vector2(4, 1.5)
+const HAND_PIXEL := 2.0
+const ROUND := 3.6             ## seconds from one slide of the hand to the next
 const NOTHING := { "say": "", "more": "", "keys": "", "use": "", "goal": "" }
 
 var on := false                ## this stage has tips
 var touch := false             ## speak of fingers, not of keys
 var tip := NOTHING             ## what to show now: "say" and "more" are the words, "keys" are drawn as keys
-                               ## "use" is the control: "walk", or "U" or "D" for a shift button. "goal" is a second thing to show: an arrow at the "door"
+                               ## "use" is the control: "walk", "swipe" for a finger on the maze, or "U" or "D" for a shift button. "goal" is a second thing to show: an arrow at the "door"
                                ## or at the small "maps", or a crossed out one that would "skip" a world
 var card := Rect2()            ## where the words are
 var arrow := Rect2()           ## where the arrow to the control is; empty without one
@@ -39,6 +58,7 @@ var _trail: Array[Vector2i] = []       ## the way to go on, from the tile where 
 var _wait := 0.0
 var _lead := 0.0               ## how long the arrows still stay away
 var _clock := 0.0
+var _sliding := 0.0            ## how long the hand has been there
 var _wide := false
 var _tight := 0                ## 1 where the maze leaves only a little room, so the card is small
 var _top := 0.0                ## below the buttons at the top
@@ -126,6 +146,7 @@ func _process(delta: float) -> void:
 	if modulate.a > 0.0:
 		if tip.say != "":
 			_lead -= minf(delta, 0.1)
+			_sliding = 0.0 if _lead > 0.0 else _sliding + delta
 		_marks.modulate.a = 0.0 if _lead > 0.0 else move_toward(_marks.modulate.a, 1.0, delta * 3.0)
 		_glow.modulate.a = (0.7 + 0.2 * sin(_clock * 2.0)) * _marks.modulate.a
 		_marks.queue_redraw()
@@ -134,6 +155,7 @@ func _process(delta: float) -> void:
 func _show() -> void:
 	_wait = 0.0
 	tip = _next
+	_sliding = 0.0
 	if tip.say != "":
 		_shown = tip
 		_place()
@@ -165,7 +187,9 @@ func _behind_the_hedge() -> Dictionary:
 	var pos := _play.now.pos
 	var home := _play.maze.start.z
 	if not _done.has("walk") and pos.z == home and not _done.has("look"):
-		return _say("Reach the door", "Use the arrows, or tap a tile." if touch else "Use the arrow keys or WASD, or click a tile.", "walk", "ludr", "door")
+		if touch:      # nothing on the screen tells that a finger on the maze works like a joystick, so a hand shows it
+			return _say("Reach the door", "Slide a finger to walk, or use the arrows.", "swipe", "", "door")
+		return _say("Reach the door", "Use the arrow keys or WASD, or click a tile.", "walk", "ludr", "door")
 	if _near_door(pos):
 		_done["passed"] = true
 	if _done.has("passed"):
@@ -386,7 +410,7 @@ func _draw_glow() -> void:
 	if _shown.use == "walk" and _dpad.visible:
 		for dir: String in DPad.SPOTS:
 			_light(Rect2(_dpad.position + _dpad.arrow(dir).position, _dpad.arrow(dir).size), 8)
-	elif _shown.use != "":
+	elif _shown.use in ["U", "D"]:
 		var s := _shift_pad.spot(_shown.use)
 		_light(Rect2(_shift_pad.position + Vector2(s.x - s.z, s.y - s.z), Vector2(s.z, s.z) * 2), int(s.z))
 
@@ -409,6 +433,8 @@ func _draw_marks() -> void:
 		return
 	if _second:
 		_marks.draw_texture_rect(_second, Rect2(_second_at.position + _second_push * nudge, _second_at.size), false)
+	if _shown.use == "swipe":
+		_draw_hand()
 	if _shown.goal == "skip":
 		for line: Array in [[PLUM, 9.0, 10.5], [Color("e0301e"), 5.0, 9.0]]:      # the same cross as on a blocked shift button
 			for way: Vector2 in [Vector2(1, 1), Vector2(1, -1)]:
@@ -419,6 +445,31 @@ func _draw_marks() -> void:
 		for foot in 2:
 			var at := _middle(_trail[i]) + (way * (0.22 if foot == 0 else -0.22) + way.orthogonal() * (0.13 if foot == 0 else -0.13)) * _board.tile
 			_draw_foot(at, way, Color(PLUM, dark))
+
+
+## Where the hand slides: along the row below her, so that it does not cover her.
+func slide() -> Array[Vector2]:
+	var start := _play.maze.start
+	return [_middle(Vector2i(start.x - 1, start.y + 1)), _middle(Vector2i(start.x + 1, start.y + 1))]
+
+
+## A hand comes, slides slowly to the side, leaves a soft trail and goes. Then there is a pause.
+func _draw_hand() -> void:
+	var t := fmod(_sliding, ROUND)
+	var there := smoothstep(0.0, 0.35, t) * (1.0 - smoothstep(2.2, 2.7, t))
+	if there <= 0.0:
+		return
+	var way := slide()
+	var at := way[0].lerp(way[1], smoothstep(0.5, 1.8, t))
+	var side := (way[1] - way[0]).normalized().orthogonal()
+	for line: Array in [[Color(PLUM, 0.45 * there), 7.0], [Color(CREAM, 0.95 * there), 4.5]]:      # the plum one is its edge, to see it on light ground
+		var none := Color(line[0], 0.0)
+		_marks.draw_polygon([way[0] - side, at - side * line[1], at + side * line[1], way[0] + side], [none, line[0], line[0], none])
+	var corner := (at - HAND_TIP * HAND_PIXEL).round()
+	for y in HAND.size():
+		for x in HAND[y].length():
+			if HAND[y][x] != ".":
+				_marks.draw_rect(Rect2(corner + Vector2(x, y) * HAND_PIXEL, Vector2.ONE * HAND_PIXEL), Color(CREAM if HAND[y][x] == "C" else PLUM, there))
 
 
 ## The print of a small shoe, in pixels. The tip of the shoe is the first row.

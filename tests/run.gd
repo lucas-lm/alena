@@ -422,7 +422,7 @@ func _run() -> void:
 		main._show_elements()
 		await _wait(0.1)
 		var how: Label = main.get_node("%Keys")
-		check(how.is_visible_in_tree() and ("swipe" in how.text) == fingers and ("WASD" in how.text) != fingers and ("E shifts" in how.text) != fingers and not "Space" in how.text \
+		check(how.is_visible_in_tree() and ("Swipe" in how.text) == fingers and ("WASD" in how.text) != fingers and ("E shifts" in how.text) != fingers and not "Space" in how.text \
 			and main.get_node("%ShiftPad").keys != fingers, "the guide explains the controls, touch %s: %s" % [fingers, how.text])
 		main.get_node("%Help").hide()
 	root.size = Vector2i(1000, 760)
@@ -778,13 +778,15 @@ func _check_tips(main: Control) -> void:
 			_pause(tips)
 			await process_frame
 			var what := "%s stage %d after \"%s\"" % [screen, way[4] + 1, way[0]]
+			if main.touch and way[1] == "Reach the door":
+				way[2] = "swipe"
 			check(tips.tip.say == way[1] and tips.tip.use == way[2] and tips._trail.size() == way[3], "%s the tip is %s, got: %s %s" % [what, way[1], tips.tip, tips._trail])
 			check(main._said == "", "%s the hint does not show too: %s" % [what, main._said])
 			if way[1] == "":
 				continue
 			var inside := board.maze_rect().grow(-board.tile - 0.1)
 			check((tips.inside().get_center() - inside.get_center()).length() < 1.0 and absf(tips.inside().size.x - inside.size.x) < 1.0, "%s the trail lies on the tiles: %s, %s" % [what, tips.inside(), inside])
-			check(way[4] == 2 or tips.arrow.has_area() == (way[2] in ["U", "D"] or (way[4] == 0 and way[0] in ["", "U"] and main.get_node("%DPad").visible)), "%s an arrow points at the control" % what)
+			check(way[4] == 2 or tips.arrow.has_area() == (way[2] in ["U", "D"] or (way[4] == 0 and way[2] == "walk" and way[0] in ["", "U"] and main.get_node("%DPad").visible)), "%s an arrow points at the control" % what)
 			check((tips.tip.keys == "") == (main.touch or way[0] == "lu" or way[2] == "" or way[4] == 2), "%s keys are shown on computers only: %s" % [what, tips.tip.keys])
 			for box: Rect2 in [tips.card.grow(3), tips.arrow]:
 				if not box.has_area():
@@ -793,6 +795,13 @@ func _check_tips(main: Control) -> void:
 				for c in _controls(main):
 					if box != tips.arrow or c.name not in ["DPad", "ShiftPad"]:
 						check(not box.intersects(c.get_global_rect()), "%s %s is not covered: %s" % [what, c.name, box])
+			if way[2] == "swipe":      # the hand stays clear of her, the card and the controls all along its way
+				for at: Vector2 in tips.slide():
+					var hand := Rect2(at - Tips.HAND_TIP * Tips.HAND_PIXEL, Vector2(Tips.HAND[0].length(), Tips.HAND.size()) * Tips.HAND_PIXEL)
+					var her := Rect2(tips._middle(Vector2i(play.now.pos.x, play.now.pos.y)) - Vector2.ONE * board.tile * 0.3, Vector2.ONE * board.tile * 0.6)
+					check(not hand.intersects(tips.card) and not hand.intersects(her) and inside.has_point(at), "%s the hand has room: %s" % [what, hand])
+					for c in _controls(main):
+						check(not hand.intersects(c.get_global_rect()), "%s the hand is clear of %s" % [what, c.name])
 			if tips.tip.goal in ["maps", "skip"]:
 				for box: Rect2 in [inside, main.get_node("%Maps").get_global_rect(), tips.card]:
 					check(tips._second != null and not tips._second_at.intersects(box), "%s the arrow beside the small maps has room: %s, %s" % [what, tips._second_at, box])
@@ -849,9 +858,28 @@ func _check_tips(main: Control) -> void:
 	play.restart()
 	_pause(tips)
 	check(tips.tip.say == "", "a restart does not start the tour again: %s" % tips.tip)
-	# stage 3: the card stays until she has looked once, with a real finger, and does not come back
+	# stage 1 on a touch screen: a finger on the maze works like a joystick, as the hand shows, also when it starts on the card
 	main.touch = true
 	main._arrange()
+	main.open_stage(0)
+	_pause(tips)
+	board.still = false
+	var spot := tips.card.get_center()
+	touch(0, spot, true)
+	drag(0, spot + Vector2(-30, 0))
+	await _wait(0.8)
+	check(play.now.pos == Vector3i(1, 2, 1) and tips.tip.say != "Reach the door", "a slide walks, and the first card is done: %s, %s" % [play.now.pos, tips.tip])
+	drag(0, spot + Vector2(-30, -30))
+	await _wait(0.6)
+	drag(0, spot + Vector2(0, -30))
+	await _wait(1.2)
+	check(play.now.pos == Vector3i(3, 1, 1), "without letting go it turns, and goes on up to the hedge: %s" % play.now.pos)
+	drag(0, spot + Vector2(0, 0))
+	touch(0, spot, false)
+	await _wait(0.8)
+	check(play.now.pos == Vector3i(3, 2, 1), "and letting go stops her: %s" % play.now.pos)
+	board.still = true
+	# stage 3: the card stays until she has looked once, with a real finger, and does not come back
 	main.open_stage(2)
 	_pause(tips)
 	var round: ShiftPad = main.get_node("%ShiftPad")

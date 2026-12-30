@@ -558,7 +558,7 @@ func _refresh() -> void:
 ## How to play, for the guide: with fingers or with keys.
 func _keys_text(maze: Maze) -> String:
 	if touch:
-		return "Tap a tile to walk there. Or swipe, or use the arrows, and hold to keep going." \
+		return "Swipe to walk. Keep your finger down to go on, and slide it to turn. Or use the arrows, or tap a tile." \
 			+ ("\nTap a round button to shift. Hold it to only look: let go, and you are back." if maze.maps.size() > 1 else "") \
 			+ ("\nTap a small map to see that world." if maze.maps.size() > 1 else "") \
 			+ "\nAt the top right are Undo, one step at a time, and Restart."
