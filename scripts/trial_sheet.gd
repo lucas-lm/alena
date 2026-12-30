@@ -83,8 +83,8 @@ func _draw() -> void:
 		for side: float in [-1.0, 1.0]:
 			var tip := Vector2(r.get_center().x + side * (r.size.x / 2 - 15), mid)
 			draw_colored_polygon(PackedVector2Array([tip + Vector2(side * 5, 0), tip + Vector2(-side * 4, -8), tip + Vector2(-side * 4, 8)]), Color("422e60"))
-		draw_string(font, Vector2(r.position.x + 30, mid - 5), "%s  %d/%d" % [row[1], at + 1, row[2].size()], HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 60, 12, Color("6e5a50"))
-		draw_string(head, Vector2(r.position.x + 30, mid + 14), row[2][at], HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 60, 17, IconButton.INK)
+		draw_string(font, Vector2(r.position.x + 30, mid - minf(5.0, r.size.y * 0.1)), "%s  %d/%d" % [row[1], at + 1, row[2].size()], HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 60, 12 if r.size.y > 36 else 10, Color("6e5a50"))
+		draw_string(head, Vector2(r.position.x + 30, mid + minf(14.0, r.size.y * 0.42)), row[2][at], HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 60, 17 if r.size.y > 36 else 14, IconButton.INK)
 	var last := _rows[-1]
 	for i in 2:
 		var b := _half(last, i)

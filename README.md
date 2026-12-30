@@ -19,10 +19,11 @@ She can only shift to a neighbouring world, and only if that spot is open there.
 | Walk | Arrow buttons, a swipe, or tap a tile | Arrows or WASD | D-pad |
 | Shift | Tap a round button. Holding it only looks: she stays when you let go | E for up, Q for down | RB for up, LB for down |
 | Undo, restart | Buttons | Z, R | B, Y |
-| Menu: guide, sound, quit | Button | Esc | |
+| Menu: guide, audio, quit | Button | Esc | |
 
 Restart asks first, because Undo cannot bring the steps back.
 In the menus, the arrows choose and Enter accepts, or A on a gamepad. Esc goes back.
+Under Audio, left and right change a volume, and Enter turns it off and on.
 Holding a direction keeps her walking, but she stops before ice, poison and spikes.
 
 ## Make a stage
@@ -119,6 +120,7 @@ GitHub Pages. It needs one setting, once: Settings > Pages > Source > **GitHub A
 | `scripts/credits.gd` | The credits, and the licences that have to come with the game |
 | `scripts/dpad.gd`, `shift_pad.gd`, `map_button.gd`, `icon_button.gd` | The arrows, the round shift buttons, the minimaps, the buttons with a pixel icon |
 | `scripts/sound.gd`, `web_music.gd` | The music and the sounds, and how the music plays on the web |
+| `scripts/volume_bar.gd` | A volume with its switch, on the page Audio |
 | `audio/` | One song in five arrangements, one for each world, and the sounds |
 | `addons/loading_screen/` | The page of the web export, which shows the loading screen, and the plugin that puts the pictures into it |
 | `tools/art.py` | Draws the art of the worlds, the doors, the windows and Alena |

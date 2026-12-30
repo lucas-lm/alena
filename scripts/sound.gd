@@ -12,18 +12,24 @@ const MUSIC_LOUD := 0.7
 const FADE := 1.3          ## seconds from one world to another
 const LOUD := { "step": -13.0, "bump": -10.0, "blocked": -9.0, "shift": -6.0, "look": -10.0, "tap": -11.0, "undo": -11.0, "done": -3.0, "lost": -5.0, "exit": -7.0 }
 
-var on := false:
+const STEPS := 10          ## of a volume; 0 is off, and the last one is as loud as it gets
+
+var music_volume := 0:
 	set(value):
-		on = value
-		if on:
-			_fade(0.4)
+		if value == music_volume:
+			return
+		var silent := music_volume == 0
+		music_volume = value
+		if music_volume > 0:
+			_fade(0.4 if silent else 0.1)
 		elif _web:
 			_web.stop()
 		else:
 			for p in _music:
 				p.stop()
 
-var world := -1            ## whose music plays, or would play with the sound on
+var sound_volume := 0      ## of the steps, the shifts and everything else that is not music
+var world := -1            ## whose music plays, or would play with the music on
 var _web: WebMusic         ## plays the music on the web, instead of _music
 var _music: Array[AudioStreamPlayer] = []
 var _fades: Array[Tween] = [null, null, null, null, null]
@@ -49,15 +55,24 @@ func music(to: int) -> void:
 	if to == world:
 		return
 	world = to
-	if on:
+	if music_volume > 0:
 		_fade(FADE)
+
+
+## Ears hear a small change better when it is quiet, so the steps are smaller there.
+static func _part(volume: int) -> float:
+	return pow(float(volume) / STEPS, 2.0)
+
+
+func _loud() -> float:
+	return MUSIC_LOUD * _part(music_volume)
 
 
 func _fade(seconds: float) -> void:
 	if world < 0:
 		return
 	if _web:
-		_web.fade(world, MUSIC_LOUD, seconds)
+		_web.fade(world, _loud(), seconds)
 		return
 	var at := 0.0
 	for p in _music:           # wherever the song is now, this world goes on from there
@@ -72,7 +87,7 @@ func _fade(seconds: float) -> void:
 				p.volume_linear = 0.0
 				p.play(at)
 			_fades[w] = create_tween()
-			_fades[w].tween_property(p, "volume_linear", MUSIC_LOUD, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			_fades[w].tween_property(p, "volume_linear", _loud(), seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		elif p.playing:
 			_fades[w] = create_tween()
 			_fades[w].tween_property(p, "volume_linear", 0.0, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
@@ -121,24 +136,24 @@ func say(what: String) -> void:
 ## The end of a stage. The music makes room for it.
 func done() -> void:
 	_play("done", "done")
-	if not on or world < 0:
+	if music_volume == 0 or world < 0:
 		return
 	if _web:
-		_web.duck(world, MUSIC_LOUD * 0.3, MUSIC_LOUD, 2.0)
+		_web.duck(world, _loud() * 0.3, _loud(), 2.0)
 		return
 	if _fades[world]:
 		_fades[world].kill()
 	_fades[world] = create_tween()
-	_fades[world].tween_property(_music[world], "volume_linear", MUSIC_LOUD * 0.3, 0.15)
-	_fades[world].tween_property(_music[world], "volume_linear", MUSIC_LOUD, 1.5).set_delay(2.0)
+	_fades[world].tween_property(_music[world], "volume_linear", _loud() * 0.3, 0.15)
+	_fades[world].tween_property(_music[world], "volume_linear", _loud(), 1.5).set_delay(2.0)
 
 
 func _play(what: String, file: String, pitch := 1.0) -> void:
-	if not on:
+	if sound_volume == 0:
 		return
 	var p := AudioStreamPlayer.new()
 	p.stream = _file(file)
-	p.volume_db = LOUD[what]
+	p.volume_db = LOUD[what] + linear_to_db(_part(sound_volume))
 	p.pitch_scale = pitch
 	p.finished.connect(p.queue_free)
 	add_child(p)

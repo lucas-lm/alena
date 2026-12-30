@@ -1,4 +1,4 @@
-[gd_scene load_steps=23 format=3]
+[gd_scene load_steps=24 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1"]
 [ext_resource type="Theme" path="res://theme.tres" id="2"]
@@ -19,6 +19,7 @@
 [ext_resource type="Resource" path="res://stages/06_the_broken_bridge.tres" id="31"]
 [ext_resource type="Script" path="res://scripts/shift_pad.gd" id="22"]
 [ext_resource type="Script" path="res://scripts/tips.gd" id="33"]
+[ext_resource type="Script" path="res://scripts/volume_bar.gd" id="34"]
 
 [ext_resource type="Script" path="res://scripts/icon_button.gd" id="24"]
 
@@ -321,12 +322,12 @@ custom_minimum_size = Vector2(0, 48)
 focus_mode = 0
 text = "Guide"
 
-[node name="SoundButton" type="Button" parent="Help/HelpMiddle/HelpPaper/HelpBox/HelpScroll/HelpList/MenuBox"]
+[node name="AudioButton" type="Button" parent="Help/HelpMiddle/HelpPaper/HelpBox/HelpScroll/HelpList/MenuBox"]
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(0, 48)
 focus_mode = 0
-text = "Sound: off"
+text = "Audio"
 
 [node name="ToTitle" type="Button" parent="Help/HelpMiddle/HelpPaper/HelpBox/HelpScroll/HelpList/MenuBox"]
 unique_name_in_owner = true
@@ -360,6 +361,24 @@ layout_mode = 2
 custom_minimum_size = Vector2(0, 48)
 focus_mode = 0
 text = "Restart"
+
+[node name="AudioBox" type="VBoxContainer" parent="Help/HelpMiddle/HelpPaper/HelpBox/HelpScroll/HelpList"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="MusicVolume" type="Control" parent="Help/HelpMiddle/HelpPaper/HelpBox/HelpScroll/HelpList/AudioBox"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("34")
+words = "Music"
+
+[node name="SoundVolume" type="Control" parent="Help/HelpMiddle/HelpPaper/HelpBox/HelpScroll/HelpList/AudioBox"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("34")
+words = "Sound effects"
 
 [node name="About" type="VBoxContainer" parent="Help/HelpMiddle/HelpPaper/HelpBox/HelpScroll/HelpList"]
 unique_name_in_owner = true

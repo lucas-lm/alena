@@ -75,10 +75,9 @@ func _ready() -> void:
 
 
 ## next: what the big button says under "Play" or "Continue".
-func open(fresh: bool, next: String, sound_on: bool) -> void:
+func open(fresh: bool, next: String) -> void:
 	_play.words = "Play" if fresh else "Continue"
 	_play.small = next
-	set_sound(sound_on)
 	_begin(false, EVERY)
 
 
@@ -104,9 +103,10 @@ func _begin(ending: bool, wait: float) -> void:
 	_layout()
 
 
-func set_sound(on: bool) -> void:
-	_sound.picture = "sound" if on else "quiet"
-	_sound.tooltip_text = "Sound is on" if on else "Sound is off"
+## any: music or sounds can be heard.
+func set_sound(any: bool) -> void:
+	_sound.picture = "sound" if any else "quiet"
+	_sound.tooltip_text = "Audio"
 
 
 ## Opens the rift to the next world of the round.

@@ -23,7 +23,7 @@ Use the words of `docs/glossary.md`, and add to it when something new gets a nam
   ([0023](docs/decisions/0023-holding-only-looks.md))
 - The shift is one smooth opening: no pauses, shaking or flying bits. ([0006](docs/decisions/0006-a-smooth-shift.md))
 - Nothing changes with a jump, and nothing holds up the player: a rift also opens to look and between screens, and she walks into the door.
-  Footprints only in the snow. ([0034](docs/decisions/0034-everything-moves-softly.md))
+  Footprints only in the snow. ([0035](docs/decisions/0035-everything-moves-softly.md))
 - The world fills the whole screen and the controls float over it, never over a tile she can walk on in a 12 by 12 maze,
   and never over her on a big map. ([0005](docs/decisions/0005-full-screen-world.md))
 - Stages are picked from photos in an album, without stars, and only from the title screen.
@@ -43,8 +43,10 @@ Use the words of `docs/glossary.md`, and add to it when something new gets a nam
   ([0019](docs/decisions/0019-worlds-painted-from-the-map.md))
 - Space does nothing. E and Q shift, and on computers the shift buttons show these letters. Enter accepts in the menus, and so does
   A on a gamepad, which does not shift. ([0020](docs/decisions/0020-no-space-key.md), [0021](docs/decisions/0021-one-key-for-each-shift.md))
-- There is one song, and every world plays it with its own instruments. A shift goes on at the same place in the song. Music and sounds
-  are on until the player turns them off. ([0028](docs/decisions/0028-one-song-for-all-worlds.md))
+- There is one song, and every world plays it with its own instruments. A shift goes on at the same place in the song.
+  ([0028](docs/decisions/0028-one-song-for-all-worlds.md))
+- Music and sound effects each have a volume and a switch, on the page Audio. Both are on until the player turns them off.
+  ([0034](docs/decisions/0034-music-and-sound-effects-apart.md))
 - The credits open from the title screen, with the licences behind them. Those have to stay in the game.
   ([0029](docs/decisions/0029-credits-from-the-title-screen.md))
 - No keys and locked doors. ([0030](docs/decisions/0030-no-keys-and-doors.md))

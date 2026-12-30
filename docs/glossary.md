@@ -77,8 +77,9 @@ The owner decides on them. ([0032](decisions/0032-one-word-for-each-thing.md))
 | **Replay** | Play a finished stage again |
 | **Title screen** | The first screen, with the landscapes |
 | **Album** | Where stages are picked. Each one is a photo |
-| **Pause menu** | Resume, Guide, Sound, Quit |
+| **Pause menu** | Resume, Guide, Audio, Quit |
 | **Guide** | The explanations: the hint, the tiles and the controls |
+| **Audio** | The page with the volumes and switches of the music and the sound effects. The speaker on the title screen opens it too |
 | **Hint** | The short text of a stage, shown before her first step |
 | **Guided tour** | The cards, arrows, hand and footprints that explain stages 1 and 2, where they take the place of the hint |
 | **Tip** | One thing the guided tour says and shows, until the player has done it |
@@ -104,6 +105,7 @@ The owner decides on them. ([0032](decisions/0032-one-word-for-each-thing.md))
 | **Fog** | Drifts over the swamp, only for the look |
 | **Mist** | Hides the sides of a big map on a wide screen |
 | **Arrangement** | How one world plays the song |
+| **Sound effects** | Everything that is heard and is not music: steps, bumps, shifts, taps. "Sounds" for short, but not in texts for players |
 
 ## How we work
 
