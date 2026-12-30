@@ -5,6 +5,7 @@ extends Node
 signal changed                                             ## anything to show has changed
 signal animate(from: Rules.State, dir: String, kind: String)   ## kind: "walk", "shift" or "bump"; the board calls settle() after
 signal ended
+signal went_back(from: Rules.State)                         ## PROTOTYPE: Undo was pressed; the board glides back from there
 signal spotted                                             ## she has seen a new part of a big map
 
 ## Seconds per tile. Higher is slower.
@@ -52,7 +53,11 @@ func restart() -> void:
 func undo() -> void:
 	calm()
 	if not past.is_empty():
+		var from := now
 		now = past.pop_back()
+		_reset_view()
+		went_back.emit(from)
+		return
 	_reset_view()
 
 

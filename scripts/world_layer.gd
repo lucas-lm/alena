@@ -26,6 +26,12 @@ var face := "d"
 var flip := false
 var goal := Vector2i(-1, -1)
 var seen: Variant = null        ## the cells to show, or null for all of them
+var past: Array[Rules.State] = []   ## PROTOTYPE: her steps so far, for the footprints in the snow. Empty for none
+var own_light := false          ## PROTOTYPE: DoorLight draws the light of the door
+var puffs: Array[Dictionary] = []   ## PROTOTYPE: dust from her feet. Each: at in tiles, way, age from 0 to 1, seed
+
+const DUST: Array[Color] = [Color("ffffff"), Color("ffffff"), Color("f3dcb0"), Color("cfd0a0"), Color("d9a88c")]
+const PRINT := Color(0.36, 0.50, 0.80)
 
 
 func _draw() -> void:
@@ -47,6 +53,9 @@ func _draw() -> void:
 		_draw_fog()
 	if LANTERN[w] > 0.0 and state.pos.z == z:
 		_draw_lamp(hero_at + Vector2(0.5, 0.45), 1.0, Color(1, 0.84, 0.62, LANTERN[w]))
+	if w == 1:
+		_draw_prints()
+	_draw_puffs(w)
 	for y in maze.height:
 		for x in maze.width:
 			if _shown(x, y) and maze.maps[z][y][x] not in "#.=v":
@@ -74,7 +83,8 @@ func _draw_tile(w: int, x: int, y: int) -> void:
 		return
 	if c == "E":      # stands with its foot on the lower edge of the tile, and its light breathes a little
 		draw_texture_rect_region(Worlds.DOORS, Rect2(Vector2(x * T + 8, y * T + 16) - Vector2(11, 27), Worlds.DOOR / 2), Worlds.door_region(w))
-		_draw_lamp(Vector2(x + 0.5, y + 0.6), 0.7, Color(1, 0.8, 0.4, 0.10 + 0.05 * sin(tick * 0.9)))
+		if not own_light:
+			_draw_lamp(Vector2(x + 0.5, y + 0.6), 0.7, Color(1, 0.8, 0.4, 0.10 + 0.05 * sin(tick * 0.9)))
 		return
 	if c == "x":
 		frame = 0 if state.pos == Vector3i(x, y, z) else state.steps % 3
@@ -125,6 +135,48 @@ func _draw_fog() -> void:
 		draw_texture_rect_region(Worlds.FOG, Rect2(at, Vector2(96, 32)), Rect2(0, n % 3 * 64, 192, 64), Color(0.80, 0.86, 0.90, 0.42))
 
 
+## Her last steps in the snow. They fade with her steps, not with time, and Undo takes them back.
+func _draw_prints() -> void:
+	const MANY := 10
+	var line := past.slice(-MANY)
+	if line.is_empty():
+		return
+	line.append(state)
+	for i in line.size() - 1:
+		var a: Vector3i = line[i].pos
+		var b: Vector3i = line[i + 1].pos
+		if a.z != z or b.z != z or a == b:
+			continue
+		var way := Vector2(b.x - a.x, b.y - a.y)
+		var on := way.normalized()
+		var strong := 1.0 - float(line.size() - 2 - i) / MANY
+		for k in int(way.length()) * 2:
+			var far := 0.2 + k * 0.5
+			if i == line.size() - 2 and hero and hero_at.distance_to(Vector2(a.x, a.y)) < far + 0.1:
+				break
+			if maze.at(Vector3i((Vector2(a.x, a.y) + on * roundf(far)).round().x, (Vector2(a.x, a.y) + on * roundf(far)).round().y, z)) not in ".S":
+				continue
+			var spot := (Vector2(a.x, a.y) + on * far) * T + Vector2(8, FEET - 0.5) + on.orthogonal() * (1.5 if k % 2 else -1.5)
+			spot = (spot * 2.0).round() / 2.0
+			var box := Vector2(2, 1.5) if on.x != 0 else Vector2(1.5, 2)
+			draw_rect(Rect2(spot - box / 2 + Vector2(0, 0.5), box), Color(1, 1, 1, 0.7 * strong))
+			draw_rect(Rect2(spot - box / 2, box), Color(PRINT, 0.6 * strong))
+
+
+func _draw_puffs(w: int) -> void:
+	for puff in puffs:
+		var p: float = puff.age
+		for i in 5:
+			var n := hash(Vector2i(puff.seed, i))
+			var side := (n % 100) / 100.0 - 0.5
+			var fast := 0.5 + (n >> 8) % 100 / 200.0
+			var way: Vector2 = puff.way
+			var off := (-way * fast * 5.0 + way.orthogonal() * side * 8.0) * (1.0 - pow(1.0 - p, 2)) + Vector2(side * 3.0, -p * 2.5 * fast)
+			var spot: Vector2 = ((puff.at * T + Vector2(8, FEET - 1) + off) * 2.0).round() / 2.0
+			var big := 1.5 if p < 0.35 else (1.0 if p < 0.7 else 0.5)
+			draw_rect(Rect2(spot - Vector2(big, big) / 2, Vector2(big, big)), Color(DUST[w], (1.0 - p) * 0.8))
+
+
 func _draw_hero() -> void:
 	# she moves by pixels of the screen, which are finer than those of the art
 	var fine := get_screen_transform().get_scale()
@@ -134,7 +186,7 @@ func _draw_hero() -> void:
 	var row := pose
 	if pose == 0:     # her hair moves, and now and then she blinks
 		row = 4 if tick % 9 == 8 else 3 * (tick / 2 % 2)
-	var at := here + Vector2(8, FEET - hero_lift) - Vector2(11, 22)
+	var at := here + Vector2(8, FEET - roundf(hero_lift * fine.y) / fine.y) - Vector2(11, 22)
 	var tint := Color(0.6, 0.92, 0.45) if state.poison > 0 else (ON_HER[maze.worlds[z]] if maze else Color.WHITE)
 	tint.a = hero_alpha
 	if flip and face == "r":
