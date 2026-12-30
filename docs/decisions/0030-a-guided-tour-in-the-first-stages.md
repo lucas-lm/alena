@@ -1,6 +1,6 @@
 # 0030: A guided tour in the first stages
 
-- Status: Accepted, for the look of the tour and for stages 1 to 4
+- Status: Accepted, for the look of the tour and for stages 1 to 4. Stage 5 is still a prototype
 - Date: 2026-12-29
 
 ## Why
@@ -25,6 +25,8 @@ already bring them in order, but only with one text that goes away at her first 
 - Stage 3 has one small card, about holding a shift button to look ([0023](0023-holding-only-looks.md)). It stays until the player has
   looked once. The tour says nothing about Undo.
 - Stage 4 has no card. It shows its hint, like every stage without tips.
+- Stage 5 has one small card, about the small maps that fill in ([0002](0002-big-maps-scroll.md)), with an arrow at them until she walks.
+  It stays until the player has opened one.
 - Say an idea once, then leave the way to the player. Only stage 1 leads her all along.
 - One stage at a time, each after the owner has tried the one before.
 

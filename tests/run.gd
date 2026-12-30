@@ -103,10 +103,16 @@ func _check_controls(main: Control, where: String) -> void:
 				check(corner or not r.intersects(other.get_global_rect()), "%s: %s and %s overlap" % [where, c.name, other.name])
 
 
-func _check_clear_of_her(main: Control) -> void:
+## The tile where she is, on the screen.
+func _her(main: Control) -> Rect2:
 	var board: Board = main.get_node("%Board")
 	var pos: Vector3i = main.get_node("%Play").now.pos
-	var her := Rect2(board.maze_rect().position + Vector2(pos.x, pos.y) * board.tile, Vector2.ONE * board.tile).grow(-1)
+	return Rect2(board.maze_rect().position + Vector2(pos.x, pos.y) * board.tile, Vector2.ONE * board.tile).grow(-1)
+
+
+func _check_clear_of_her(main: Control) -> void:
+	var pos: Vector3i = main.get_node("%Play").now.pos
+	var her := _her(main)
 	for c in _controls(main):
 		check(not c.get_global_rect().intersects(her), "%s: %s does not cover her at %s" % [main.size, c.name, pos])
 
@@ -893,6 +899,31 @@ func _check_tips(main: Control) -> void:
 	check(tips.tip.say == "" and play.now.steps == 0, "and after that it is gone: %s" % tips.tip)
 	main.open_stage(3)
 	check(main._said == main.stages[3].hint and tips.tip.say == "", "the other stages still show their hint")
+	# stage 5: the card is never over her on the whole way, nor over a control, and it goes once she has opened a small map
+	for screen: Vector2i in [Vector2i(360, 640), Vector2i(1080, 2340), Vector2i(844, 390), Vector2i(667, 375), Vector2i(768, 1024), Vector2i(800, 800), Vector2i(1000, 760)]:
+		main.touch = screen != Vector2i(1000, 760)
+		root.size = screen
+		await _wait(0.05)
+		main._arrange()
+		main.open_stage(4)
+		_pause(tips)
+		await process_frame
+		check(tips.tip.say == "A bigger maze" and main._said == "" and Rect2(Vector2.ZERO, main.size).encloses(tips.card), "%s the card of stage 5: %s, %s" % [screen, tips.tip, tips.card])
+		check(not tips._second_at.intersects(tips.card) and not tips._second_at.intersects(_her(main)), "%s its arrow is clear of her and of the card: %s" % [screen, tips._second_at])
+		for c in _controls(main):
+			check(not c.get_global_rect().intersects(tips.card) and not c.get_global_rect().intersects(tips._second_at), "%s stage 5: the card and its arrow are clear of %s" % [screen, c.name])
+		for m in Rules.solve(play.maze):
+			play.move(m)
+			board._follow(1.0)
+			check(not tips.card.intersects(_her(main)), "%s the card does not cover her at %s" % [screen, play.now.pos])
+	main.open_stage(4)
+	play.move("l")
+	_pause(tips)
+	check(tips.tip.say == "A bigger maze", "the card stays while she walks: %s" % tips.tip)
+	play.look(1)
+	play.look(1)
+	_pause(tips)
+	check(tips.tip.say == "" and not play.far, "and goes once she has opened a small map: %s" % tips.tip)
 	main.touch = false
 	root.size = Vector2i(1000, 760)
 	await _wait(0.05)

@@ -3,7 +3,7 @@ extends Control
 ## The guided tour: a few big words on a card, a curved arrow to the control to use, and footprints where she should go.
 ## A tip follows from where she is, not from a list of steps, so it is still right after a detour or Undo. It never blocks anything.
 
-const TOURS := ["behind_the_hedge", "one_by_one", "the_long_way"]     ## the stages with tips, by file name without the number. The others show their hint
+const TOURS := ["behind_the_hedge", "one_by_one", "the_long_way", "out_of_sight"]     ## the stages with tips, by file name without the number. The others show their hint
 const CREAM := IconButton.CREAM
 const PLUM := IconButton.PLUM
 const TAN := Color("cdb08c")
@@ -175,6 +175,8 @@ func _find() -> Dictionary:
 				return _one_by_one()
 			"the_long_way":
 				return _the_long_way()
+			"out_of_sight":
+				return _out_of_sight()
 	return NOTHING
 
 
@@ -231,6 +233,15 @@ func _the_long_way() -> Dictionary:
 		"D" if _play.now.pos.z < _play.maze.maps.size() - 1 else "U")
 
 
+## Stage 5: the small maps fill in on the way. The card stays until she has opened one, but it only points at them before she walks.
+func _out_of_sight() -> Dictionary:
+	if _play.far:
+		_done["mapped"] = true
+	if _done.has("mapped"):
+		return NOTHING
+	return _say("A bigger maze", "The small maps fill in as you walk. Tap one." if touch else "The small maps fill in as you walk. Click one.", "", "", "maps")
+
+
 func _only_looked(dir: String) -> Dictionary:
 	return _say("Just a short tap" if touch else "Just a short click", "Holding the button only looks.", dir, ShiftPad.KEYS[dir])
 
@@ -261,8 +272,10 @@ func _way(fits: Callable, from := _play.now.pos) -> Array[Vector2i]:
 
 # ---- Where it goes ----
 
-## The tiles inside the outer walls. Only for a small maze, which is always in the middle of the clear part.
+## The tiles inside the outer walls of a small maze, which is always in the middle of the clear part. A big one fills that part.
 func inside() -> Rect2:
+	if _play.maze.big():
+		return _board.clear
 	var cells := Vector2(_play.maze.width - 2, _play.maze.height - 2) * _board.tile
 	return Rect2(_board.clear.get_center() - cells / 2, cells)
 
@@ -431,7 +444,7 @@ func _draw_marks() -> void:
 		_marks.draw_texture_rect(_pointer, Rect2(arrow.position + _push * nudge, arrow.size), false)
 	if _play.view != _play.now.pos.z or tip.say == "":      # what is on the ground belongs to her world
 		return
-	if _second:
+	if _second and not (_play.maze.big() and _play.now.steps > 0):      # a big maze moves, and she could walk under it
 		_marks.draw_texture_rect(_second, Rect2(_second_at.position + _second_push * nudge, _second_at.size), false)
 	if _shown.use == "swipe":
 		_draw_hand()
