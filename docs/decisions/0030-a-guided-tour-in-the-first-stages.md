@@ -13,7 +13,9 @@ already bring them in order, but only with one text that goes away at her first 
 - The tour is built into the stages that exist. There are no new stages for it.
 - It shows more than it tells: a few big words on a card, a curved arrow to the control to use, one to the door, and footprints on the
   ground where she should go. One thing at a time.
-- It is calm: slim cream arrows as if drawn by hand, a soft card, and little movement.
+- It is calm: slim arrows as if drawn by hand, a soft card, and little movement.
+- Its colours are warm and come from the game: arrows that turn from cream to gold, a card with a golden edge and big words in berry red,
+  violet footprints, and a pink trail behind the hand.
 - The first tip waits a little over a second, so that the player can look around first. Its arrows come after the card.
 - A tip stays until the player has done it, and it never blocks anything.
 - Stage 1 teaches to walk, shift, walk past the hedge and shift back.
@@ -31,6 +33,7 @@ already bring them in order, but only with one text that goes away at her first 
   illustrative in mind, with arrows and bigger text.
 - Thick golden arrows that bounced, with "Tap!" beside them, words with exclamation marks and a hard black frame. That was the second one.
   The owner liked the idea, but wanted it prettier and a little less flashy, maybe with a curved arrow.
+- All of it in cream, beige and plum. The owner wanted it just a little more vibrant. It got more colour, but no more movement.
 - A card at almost every step of stage 2, with footprints and arrows up to the door. The owner found it too much hand holding.
 - "She can only go one world up or down" as the second card. It has to say clearly that skipping is not allowed.
 - One small card each in stage 3, about holding a button to look, and in stage 5, about the small maps that fill in. Both were made and

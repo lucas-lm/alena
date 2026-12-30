@@ -7,6 +7,10 @@ const TOURS := ["behind_the_hedge", "one_by_one"]     ## the stages with tips, b
 const CREAM := IconButton.CREAM
 const PLUM := IconButton.PLUM
 const TAN := Color("cdb08c")
+const GOLD := Color("ffc95c")  ## as around the small map of the world where she is
+const BERRY := Color("b52f66") ## between her scarf and the blossom of the trees
+const PINK := Color("ff8fae")
+const VIOLET := Color("6733a8")
 const START := 1.2             ## seconds to look around in a new stage before the first tip comes
 const LEAD := 0.6              ## seconds to read that one before its arrows come
 const CALM := 0.45             ## seconds she has to stand still before the next tip comes, so that it does not flicker while she walks
@@ -349,15 +353,15 @@ func _draw() -> void:
 		return
 	var paper := StyleBoxFlat.new()
 	paper.bg_color = CREAM
-	paper.border_color = TAN
-	paper.set_border_width_all(2)
+	paper.border_color = GOLD
+	paper.set_border_width_all(3)
 	paper.set_corner_radius_all(12)
 	paper.shadow_color = Color(PLUM, 0.35)
 	paper.shadow_size = 8
 	paper.shadow_offset = Vector2(0, 3)
 	draw_style_box(paper, card)
 	var y := card.position.y + 12
-	draw_string(_big(), Vector2(card.position.x, y + 26), _shown.say, HORIZONTAL_ALIGNMENT_CENTER, card.size.x, BIG, PLUM)
+	draw_string(_big(), Vector2(card.position.x, y + 26), _shown.say, HORIZONTAL_ALIGNMENT_CENTER, card.size.x, BIG, BERRY)
 	y += 36
 	draw_multiline_string(_small(), Vector2(card.position.x + 16, y + _small().get_ascent(SMALL)), _shown.more, HORIZONTAL_ALIGNMENT_CENTER, card.size.x - 32, SMALL, -1, PLUM)
 	var keys: String = _shown.keys
@@ -393,11 +397,11 @@ func _draw_glow() -> void:
 
 func _light(around: Rect2, corner: int) -> void:
 	var box := StyleBoxFlat.new()
-	box.bg_color = Color("ffe9b8")
+	box.bg_color = Color("ffd980")
 	box.set_corner_radius_all(corner + 2)
 	box.corner_detail = 16
-	box.shadow_color = Color("ffe9b8", 0.5)
-	box.shadow_size = 10
+	box.shadow_color = Color(GOLD, 0.6)
+	box.shadow_size = 11
 	_glow.draw_style_box(box, around.grow(2))
 
 
@@ -420,7 +424,7 @@ func _draw_marks() -> void:
 		var dark := 0.35 + 0.4 * pow(0.5 + 0.5 * cos(_clock * 2.6 - i * 0.9), 2)
 		for foot in 2:
 			var at := _middle(_trail[i]) + (way * (0.22 if foot == 0 else -0.22) + way.orthogonal() * (0.13 if foot == 0 else -0.13)) * _board.tile
-			_draw_foot(at, way, Color(PLUM, dark))
+			_draw_foot(at, way, Color(VIOLET, dark))
 
 
 ## Where the hand slides: along the row below her, so that it does not cover her.
@@ -438,7 +442,7 @@ func _draw_hand() -> void:
 	var way := slide()
 	var at := way[0].lerp(way[1], smoothstep(0.5, 1.8, t))
 	var side := (way[1] - way[0]).normalized().orthogonal()
-	for line: Array in [[Color(PLUM, 0.45 * there), 7.0], [Color(CREAM, 0.95 * there), 4.5]]:      # the plum one is its edge, to see it on light ground
+	for line: Array in [[Color(PLUM, 0.45 * there), 7.0], [Color(PINK, 0.95 * there), 4.5]]:      # the plum one is its edge, to see it on light ground
 		var none := Color(line[0], 0.0)
 		_marks.draw_polygon([way[0] - side, at - side * line[1], at + side * line[1], way[0] + side], [none, line[0], line[0], none])
 	var corner := (at - HAND_TIP * HAND_PIXEL).round()
@@ -469,30 +473,34 @@ func _door() -> Vector2i:
 	return Vector2i.ZERO
 
 
-## A curved arrow, as if drawn with a brush: thin where it starts, thicker at the head. Returns the picture and where it goes.
+## A curved arrow, as if drawn with a brush: thin and cream where it starts, thicker and golden at the head. Returns the picture and where it goes.
 func _draw_arrow(from: Vector2, bend: Vector2, to: Vector2) -> Array:
 	var dots: Array[Vector3] = []      # x, y and radius, in its own pixels
+	var colors: Array[Color] = []
 	for i in 91:
 		var t := i / 90.0
 		var at := from.lerp(bend, t).lerp(bend.lerp(to, t), t)
 		dots.append(Vector3(at.x, at.y, lerpf(1.5, 2.7, t)))
+		colors.append(CREAM.lerp(GOLD, smoothstep(0.1, 0.8, t)))
 	var back := (bend - to).normalized()
 	for side: float in [-1.0, 1.0]:
 		for i in 13:
 			var t := i / 12.0
 			var at := to + back.rotated(side * lerpf(0.95, 0.72, t)) * t * 16.0
 			dots.append(Vector3(at.x, at.y, lerpf(2.7, 1.7, t)))
+			colors.append(GOLD)
 	var box := Rect2(from, Vector2.ZERO)
 	for dot in dots:
 		box = box.expand(Vector2(dot.x, dot.y))
 	box = Rect2((box.position / PIXEL).floor() * PIXEL, (box.size / PIXEL).ceil() * PIXEL).grow(6)
 	var image := Image.create_empty(int(box.size.x / PIXEL), int(box.size.y / PIXEL), false, Image.FORMAT_RGBA8)
 	for edge: float in [1.8, 0.0]:
-		for dot in dots:
+		for i in dots.size():
+			var dot := dots[i]
 			var at := (Vector2(dot.x, dot.y) - box.position) / PIXEL
 			var reach := (dot.z + edge) / PIXEL
 			for y in range(floori(at.y - reach), ceili(at.y + reach) + 1):
 				for x in range(floori(at.x - reach), ceili(at.x + reach) + 1):
 					if Vector2(x + 0.5, y + 0.5).distance_to(at) <= reach and Rect2i(Vector2i.ZERO, image.get_size()).has_point(Vector2i(x, y)):
-						image.set_pixel(x, y, PLUM if edge > 0.0 else CREAM)
+						image.set_pixel(x, y, PLUM if edge > 0.0 else colors[i])
 	return [ImageTexture.create_from_image(image), box]
