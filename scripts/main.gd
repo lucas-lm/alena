@@ -44,8 +44,8 @@ func _ready() -> void:
 	%AskYes.pressed.connect(func() -> void:
 		%Help.hide()
 		_play.restart())
-	%SoundButton.pressed.connect(_show_sound)
-	%Title.sound_pressed.connect(_show_sound)
+	%AudioButton.pressed.connect(_show_audio)
+	%Title.sound_pressed.connect(_show_audio)
 	%MusicVolume.changed.connect(_on_volume.bind(%MusicVolume, "music"))
 	%SoundVolume.changed.connect(_on_volume.bind(%SoundVolume, "sounds"))
 	%Title.play_pressed.connect(func() -> void: open_stage(_next_stage()))
@@ -648,7 +648,7 @@ func _help_input(event: InputEvent) -> void:
 	var yes := event.is_action_pressed("ui_accept")
 	var back := event.is_action_pressed("ui_cancel")
 	var way := int(event.is_action_pressed("walk_down", true)) - int(event.is_action_pressed("walk_up", true))
-	if %SoundBox.visible:
+	if %AudioBox.visible:
 		var bar: VolumeBar = [%MusicVolume, %SoundVolume, null][_option]
 		var more := int(event.is_action_pressed("walk_right", true)) - int(event.is_action_pressed("walk_left", true))
 		if back or yes and bar == null:
@@ -672,10 +672,10 @@ func _help_input(event: InputEvent) -> void:
 
 
 ## A page of the menu, which the title screen opens too: how loud the music and the sounds are.
-func _show_sound() -> void:
-	%HelpTitle.text = "Sound"
+func _show_audio() -> void:
+	%HelpTitle.text = "Audio"
 	_pick_volume(0)
-	_open_sheet(%SoundBox)
+	_open_sheet(%AudioBox)
 
 
 ## What the keys change: the music, the sounds, or the button below them. Fingers do not need to see which one it is.
@@ -723,17 +723,17 @@ func _show_elements() -> void:
 	_open_sheet(%HelpTiles)
 
 
-## page: %MenuBox, %AskBox, %SoundBox or %HelpTiles.
+## page: %MenuBox, %AskBox, %AudioBox or %HelpTiles.
 func _open_sheet(page: Control) -> void:
 	var elements := page == %HelpTiles
 	%MenuBox.visible = page == %MenuBox
 	%AskBox.visible = page == %AskBox
-	%SoundBox.visible = page == %SoundBox
+	%AudioBox.visible = page == %AudioBox
 	%AskText.visible = %AskBox.visible
 	%HelpTiles.visible = elements
 	%About.visible = elements and %AboutText.text != ""
 	%Keys.visible = elements
-	%ElementsBack.visible = elements or page == %SoundBox
+	%ElementsBack.visible = elements or page == %AudioBox
 	%HelpScroll.scroll_vertical = 0
 	%Help.show()
 	if not elements:

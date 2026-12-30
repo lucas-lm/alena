@@ -106,7 +106,7 @@ func _begin(ending: bool, wait: float) -> void:
 ## any: music or sounds can be heard.
 func set_sound(any: bool) -> void:
 	_sound.picture = "sound" if any else "quiet"
-	_sound.tooltip_text = "Sound"
+	_sound.tooltip_text = "Audio"
 
 
 ## Opens the rift to the next world of the round.

@@ -12,7 +12,7 @@ Each file here is one decision about Alena, whether about the game, its look or 
 | [0005](0005-full-screen-world.md) | The world fills the screen, the controls float over it | Accepted |
 | [0006](0006-a-smooth-shift.md) | The shift is one smooth opening | Accepted |
 | [0007](0007-stages-in-a-photo-album.md) | The stages are photos in an album | Accepted, changed in part by 0031 |
-| [0008](0008-a-short-pause-menu.md) | A short pause menu, with the guide on its own page | Accepted, changed in part by 0009 |
+| [0008](0008-a-short-pause-menu.md) | A short pause menu, with the guide on its own page | Accepted, changed in part by 0009 and 0034 |
 | [0009](0009-stages-only-from-the-title-screen.md) | Stages are picked only from the title screen | Accepted, changed in part by 0018 |
 | [0010](0010-landscapes-on-the-title-screen.md) | The title screen shows the worlds as landscapes | Accepted |
 | [0011](0011-github-pages-first.md) | The game is on GitHub Pages first | Accepted |
@@ -32,12 +32,13 @@ Each file here is one decision about Alena, whether about the game, its look or 
 | [0025](0025-bridges-over-cliffs-too.md) | Bridges cross cliffs too, not only rivers | Accepted, changed in part by 0026 |
 | [0026](0026-a-swamp-and-a-ridge-over-lava.md) | A swamp in the marsh, a ridge of rock over the lava, and a calm last crossing | Accepted |
 | [0027](0027-bridges-of-their-world.md) | Every world has its own kind of bridge | Accepted |
-| [0028](0028-one-song-for-all-worlds.md) | One song, and every world plays it in its own way | Accepted |
+| [0028](0028-one-song-for-all-worlds.md) | One song, and every world plays it in its own way | Accepted, changed in part by 0034 |
 | [0029](0029-credits-from-the-title-screen.md) | The credits open from the title screen | Accepted |
 | [0030](0030-no-keys-and-doors.md) | No keys and doors at all | Accepted |
 | [0031](0031-no-stage-builder-in-the-game.md) | No stage builder in the game | Accepted |
 | [0032](0032-one-word-for-each-thing.md) | One word for each thing | Accepted |
 | [0033](0033-a-guided-tour-in-the-first-stages.md) | A guided tour in the first stages | Accepted, for stages 1 and 2 |
+| [0034](0034-music-and-sound-effects-apart.md) | Music and sound effects each have a volume and a switch | Accepted |
 
 ## When to write one
 

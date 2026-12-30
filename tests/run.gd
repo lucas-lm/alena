@@ -381,7 +381,7 @@ func _run() -> void:
 		main.open_stage(big)
 		play.open(Maze.parse("###########\n#S.*~+x=wE#\n###########"))          # one of every element
 		play.move("r")
-		for page: String in ["_ask_restart", "_show_help", "_show_sound", "_show_elements"]:
+		for page: String in ["_ask_restart", "_show_help", "_show_audio", "_show_elements"]:
 			main.call(page)
 			await _wait(0.1)
 			var paper: Rect2 = main.get_node("%HelpPaper").get_global_rect()
@@ -949,7 +949,7 @@ func _check_sounds(main: Control) -> void:
 	check(sound.music_volume == full and sound.sound_volume == full, "both are at full volume again")
 	main.open_stage(1)
 	main._show_help()
-	main.get_node("%SoundButton").pressed.emit()
+	main.get_node("%AudioButton").pressed.emit()
 	tap(KEY_ESCAPE)
 	await process_frame
 	check(main.get_node("%MenuBox").is_visible_in_tree(), "from the menu, the page of the volumes leads back to the menu")
