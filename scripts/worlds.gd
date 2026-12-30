@@ -20,7 +20,7 @@ const TILES := {
 	"S": ["Start", "Where Alena wakes up."],
 	"E": ["Exit", "Reach it to finish the stage."],
 	"*": ["Ice", "You slide until something stops you. A slide counts as one step."],
-	"~": ["Poison", "You have 6 moves to find a herb or the exit."],
+	"~": ["Poison", "You have 6 steps to find a herb or the exit."],
 	"+": ["Herb", "Cures poison. It grows back, so use it as often as you like."],
 	"x": ["Spikes", "Down for two steps, up for one. White tips mean they rise next. They stay down while you stand on them."],
 	"w": ["Water", "A river, a swamp or lava. It blocks walking and shifting. Look for a bridge."],

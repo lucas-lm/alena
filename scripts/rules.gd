@@ -2,7 +2,7 @@ class_name Rules
 extends RefCounted
 ## The rules of the game. No drawing and no input here, so tests and the stage checker use the same code.
 
-const POISON := 6         ## moves left after touching poison
+const POISON := 6         ## steps left after touching poison
 const DIRS := {
 	"l": Vector3i(-1, 0, 0), "r": Vector3i(1, 0, 0), "u": Vector3i(0, -1, 0), "d": Vector3i(0, 1, 0),
 	"U": Vector3i(0, 0, -1), "D": Vector3i(0, 0, 1),   # shift to the world above or below
@@ -12,7 +12,7 @@ const DIRS := {
 class State:
 	var pos: Vector3i
 	var steps := 0
-	var poison := 0       ## moves left, 0 when healthy
+	var poison := 0       ## steps left, 0 without poison
 	var won := false
 	var dead := ""        ## "", "spikes" or "poison"
 
@@ -35,7 +35,7 @@ static func solid(tile: String) -> bool:
 	return tile in "#wv"
 
 
-## One move. Returns the next state, or null when the way is blocked.
+## One step. Returns the next state, or null when the way is blocked.
 static func step(maze: Maze, s: State, dir: String) -> State:
 	var d: Vector3i = DIRS[dir]
 	var p := s.pos + d
@@ -65,7 +65,7 @@ static func step(maze: Maze, s: State, dir: String) -> State:
 	return t
 
 
-## The shortest solution as a string of moves, or "" when there is no way out.
+## The shortest way, one letter of DIRS for each step, or "" when there is no way out.
 static func solve(maze: Maze) -> String:
 	var states: Array[State] = [begin(maze)]
 	var parents := PackedInt32Array([-1])

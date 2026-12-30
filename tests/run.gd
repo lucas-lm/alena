@@ -247,17 +247,17 @@ func _run() -> void:
 		check(Rules.solve(maze).length() == data.shortest, "%s has the right shortest" % data.title)
 		check(_holes(maze) == 0, "%s has %d holes of one tile, where she looks stuck in a wall" % [data.title, _holes(maze)])
 
-	# the rules, one by one: map, moves, then where she ends, poison left, how it ended
+	# the rules, one by one: map, steps, then where she ends, poison left, how it ended
 	rule("walls block", "#####\n#S#E#\n#####", "r", Vector3i(1, 1, 0))
 	rule("ice slides to the next floor", "#######\n#S**.E#\n#######", "r", Vector3i(4, 1, 0))
 	rule("ice stops at a wall", "######\n#S**##\n#E####\n######", "r", Vector3i(3, 1, 0))
 	rule("shifting onto ice does not slide", "####\n#*.#\n####\n\n####\n#SE#\n####", "U", Vector3i(1, 1, 0))
 	rule("walls block shifting", "####\n##.#\n####\n\n####\n#SE#\n####", "U", Vector3i(1, 1, 1))
 	rule("spikes are safe while down", "#####\n#SxE#\n#####", "r", Vector3i(2, 1, 0))
-	rule("spikes kill on every third step", "#######\n#S..xE#\n#######", "rrr", Vector3i(4, 1, 0), 0, "spikes")
+	rule("spikes are up on every third step, and she loses", "#######\n#S..xE#\n#######", "rrr", Vector3i(4, 1, 0), 0, "spikes")
 	rule("poison starts the count", "#####\n#S~E#\n#####", "r", Vector3i(2, 1, 0), 6)
 	rule("poison counts down", "######\n#S~.E#\n######", "rrlr", Vector3i(3, 1, 0), 3)
-	rule("poison kills", "######\n#S~.E#\n######", "rrlrlrl", Vector3i(2, 1, 0), 0, "poison")
+	rule("she loses when the poison runs out", "######\n#S~.E#\n######", "rrlrlrl", Vector3i(2, 1, 0), 0, "poison")
 	rule("a herb cures", "######\n#S~+E#\n######", "rr", Vector3i(3, 1, 0))
 	rule("water blocks walking", "#####\n#SwE#\n#####", "r", Vector3i(1, 1, 0))
 	rule("and shifting", "####\n#w.#\n####\n\n####\n#SE#\n####", "U", Vector3i(1, 1, 1))
@@ -535,7 +535,7 @@ func _run() -> void:
 	for m in "rrr":
 		play.move(m)
 	(main.get_node("%SayButtons").get_child(1) as Button).pressed.emit()
-	check(play.now.dead == "spikes" and sheet.visible, "Restart after dying asks too")
+	check(play.now.dead == "spikes" and sheet.visible, "Restart after losing asks too")
 	main.get_node("%AskYes").pressed.emit()
 	check(play.now.steps == 0 and play.past.is_empty() and not sheet.visible, "and then starts fresh")
 	board.still = false
@@ -623,6 +623,7 @@ func _run() -> void:
 	touch(0, arrow.call("r"), false)
 	await _wait(0.2)
 	check(play.now.pos == Vector3i(3, 1, 0), "a new press steps into it")
+	check(main._words == "Poison: 6 steps left", "the poison counts steps, got %s" % main._words)
 
 	# the world covers the whole screen, 12 tiles are as wide as an upright phone, and no control covers a tile she can walk on
 	for screen: Vector2i in [Vector2i(390, 664), Vector2i(360, 640), Vector2i(375, 667), Vector2i(390, 844), Vector2i(412, 780), Vector2i(1080, 2340)]:

@@ -30,4 +30,6 @@ the choices where words clashed:
 ## What follows
 
 - Older decisions keep their words. They are not rewritten.
-- Some texts in the game still have the old words, such as "6 moves left". The owner has not decided on them yet.
+- The poison in the game now counts "steps", like the counter at the top. The owner agreed to this text.
+- The hints of stages 3 and 4 say only "the door". The owner has not decided on them.
+- Names inside the code, such as `move()` for what a key press does, can stay.

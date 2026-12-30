@@ -88,7 +88,7 @@ xvfb-run -a -s "-screen 0 1700x1700x24" godot --rendering-driver opengl3 --audio
   --resolution 780x1328 -s tests/screenshot.gd -- 1 Urr /tmp/alena.png
 ```
 
-That is stage 1 after three moves. Put `title` or `stages` in place of the number for those screens;
+That is stage 1 after three steps. Put `title` or `stages` in place of the number for those screens;
 on the title, each letter is one shift. `tests/screenshot.gd` explains the other options, such as stopping halfway through a shift.
 Useful sizes: `780x1328` phone, `1400x660` with `touch` for a phone on its side, `1000x760` computer.
 

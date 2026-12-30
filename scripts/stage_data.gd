@@ -6,7 +6,7 @@ extends Resource
 @export var title := "New stage"
 @export_multiline var hint := ""
 @export_multiline var map := "@ garden\n#####\n#S.E#\n#####"
-@export var shortest := 0   ## steps in the shortest solution; "Check stage" fills it in
+@export var shortest := 0   ## steps of the shortest way; "Check stage" fills it in
 @export_tool_button("Check stage", "Search") var check := _check
 
 

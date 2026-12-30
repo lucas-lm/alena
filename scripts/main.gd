@@ -468,7 +468,7 @@ func _refresh() -> void:
 	%Restart.disabled = now.steps == 0
 	var words := _play.note
 	if words == "" and now.poison > 0:
-		words = "Poison: %d %s left" % [now.poison, "move" if now.poison == 1 else "moves"]
+		words = "Poison: %d %s left" % [now.poison, "step" if now.poison == 1 else "steps"]
 	elif words == "" and now.steps == 0:
 		words = stages[stage].hint
 		if stage == 0 and not touch and _wide:
