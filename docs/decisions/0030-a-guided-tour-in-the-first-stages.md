@@ -1,6 +1,6 @@
 # 0030: A guided tour in the first stages
 
-- Status: Accepted, for the look of the tour and for stages 1 to 4. Stage 5 is still a prototype
+- Status: Accepted, for stages 1 and 2
 - Date: 2026-12-29
 
 ## Why
@@ -22,13 +22,8 @@ already bring them in order, but only with one text that goes away at her first 
 - Stage 2 teaches the stack ([0014](0014-the-worlds-look-like-a-stack.md)) with only two cards: one at the start, with an arrow at the
   small maps, and one after the first shift, which says that worlds cannot be skipped and
   shows it with a crossed out arrow. It does not show the way.
-- Stage 3 has one small card, about holding a shift button to look ([0023](0023-holding-only-looks.md)). It stays until the player has
-  looked once. The tour says nothing about Undo.
-- Stage 4 has no card. It shows its hint, like every stage without tips.
-- Stage 5 has one small card, about the small maps that fill in ([0002](0002-big-maps-scroll.md)), with an arrow at them until she walks.
-  It stays until the player has opened one.
+- Only stages 1 and 2 have the tour. That is enough for now. The other stages show their hint, as before.
 - Say an idea once, then leave the way to the player. Only stage 1 leads her all along.
-- One stage at a time, each after the owner has tried the one before.
 
 ## Also considered
 
@@ -38,6 +33,8 @@ already bring them in order, but only with one text that goes away at her first 
   The owner liked the idea, but wanted it prettier and a little less flashy, maybe with a curved arrow.
 - A card at almost every step of stage 2, with footprints and arrows up to the door. The owner found it too much hand holding.
 - "She can only go one world up or down" as the second card. It has to say clearly that skipping is not allowed.
+- One small card each in stage 3, about holding a button to look, and in stage 5, about the small maps that fill in. Both were made and
+  could be played, but the owner decided to keep only stages 1 and 2 for now. They are in the history of git, in 9122a04 and 593af86.
 - A tip about Undo in stage 3, after a dead end. The owner does not want one; the reason was not recorded.
 - Tapping a tile on the first card too. Three ways to walk at once are too many; the Guide has all of them.
 - A card in stage 4 about the small maps. The owner does not want one; the reason was not recorded.
@@ -46,8 +43,7 @@ already bring them in order, but only with one text that goes away at her first 
 
 ## What follows
 
-- The card needs room between the maze and the controls. Where a maze fills the screen it is small, and on a wide screen it is at the right.
-  Where there is no room for the arrow either, only the button glows.
+- The card needs room between the maze and the controls. Stage 1 is small and has it; the larger mazes of stages 3 to 5 have less.
 - The hints of these stages are only in the Guide now. On a computer the tips name E and Q one at a time, where
   [0020](0020-no-space-key.md) had both in the hint.
 - A tip follows from where she is, so it still fits after a detour or Undo. A restart does not repeat what was already done, but opening
