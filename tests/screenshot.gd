@@ -61,7 +61,7 @@ func _run() -> void:
 		play.peek(play.now.pos.z + (1 if play.now.pos.z == 0 else -1))
 	elif "map" in args:
 		play.look(play.now.pos.z)
-	await create_timer(0.5).timeout                 # let the background finish changing colour
+	await create_timer(3.0 if main.get_node("%Tips").on else 0.5).timeout      # let the background finish changing colour, and the first tip come
 	await RenderingServer.frame_post_draw
 	var error := root.get_texture().get_image().save_png(args[2])
 	print("Saved " + args[2] if error == OK else "Could not save " + args[2])

@@ -20,6 +20,7 @@ func _ready() -> void:
 	_best.load(records)
 	_forget_numbers()
 	_board.setup(_play)
+	%Tips.setup(_play, _board, %DPad, %ShiftPad, %Maps)
 	_play.changed.connect(_refresh)
 	_play.animate.connect(_on_move)
 	_play.ended.connect(_on_ended)
@@ -153,6 +154,7 @@ func show_ending() -> void:
 func show_title() -> void:
 	_change_screen(true, false)
 	stage = _next_stage()
+	%Tips.open("")
 	_play.open(Maze.parse(stages[stage].map))      # out of sight, but the layout needs one
 	_make_maps()
 	_layout()
@@ -213,6 +215,7 @@ func open_stage(n: int) -> void:
 		_best.set_value("game", "last", _key(n))
 		_best.save(records)
 	_play.open(Maze.parse(stages[n].map))
+	%Tips.open(_key(n))
 	_make_maps()
 	_layout()
 	_refresh()
@@ -348,6 +351,7 @@ func _arrange() -> void:
 	var flat_phone := touch and win.size.x > win.size.y * 1.6
 	var phone := win.size.x < win.size.y * 0.7
 	%ShiftPad.keys = not touch
+	%Tips.touch = touch
 	var units := Vector2i(760, 430) if flat_phone else (Vector2i(390, 400) if phone else Vector2i(390, 760))
 	if win.content_scale_size != units:
 		win.content_scale_size = units
@@ -392,6 +396,8 @@ func _layout() -> void:
 	_put(%Maps, at, Vector2.ZERO)
 	_board.corner = Rect2(at, %Maps.get_combined_minimum_size()).grow(4) if %Maps.visible else Rect2()
 	_put(_board, Vector2.ZERO, size)
+	%DPad.visible = not _wide or touch
+	%Tips.refit(_wide, over)
 	_fit_help()
 
 
@@ -469,10 +475,8 @@ func _refresh() -> void:
 	var words := _play.note
 	if words == "" and now.poison > 0:
 		words = "Poison: %d %s left" % [now.poison, "step" if now.poison == 1 else "steps"]
-	elif words == "" and now.steps == 0:
+	elif words == "" and now.steps == 0 and not %Tips.on:
 		words = stages[stage].hint
-		if stage == 0 and not touch and _wide:
-			words += "\n" + %Keys.text
 	_toast("" if now.over() else words, Color("ffb3e6") if now.poison > 0 and _play.note == "" else Color.WHITE)
 	var rest := 0.3 if now.over() else 1.0
 	%DPad.modulate.a = rest
@@ -483,7 +487,7 @@ func _refresh() -> void:
 ## How to play, for the guide: with fingers or with keys.
 func _keys_text(maze: Maze) -> String:
 	if touch:
-		return "Tap a tile to walk there. Or swipe, or use the arrows, and hold to keep going." \
+		return "Swipe to walk. Keep your finger down to go on, and slide it to turn. Or use the arrows, or tap a tile." \
 			+ ("\nTap a round button to shift. Hold it to only look: let go, and you are back." if maze.maps.size() > 1 else "") \
 			+ ("\nTap a minimap to see that world." if maze.maps.size() > 1 else "") \
 			+ "\nAt the top right are Undo, one step at a time, and Restart."

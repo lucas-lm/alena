@@ -37,6 +37,7 @@ Each file here is one decision about Alena, whether about the game, its look or 
 | [0030](0030-no-keys-and-doors.md) | No keys and doors at all | Accepted |
 | [0031](0031-no-stage-builder-in-the-game.md) | No stage builder in the game | Accepted |
 | [0032](0032-one-word-for-each-thing.md) | One word for each thing | Accepted |
+| [0033](0033-a-guided-tour-in-the-first-stages.md) | A guided tour in the first stages | Accepted, for stages 1 and 2 |
 
 ## When to write one
 

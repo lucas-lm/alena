@@ -10,6 +10,9 @@ Use the words of `docs/glossary.md`, and add to it when something new gets a nam
 - It must stay easy to create stages and to grow the game.
 - The first stage is about the shift, and stages 1 to 5 are the introduction. Later ones get harder through more worlds,
   more kinds of hazards and obstacles, and bigger maps. ([0013](docs/decisions/0013-the-first-stage-is-about-the-shift.md))
+- Only stages 1 and 2 have a guided tour, the others show their hint. The tour is a card with a few big words, slim curved arrows and
+  footprints. Lively in small ways, one thing at a time, and it never blocks anything. In stage 2 it says an idea once and leaves
+  the way to the player. ([0033](docs/decisions/0033-a-guided-tour-in-the-first-stages.md))
 - Before the first hazard come three real mazes without any, the last one bigger than the screen. ([0015](docs/decisions/0015-real-mazes-before-the-hazards.md))
 - The world moves on with her steps, not with time. ([0012](docs/decisions/0012-steps-are-the-clock.md))
 - The screen is always 12 tiles across, on an upright phone the full width. Bigger maps scroll. ([0002](docs/decisions/0002-big-maps-scroll.md), [0003](docs/decisions/0003-twelve-tiles-across.md))

@@ -18,6 +18,7 @@
 [ext_resource type="Resource" path="res://stages/05_out_of_sight.tres" id="30"]
 [ext_resource type="Resource" path="res://stages/06_the_broken_bridge.tres" id="31"]
 [ext_resource type="Script" path="res://scripts/shift_pad.gd" id="22"]
+[ext_resource type="Script" path="res://scripts/tips.gd" id="33"]
 
 [ext_resource type="Script" path="res://scripts/icon_button.gd" id="24"]
 
@@ -124,6 +125,12 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
+
+[node name="Tips" type="Control" parent="Hud"]
+unique_name_in_owner = true
+layout_mode = 0
+mouse_filter = 2
+script = ExtResource("33")
 
 [node name="DPad" type="Control" parent="Hud"]
 unique_name_in_owner = true

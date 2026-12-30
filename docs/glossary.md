@@ -28,6 +28,7 @@ The owner decides on them. ([0032](decisions/0032-one-word-for-each-thing.md))
 | **Step** | One walk, one slide or one shift. The clock of the world counts steps. Not "move" |
 | **Slide** | Going over ice until something stops her. One step |
 | **Bump** | Trying to go where it is blocked. Not a step |
+| **Swipe** | Slide a finger over the maze to walk. Keeping it down goes on, and changing its direction turns |
 | **Look** | See another world without shifting, by holding a shift button or tapping a minimap |
 | **Rift** | The opening through which another world appears |
 | **Open, blocked** | Whether she can be on a spot in a certain world |
@@ -79,6 +80,9 @@ The owner decides on them. ([0032](decisions/0032-one-word-for-each-thing.md))
 | **Pause menu** | Resume, Guide, Sound, Quit |
 | **Guide** | The explanations: the hint, the tiles and the controls |
 | **Hint** | The short text of a stage, shown before her first step |
+| **Guided tour** | The cards, arrows, hand and footprints that explain stages 1 and 2, where they take the place of the hint |
+| **Tip** | One thing the guided tour says and shows, until the player has done it |
+| **Card** | The panel with the words of a tip. In the album, one photo |
 | **Note** | A short message during play, such as "Blocked by a hedge" |
 | **Panel** | What appears when a run is won or lost |
 | **Ending** | The screen after all stages are finished |

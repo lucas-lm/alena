@@ -237,7 +237,10 @@ func _run() -> void:
 	tap(KEY_ENTER)
 	await process_frame
 	check(not title.visible and main.get_node("%Hud").visible and main.stage == 0, "Enter starts stage 1")
-	check("E shifts" in main._words and "Q" in main._words and not "Space" in main._words, "stage 1 names the keys to shift on a computer: %s" % main._words)
+	var first: Tips = main.get_node("%Tips")
+	check(first.tip.say == "", "the first tip does not come at once")
+	_pause(first)
+	check(first.tip.say == "Reach the door" and "WASD" in first.tip.more, "stage 1 starts with the goal and how to walk: %s" % first.tip)
 	_check_controls(main, "right after the start")
 
 	# every stage can be read, written back and solved in the number of steps it claims
@@ -418,7 +421,7 @@ func _run() -> void:
 		main._show_elements()
 		await _wait(0.1)
 		var how: Label = main.get_node("%Keys")
-		check(how.is_visible_in_tree() and ("swipe" in how.text) == fingers and ("WASD" in how.text) != fingers and ("E shifts" in how.text) != fingers and not "Space" in how.text \
+		check(how.is_visible_in_tree() and ("Swipe" in how.text) == fingers and ("WASD" in how.text) != fingers and ("E shifts" in how.text) != fingers and not "Space" in how.text \
 			and main.get_node("%ShiftPad").keys != fingers, "the guide explains the controls, touch %s: %s" % [fingers, how.text])
 		main.get_node("%Help").hide()
 	root.size = Vector2i(1000, 760)
@@ -721,12 +724,154 @@ func _run() -> void:
 		main._arrange()
 		board.still = false
 
+	await _check_tips(main)
 	_check_sceneries(main)
 	_check_bridges()
 
 	DirAccess.remove_absolute("user://test_records.cfg")
 	print("All good." if _failed == 0 else "%d checks failed." % _failed)
 	quit(mini(_failed, 1))
+
+
+## Two seconds in which she stands still.
+func _pause(tips: Tips) -> void:
+	for i in 20:
+		tips._process(0.1)
+
+
+## The tips of stage 1 fit what she does, also after a detour. Their card and arrow never cover the maze or a control.
+func _check_tips(main: Control) -> void:
+	var play: Play = main.get_node("%Play")
+	var board: Board = main.get_node("%Board")
+	var tips: Tips = main.get_node("%Tips")
+	board.still = true
+	# for each stage: the moves, what the tip says then, which control it is about, and how long the trail is
+	var ways := [
+		[["", "Reach the door", "walk", 0], ["l", "Swap the world", "U", 0], ["lu", "Blocked here", "walk", 2], ["U", "Walk past the hedge", "walk", 4],
+			["Urr", "Walk past the hedge", "walk", 2], ["Urrr", "Now shift back", "D", 0], ["UrrrD", "", "", 0], ["lUD", "Swap the world", "U", 0], ["UrrrrD", "", "", 0]],
+		[["", "A stack of worlds", "D", 0], ["D", "No skipping worlds", "", 0], ["Drr", "No skipping worlds", "", 0], ["DU", "", "", 0], ["DrD", "", "", 0], ["DrDrU", "", "", 0]]]
+	for screen: Vector2i in [Vector2i(360, 640), Vector2i(390, 664), Vector2i(1080, 2340), Vector2i(844, 390), Vector2i(667, 375), Vector2i(768, 1024), Vector2i(800, 800), Vector2i(1000, 760)]:
+		main.touch = screen != Vector2i(1000, 760)
+		root.size = screen
+		await _wait(0.05)
+		main._arrange()
+		for way: Array in ways[0].map(func(w: Array) -> Array: return w + [0]) + ways[1].map(func(w: Array) -> Array: return w + [1]):
+			main.open_stage(way[4])
+			for m: String in way[0]:
+				play.move(m)
+			_pause(tips)
+			await process_frame
+			var what := "%s stage %d after \"%s\"" % [screen, way[4] + 1, way[0]]
+			if main.touch and way[1] == "Reach the door":
+				way[2] = "swipe"
+			check(tips.tip.say == way[1] and tips.tip.use == way[2] and tips._trail.size() == way[3], "%s the tip is %s, got: %s %s" % [what, way[1], tips.tip, tips._trail])
+			check(main._said == "", "%s the hint does not show too: %s" % [what, main._said])
+			if way[1] == "":
+				continue
+			var inside := board.maze_rect().grow(-board.tile - 0.1)
+			check((tips.inside().get_center() - inside.get_center()).length() < 1.0 and absf(tips.inside().size.x - inside.size.x) < 1.0, "%s the trail lies on the tiles: %s, %s" % [what, tips.inside(), inside])
+			check(tips.arrow.has_area() == (way[2] in ["U", "D"] or (way[4] == 0 and way[2] == "walk" and way[0] in ["", "U"] and main.get_node("%DPad").visible)), "%s an arrow points at the control" % what)
+			check((tips.tip.keys == "") == (main.touch or way[0] == "lu" or way[2] == ""), "%s keys are shown on computers only: %s" % [what, tips.tip.keys])
+			for box: Rect2 in [tips.card.grow(3), tips.arrow]:
+				if not box.has_area():
+					continue
+				check(Rect2(Vector2.ZERO, main.size).encloses(box) and not box.intersects(inside), "%s the card and the arrow are clear of the maze: %s, %s" % [what, box, inside])
+				for c in _controls(main):
+					if box != tips.arrow or c.name not in ["DPad", "ShiftPad"]:
+						check(not box.intersects(c.get_global_rect()), "%s %s is not covered: %s" % [what, c.name, box])
+			if way[2] == "swipe":      # the hand stays clear of her, the card and the controls all along its way
+				for at: Vector2 in tips.slide():
+					var hand := Rect2(at - Tips.HAND_TIP * Tips.HAND_PIXEL, Vector2(Tips.HAND[0].length(), Tips.HAND.size()) * Tips.HAND_PIXEL)
+					var her := Rect2(tips._middle(Vector2i(play.now.pos.x, play.now.pos.y)) - Vector2.ONE * board.tile * 0.3, Vector2.ONE * board.tile * 0.6)
+					check(not hand.intersects(tips.card) and not hand.intersects(her) and inside.has_point(at), "%s the hand has room: %s" % [what, hand])
+					for c in _controls(main):
+						check(not hand.intersects(c.get_global_rect()), "%s the hand is clear of %s" % [what, c.name])
+			if tips.tip.goal in ["maps", "skip"]:
+				for box: Rect2 in [inside, main.get_node("%Maps").get_global_rect(), tips.card]:
+					check(tips._second != null and not tips._second_at.intersects(box), "%s the arrow beside the minimaps has room: %s, %s" % [what, tips._second_at, box])
+			# the arrow may use the empty corners of the controls, but not lie on a button
+			var arrows: DPad = main.get_node("%DPad")
+			var pad: ShiftPad = main.get_node("%ShiftPad")
+			for dir: String in ["U", "D"]:
+				var window := pad.global_position + Vector2(pad.spot(dir).x, pad.spot(dir).y)
+				check(not tips.arrow.has_area() or tips.tip_of_arrow.distance_to(window) > pad.spot(dir).z + 5, "%s the arrow stays off the shift buttons" % what)
+				if tips.arrow.has_area() and way[2] == dir:
+					check(tips.tip_of_arrow.distance_to(window) < pad.spot(dir).z + 25, "%s the arrow points at the right button" % what)
+			for dir: String in DPad.SPOTS:
+				check(not arrows.visible or not tips.arrow.has_area() or not tips.arrow.grow(-4).intersects(Rect2(arrows.global_position + arrows.arrow(dir).position, arrows.arrow(dir).size)), "%s the arrow stays off the walking buttons" % what)
+			check(not tips.arrow.has_area() or not tips.card.intersects(tips.arrow), "%s the arrow is clear of the card" % what)
+	# the first tip gives time to look around, and its arrows come after the card
+	main.open_stage(0)
+	main._arrange()
+	for i in 10:
+		tips._process(0.1)
+	check(tips.tip.say == "" and tips.modulate.a == 0.0, "a new stage starts without a card")
+	for i in 5:
+		tips._process(0.1)
+	check(tips.tip.say != "" and tips.modulate.a > 0.0 and tips._marks.modulate.a == 0.0, "then the card comes, without its arrows")
+	_pause(tips)
+	check(tips._marks.modulate.a == 1.0, "and then the arrows")
+	main.open_stage(0)
+	play.move("l")
+	for i in 6:
+		tips._process(0.1)
+	check(tips.tip.say == "Swap the world" and tips._marks.modulate.a > 0.0, "whoever walks at once goes on with the next tip: %s" % tips.tip)
+	# a tip goes at once when it is done, and the next one waits until she stands still
+	main.open_stage(0)
+	play.move("l")
+	check(tips.tip.say == "", "a tip goes away when it is done")
+	tips._process(0.1)
+	check(tips.tip.say == "", "the next one does not come while she walks")
+	# holding the button too long
+	play.peek(0)
+	tips._shift_pad.peeked.emit(0)
+	play.peek(-1)
+	_pause(tips)
+	check("only looks" in tips.tip.more, "after a look the tip says why nothing happened: %s" % tips.tip)
+	play.undo()
+	_pause(tips)
+	check("only looks" in tips.tip.more and play.now.steps == 0, "Undo does not bring back what she has learned: %s" % tips.tip)
+	# a note goes before the tip
+	for m in "luU":
+		play.move(m)
+	_pause(tips)
+	check(main._said.begins_with("Blocked") and tips.modulate.a == 0.0, "the card makes room for a note: %s" % main._said)
+	main.open_stage(0)
+	for m in "UrrrD":
+		play.move(m)
+	play.restart()
+	_pause(tips)
+	check(tips.tip.say == "", "a restart does not start the tour again: %s" % tips.tip)
+	# stage 1 on a touch screen: a finger on the maze works like a joystick, as the hand shows, also when it starts on the card
+	main.touch = true
+	main._arrange()
+	main.open_stage(0)
+	_pause(tips)
+	board.still = false
+	var spot := tips.card.get_center()
+	touch(0, spot, true)
+	drag(0, spot + Vector2(-30, 0))
+	await _wait(0.8)
+	check(play.now.pos == Vector3i(1, 2, 1) and tips.tip.say != "Reach the door", "a slide walks, and the first card is done: %s, %s" % [play.now.pos, tips.tip])
+	drag(0, spot + Vector2(-30, -30))
+	await _wait(0.6)
+	drag(0, spot + Vector2(0, -30))
+	await _wait(1.2)
+	check(play.now.pos == Vector3i(3, 1, 1), "without letting go it turns, and goes on up to the hedge: %s" % play.now.pos)
+	drag(0, spot + Vector2(0, 0))
+	touch(0, spot, false)
+	await _wait(0.8)
+	check(play.now.pos == Vector3i(3, 2, 1), "and letting go stops her: %s" % play.now.pos)
+	board.still = true
+	for n in range(2, main.stages.size()):
+		main.open_stage(n)
+		_pause(tips)
+		check(main._said == main.stages[n].hint and tips.tip.say == "", "stage %d has no tour, but shows its hint: %s" % [n + 1, main._said])
+	main.touch = false
+	root.size = Vector2i(1000, 760)
+	await _wait(0.05)
+	main._arrange()
+	board.still = false
 
 
 ## The music follows her through the worlds without starting over, and every sound is there.
