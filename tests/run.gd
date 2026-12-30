@@ -15,7 +15,7 @@ func check(ok: bool, what: String) -> void:
 		printerr("FAILED  ", what)
 
 
-func rule(what: String, map: String, moves: String, ends: Vector3i, poison := 0, has_key := false, end := "") -> void:
+func rule(what: String, map: String, moves: String, ends: Vector3i, poison := 0, end := "") -> void:
 	var maze := Maze.parse(map)
 	var s := Rules.begin(maze)
 	for m in moves:
@@ -23,8 +23,8 @@ func rule(what: String, map: String, moves: String, ends: Vector3i, poison := 0,
 		if next:
 			s = next
 	var how := "won" if s.won else s.dead
-	check(maze.error == "" and s.pos == ends and s.poison == poison and s.key == has_key and how == end,
-		"%s: ended at %s, poison %d, key %s, %s %s" % [what, s.pos, s.poison, s.key, how, maze.error])
+	check(maze.error == "" and s.pos == ends and s.poison == poison and how == end,
+		"%s: ended at %s, poison %d, %s %s" % [what, s.pos, s.poison, how, maze.error])
 
 
 func key(code: Key, down: bool) -> void:
@@ -146,7 +146,7 @@ func _holes(maze: Maze) -> int:
 			for x in maze.width:
 				var shut := maze.at(Vector3i(x, y, z)) not in "#wvS"
 				for d: String in ["l", "r", "u", "d"]:
-					shut = shut and Rules.solid(maze.at(Vector3i(x, y, z) + Rules.DIRS[d]), true)
+					shut = shut and Rules.solid(maze.at(Vector3i(x, y, z) + Rules.DIRS[d]))
 				count += int(shut)
 	return count
 
@@ -191,8 +191,7 @@ func _check_bridges() -> void:
 
 func _run() -> void:
 	var scene: PackedScene = load("res://main.tscn")
-	Builder.file = "user://test_stage.txt"          # leave the player's own files alone
-	load("res://scripts/main.gd").records = "user://test_records.cfg"
+	load("res://scripts/main.gd").records = "user://test_records.cfg"      # leave the player's own records alone
 	var main: Control = scene.instantiate()
 	root.add_child(main)
 	await process_frame
@@ -251,28 +250,26 @@ func _run() -> void:
 		check(Rules.solve(maze).length() == data.shortest, "%s has the right shortest" % data.title)
 		check(_holes(maze) == 0, "%s has %d holes of one tile, where she looks stuck in a wall" % [data.title, _holes(maze)])
 
-	# the rules, one by one: map, moves, then where she ends, poison left, key, how it ended
+	# the rules, one by one: map, steps, then where she ends, poison left, how it ended
 	rule("walls block", "#####\n#S#E#\n#####", "r", Vector3i(1, 1, 0))
 	rule("ice slides to the next floor", "#######\n#S**.E#\n#######", "r", Vector3i(4, 1, 0))
 	rule("ice stops at a wall", "######\n#S**##\n#E####\n######", "r", Vector3i(3, 1, 0))
 	rule("shifting onto ice does not slide", "####\n#*.#\n####\n\n####\n#SE#\n####", "U", Vector3i(1, 1, 0))
 	rule("walls block shifting", "####\n##.#\n####\n\n####\n#SE#\n####", "U", Vector3i(1, 1, 1))
 	rule("spikes are safe while down", "#####\n#SxE#\n#####", "r", Vector3i(2, 1, 0))
-	rule("spikes kill on every third step", "#######\n#S..xE#\n#######", "rrr", Vector3i(4, 1, 0), 0, false, "spikes")
+	rule("spikes are up on every third step, and she loses", "#######\n#S..xE#\n#######", "rrr", Vector3i(4, 1, 0), 0, "spikes")
 	rule("poison starts the count", "#####\n#S~E#\n#####", "r", Vector3i(2, 1, 0), 6)
 	rule("poison counts down", "######\n#S~.E#\n######", "rrlr", Vector3i(3, 1, 0), 3)
-	rule("poison kills", "######\n#S~.E#\n######", "rrlrlrl", Vector3i(2, 1, 0), 0, false, "poison")
+	rule("she loses when the poison runs out", "######\n#S~.E#\n######", "rrlrlrl", Vector3i(2, 1, 0), 0, "poison")
 	rule("a herb cures", "######\n#S~+E#\n######", "rr", Vector3i(3, 1, 0))
-	rule("a door is a wall", "#####\n#SDE#\n#k..#\n#####", "r", Vector3i(1, 1, 0))
-	rule("a key opens it", "#####\n#SDE#\n#k..#\n#####", "dur", Vector3i(2, 1, 0), 0, true)
 	rule("water blocks walking", "#####\n#SwE#\n#####", "r", Vector3i(1, 1, 0))
 	rule("and shifting", "####\n#w.#\n####\n\n####\n#SE#\n####", "U", Vector3i(1, 1, 1))
 	rule("a cliff blocks walking", "#####\n#SvE#\n#####", "r", Vector3i(1, 1, 0))
 	rule("and shifting", "####\n#v.#\n####\n\n####\n#SE#\n####", "U", Vector3i(1, 1, 1))
-	rule("a bridge crosses a cliff too", "######\n#S==E#\n#vvvv#\n######", "rrr", Vector3i(4, 1, 0), 0, false, "won")
+	rule("a bridge crosses a cliff too", "######\n#S==E#\n#vvvv#\n######", "rrr", Vector3i(4, 1, 0), 0, "won")
 	rule("a bridge crosses it", "######\n#S==E#\n#wwww#\n######", "rr", Vector3i(3, 1, 0))
-	rule("and goes on in the next world", "######\n#ww=E#\n######\n\n######\n#S==w#\n######", "rrrUr", Vector3i(4, 1, 0), 0, false, "won")
-	rule("the exit wins", "####\n#SE#\n####", "r", Vector3i(2, 1, 0), 0, false, "won")
+	rule("and goes on in the next world", "######\n#ww=E#\n######\n\n######\n#S==w#\n######", "rrrUr", Vector3i(4, 1, 0), 0, "won")
+	rule("the exit wins", "####\n#SE#\n####", "r", Vector3i(2, 1, 0), 0, "won")
 
 	# play every stage with real key presses, quickly
 	var keys := { "l": KEY_LEFT, "r": KEY_RIGHT, "u": KEY_UP, "d": KEY_DOWN, "U": KEY_E, "D": KEY_Q }
@@ -370,10 +367,12 @@ func _run() -> void:
 	await _wait(0.1)
 	check(main.stage == 1 and not album.visible, "a click on a photo opens that stage")
 	main.show_stages()
-	album._pick(main.stages.size())
+	check(album._cards.size() == main.stages.size(), "the album has a place for each stage and no more")
+	for i in main.stages.size():
+		tap(KEY_RIGHT)
 	tap(KEY_ENTER)
 	await process_frame
-	check(board.building and not album.visible, "the last card opens the builder")
+	check(main.stage == big and not album.visible, "the arrow keys stop at the last stage, got %d" % (main.stage + 1))
 	main.open_stage(1)
 	for screen: Vector2i in [Vector2i(360, 640), Vector2i(844, 390), Vector2i(1280, 800)]:
 		root.size = screen
@@ -539,7 +538,7 @@ func _run() -> void:
 	for m in "rrr":
 		play.move(m)
 	(main.get_node("%SayButtons").get_child(1) as Button).pressed.emit()
-	check(play.now.dead == "spikes" and sheet.visible, "Restart after dying asks too")
+	check(play.now.dead == "spikes" and sheet.visible, "Restart after losing asks too")
 	main.get_node("%AskYes").pressed.emit()
 	check(play.now.steps == 0 and play.past.is_empty() and not sheet.visible, "and then starts fresh")
 	board.still = false
@@ -627,6 +626,7 @@ func _run() -> void:
 	touch(0, arrow.call("r"), false)
 	await _wait(0.2)
 	check(play.now.pos == Vector3i(3, 1, 0), "a new press steps into it")
+	check(main._words == "Poison: 6 steps left", "the poison counts steps, got %s" % main._words)
 
 	# the world covers the whole screen, 12 tiles are as wide as an upright phone, and no control covers a tile she can walk on
 	for screen: Vector2i in [Vector2i(390, 664), Vector2i(360, 640), Vector2i(375, 667), Vector2i(390, 844), Vector2i(412, 780), Vector2i(1080, 2340)]:
@@ -643,12 +643,12 @@ func _run() -> void:
 			_check_controls(main, "%s stage %d" % [screen, i + 1])
 			var chips := main.get_node("%Maps").get_children()
 			for n in range(1, chips.size()):
-				check(chips[n].position.y >= chips[n - 1].position.y + chips[n - 1].size.y, "%s stage %d: the small maps are a stack" % [screen, i + 1])
+				check(chips[n].position.y >= chips[n - 1].position.y + chips[n - 1].size.y, "%s stage %d: the minimaps are a stack" % [screen, i + 1])
 			if play.maze.big():
-				check(chips[0].size.x >= 44, "%s stage %d: the small maps are large enough to tap: %s" % [screen, i + 1, chips[0].size])
+				check(chips[0].size.x >= 44, "%s stage %d: the minimaps are large enough to tap: %s" % [screen, i + 1, chips[0].size])
 				play.look(play.now.pos.z)
-				check(not board.map_rect().grow(Board.FRAME - 1).intersects(main.get_node("%Maps").get_global_rect()), "%s: a map shown large is clear of the small ones" % screen)
-				# not only on the way to the door: she is never under a small map
+				check(not board.map_rect().grow(Board.FRAME - 1).intersects(main.get_node("%Maps").get_global_rect()), "%s: a map shown large is clear of the minimaps" % screen)
+				# not only on the way to the door: she is never under a minimap
 				board.still = true
 				for y in play.maze.height:
 					for x in play.maze.width:
@@ -703,7 +703,7 @@ func _run() -> void:
 		play.peek(-1)
 		check(not board._rift.visible, "letting go closes the rift")
 		play.look(1)
-		check(play.far and is_equal_approx(board._window.size.x, play.maze.width * 16.0), "a small map opens the whole map")
+		check(play.far and is_equal_approx(board._window.size.x, play.maze.width * 16.0), "a minimap opens the whole map")
 		play.walk_to(Vector2i(1, 1))
 		check(not play.far and play.now.steps == 0, "a tap goes back to her")
 		play.look(0)
@@ -728,21 +728,6 @@ func _run() -> void:
 	_check_sceneries(main)
 	_check_bridges()
 
-	# builder
-	main.build()
-	await process_frame
-	var b: Builder = main.get_node("%Builder")
-	var before := b.maze.to_text()
-	b._resize(1)
-	b._add_map()
-	check(Maze.parse(b.maze.to_text()).error == "", "a grown stage is still valid")
-	b._undo()
-	b._undo()
-	check(b.maze.to_text() == before, "undo restores the stage")
-	main.open_stage(-1)
-	check(play.maze.to_text() == before, "the built stage can be played")
-
-	DirAccess.remove_absolute("user://test_stage.txt")
 	DirAccess.remove_absolute("user://test_records.cfg")
 	print("All good." if _failed == 0 else "%d checks failed." % _failed)
 	quit(mini(_failed, 1))
@@ -803,7 +788,7 @@ func _check_tips(main: Control) -> void:
 						check(not hand.intersects(c.get_global_rect()), "%s the hand is clear of %s" % [what, c.name])
 			if tips.tip.goal in ["maps", "skip"]:
 				for box: Rect2 in [inside, main.get_node("%Maps").get_global_rect(), tips.card]:
-					check(tips._second != null and not tips._second_at.intersects(box), "%s the arrow beside the small maps has room: %s, %s" % [what, tips._second_at, box])
+					check(tips._second != null and not tips._second_at.intersects(box), "%s the arrow beside the minimaps has room: %s, %s" % [what, tips._second_at, box])
 			# the arrow may use the empty corners of the controls, but not lie on a button
 			var arrows: DPad = main.get_node("%DPad")
 			var pad: ShiftPad = main.get_node("%ShiftPad")

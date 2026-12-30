@@ -1,6 +1,6 @@
 # 0004: No keys and doors for now
 
-- Status: Accepted, for now
+- Status: Replaced by [0030](0030-no-keys-and-doors.md)
 - Date: 2026-12-26
 
 ## Why

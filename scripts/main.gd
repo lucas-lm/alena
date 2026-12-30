@@ -8,13 +8,11 @@ static var records := "user://records.cfg"
 const INK := Color("2b2233")
 
 var touch := DisplayServer.is_touchscreen_available()
-var stage := 0             ## -1 is the stage from the builder
+var stage := 0
 var _best := ConfigFile.new()
-var _shortest := 0
 
 @onready var _play: Play = %Play
 @onready var _board: Board = %Board
-@onready var _builder: Builder = %Builder
 @onready var _sound: Sound = %Sound
 
 
@@ -31,12 +29,7 @@ func _ready() -> void:
 			b.queue_redraw())
 	_board.tapped.connect(_play.walk_to)
 	_board.swiped.connect(_play.press)
-	_board.lifted.connect(func() -> void:
-		_play.release()
-		_builder.end_stroke())
-	_board.painted.connect(_builder.paint)
-	_builder.changed.connect(_on_built)
-	_builder.play_pressed.connect(open_stage.bind(-1))
+	_board.lifted.connect(_play.release)
 	%DPad.pressed.connect(_play.press)
 	%DPad.released.connect(_play.release)
 	%ShiftPad.setup(_play)
@@ -59,7 +52,6 @@ func _ready() -> void:
 	%Title.about_pressed.connect(show_credits)
 	%Credits.closed.connect(show_title)
 	%Album.chosen.connect(open_stage)
-	%Album.build_pressed.connect(build)
 	%Album.closed.connect(show_title)
 	_on_paper(%ElementsBack, true)
 	%ToElements.pressed.connect(_show_elements)
@@ -70,7 +62,6 @@ func _ready() -> void:
 	%Help.gui_input.connect(func(event: InputEvent) -> void:     # a tap beside the sheet closes it too
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 			%Help.hide())
-	%BarPlay.pressed.connect(func() -> void: open_stage(maxi(stage, 0)))
 	%Say.resized.connect(_place_say)
 	%Toast.draw.connect(_draw_toast)
 	%Maps.draw.connect(_draw_cord)
@@ -108,7 +99,7 @@ func _first_stage() -> int:
 	return -1
 
 
-# ---- Screens: the title, the album of the stages, a stage and the builder ----
+# ---- Screens: the title, the album of the stages and a stage ----
 
 var _titled := false       ## the title screen shows
 var _ended := false        ## it shows the ending
@@ -162,7 +153,6 @@ func show_ending() -> void:
 
 func show_title() -> void:
 	_change_screen(true, false)
-	_board.edited = null
 	stage = _next_stage()
 	%Tips.open("")
 	_play.open(Maze.parse(stages[stage].map))      # out of sight, but the layout needs one
@@ -179,7 +169,7 @@ func show_stages() -> void:
 	for i in stages.size():
 		done.append(_best.has_section_key("steps", _key(i)))
 	_change_screen(false, true)
-	%Album.open(stages, done, maxi(stage, 0))
+	%Album.open(stages, done, stage)
 
 
 ## They belong to the title screen, and lead back to it.
@@ -221,24 +211,14 @@ func _set_sound(turn: bool) -> void:
 func open_stage(n: int) -> void:
 	_change_screen(false, false)
 	stage = n
-	_board.edited = null
-	if n >= 0 and _best.get_value("game", "last", "") != _key(n):
+	if _best.get_value("game", "last", "") != _key(n):
 		_best.set_value("game", "last", _key(n))
 		_best.save(records)
-	var maze := _builder.maze if n < 0 else Maze.parse(stages[n].map)
-	_shortest = Rules.solve(maze).length() if n < 0 else stages[n].shortest
-	_play.open(Maze.parse(maze.to_text()))
-	%Tips.open("" if n < 0 else _key(n))
+	_play.open(Maze.parse(stages[n].map))
+	%Tips.open(_key(n))
 	_make_maps()
 	_layout()
 	_refresh()
-
-
-func build() -> void:
-	_change_screen(false, false)
-	_play.calm()
-	_play.busy = false
-	_builder.open(stages[2].map)
 
 
 ## The file name without its number, so that a finished stage stays finished when another one is put before it.
@@ -301,8 +281,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		_show_help()
 		return
-	if _board.building:
-		return
 	for action: String in MOVES:
 		if event.is_action_pressed(action):
 			_play.press(MOVES[action])
@@ -349,27 +327,18 @@ func _on_ended() -> void:
 		_sound.say("lost")
 		return
 	_sound.done()
-	if stage >= 0 and _play.now.steps < _best.get_value("steps", _key(stage), 100000):
+	if _play.now.steps < _best.get_value("steps", _key(stage), 100000):
 		_best.set_value("steps", _key(stage), _play.now.steps)
 		_best.save(records)
 	if stage == stages.size() - 1 and _all_done():
 		_leave()
 
 
-func _on_built(rebuilt: bool) -> void:
-	_board.edited = _builder.maze
-	_board.edited_view = _builder.view
-	if rebuilt or not %Scroll.visible:
-		_make_maps()
-		_layout()
-	_refresh()
-
-
 # ---- Layout and texts ----
 
 const EDGE := 10.0         ## from the edge of the screen to a control, in our own units
 const BUTTON := 44.0
-const CHIP := 46.0         ## a small map, where there is room for it
+const CHIP := 46.0         ## a minimap, where there is room for it
 const LINE := 22.0         ## a line of the text above the controls
 const THUMB := 188.0       ## how far the arrows and shift buttons reach in from the side of a wide screen
 
@@ -396,7 +365,6 @@ func _layout() -> void:
 	var safe := _safe_edges()
 	var top := EDGE + safe.x
 	var bottom := size.y - EDGE - safe.y
-	var building := _board.building
 	# how large a tile can be with the controls above and below, or beside it; the outer walls may lie under them
 	var over := top + BUTTON + 6
 	var under: float = size.y - bottom + %ShiftPad.custom_minimum_size.y + 6 + 18 + LINE * (3 if size.x < 500 else 2)
@@ -411,45 +379,25 @@ func _layout() -> void:
 	_put(%Menu, Vector2(EDGE, top), Vector2(BUTTON, BUTTON))
 	_put(%Restart, Vector2(size.x - EDGE - BUTTON, top), Vector2(BUTTON, BUTTON))
 	_put(%Undo, Vector2(size.x - EDGE - BUTTON * 2 - 6, top), Vector2(BUTTON, BUTTON))
-	_put(%BarPlay, Vector2(size.x - EDGE - 76, top), Vector2(76, BUTTON))
 	var name_at := EDGE + BUTTON + 10
-	_put(%StageName, Vector2(name_at, top + (9.0 if building else 0.0)), Vector2(%Undo.position.x - name_at - 6, 24))
+	_put(%StageName, Vector2(name_at, top), Vector2(%Undo.position.x - name_at - 6, 24))
 	_put(%Steps, Vector2(name_at, top + 23), Vector2(140, 20))
 	_put(%DPad, Vector2(EDGE, bottom - %DPad.custom_minimum_size.y), %DPad.custom_minimum_size)
 	_put(%ShiftPad, Vector2(size.x - EDGE, bottom) - %ShiftPad.custom_minimum_size, %ShiftPad.custom_minimum_size)
 
-	if %Maps.get_parent() != (%Side if building else %Hud):
-		%Maps.reparent(%Side if building else %Hud, false)
-		if building:
-			%Side.move_child(%Maps, 0)
-		else:
-			%Hud.move_child(%Maps, %ShiftPad.get_index() + 1)
-	# the small maps are a stack, like the worlds. On an upright phone it has to fit on the outer wall at the left
-	%Maps.vertical = not building
-	if not building:
-		var maze := _play.maze
-		# on a big map they may lie over tiles, because the camera keeps her out from under them
-		var wall := (size.x - float(maze.width) * _board.tile) / 2 + _board.tile
-		var chip := CHIP if maze.big() else clampf(floorf(wall) - 2, 20, CHIP)
-		for b: MapButton in %Maps.get_children():
-			b.custom_minimum_size = Vector2(chip, chip)
-		var at := Vector2(EDGE if maze.big() else minf(EDGE, floorf(wall - chip) - 1), top + BUTTON + 6)
-		_put(%Maps, at, Vector2.ZERO)
-		_board.corner = Rect2(at, %Maps.get_combined_minimum_size()).grow(4) if %Maps.visible else Rect2()
-	# building: the board on top or on the left, and its tools in what is left
-	%Scroll.visible = building
-	if not building:
-		_put(_board, Vector2.ZERO, size)
-	else:
-		var head := top + BUTTON + 6
-		var beside := size.x > size.y
-		var room := Vector2(size.x - 300 - EDGE * 2, bottom - head) if beside else Vector2(size.x, minf(size.x, size.y * 0.5))
-		_put(_board, Vector2(0, head), room)
-		var tools := Vector2(room.x + EDGE, head) if beside else Vector2(EDGE, head + room.y + 6)
-		_put(%Scroll, tools, Vector2(size.x - EDGE, bottom) - tools)
-	if not building:
-		%DPad.visible = not _wide or touch
-		%Tips.refit(_wide, over)
+	# the minimaps are a stack, like the worlds. On an upright phone it has to fit on the outer wall at the left
+	var maze := _play.maze
+	# on a big map they may lie over tiles, because the camera keeps her out from under them
+	var wall := (size.x - float(maze.width) * _board.tile) / 2 + _board.tile
+	var chip := CHIP if maze.big() else clampf(floorf(wall) - 2, 20, CHIP)
+	for b: MapButton in %Maps.get_children():
+		b.custom_minimum_size = Vector2(chip, chip)
+	var at := Vector2(EDGE if maze.big() else minf(EDGE, floorf(wall - chip) - 1), top + BUTTON + 6)
+	_put(%Maps, at, Vector2.ZERO)
+	_board.corner = Rect2(at, %Maps.get_combined_minimum_size()).grow(4) if %Maps.visible else Rect2()
+	_put(_board, Vector2.ZERO, size)
+	%DPad.visible = not _wide or touch
+	%Tips.refit(_wide, over)
 	_fit_help()
 
 
@@ -468,66 +416,51 @@ func _safe_edges() -> Vector2:
 
 
 func _make_maps() -> void:
-	var maze := _builder.maze if _board.building else _play.maze
+	var maze := _play.maze
 	for c in %Maps.get_children():
 		%Maps.remove_child(c)
 		c.queue_free()
-	%Maps.visible = maze.maps.size() > 1 or _board.building
+	%Maps.visible = maze.maps.size() > 1
 	for z in maze.maps.size():
 		var b := MapButton.new()
 		b.z = z
 		b.custom_minimum_size = Vector2(CHIP, CHIP)
-		b.named = _board.building
 		b.pressed.connect(func() -> void:
-			if _board.building:
-				_builder.view = z
-				_on_built(false)
-			else:
-				_play.look(z)
-				if _play.view != _play.now.pos.z or _play.far:
-					_sound.say("look"))
+			_play.look(z)
+			if _play.view != _play.now.pos.z or _play.far:
+				_sound.say("look"))
 		%Maps.add_child(b)
 
 
-## The small maps hang on one cord, from the top world to the bottom one.
+## The minimaps hang on one cord, from the top world to the bottom one.
 func _draw_cord() -> void:
-	if %Maps.vertical:
-		var x: float = roundf(%Maps.size.x / 2)
-		%Maps.draw_rect(Rect2(x - 3, 4, 6, %Maps.size.y - 8), IconButton.INK)
-		%Maps.draw_rect(Rect2(x - 2, 4, 3, %Maps.size.y - 8), Color("c9a05a"))
+	var x: float = roundf(%Maps.size.x / 2)
+	%Maps.draw_rect(Rect2(x - 3, 4, 6, %Maps.size.y - 8), IconButton.INK)
+	%Maps.draw_rect(Rect2(x - 2, 4, 3, %Maps.size.y - 8), Color("c9a05a"))
 
 
 func _refresh() -> void:
-	var building := _board.building
-	var maze := _builder.maze if building else _play.maze
+	var maze := _play.maze
 	var now := _play.now
-	var view := _builder.view if building else (now.pos.z if _play.busy else _play.view)
-	for c: Control in [%Undo, %Restart, %Steps]:
-		c.visible = not building
-	%Tips.visible = not building
-	%BarPlay.visible = building
-	%DPad.visible = not building and (not _wide or touch)
-	if building:
-		%ShiftPad.hide()
+	var view := now.pos.z if _play.busy else _play.view
+	%DPad.visible = not _wide or touch
 	_board.refresh()
-	if not building and not _titled:
+	if not _titled:
 		_sound.music(maze.worlds[now.pos.z])
 
 	var back: Color = Worlds.ALL[maze.worlds[view]].back
 	create_tween().tween_property(%Back, "color", back, 0.3)
-	%StageName.text = "Build a stage" if building else ("Your stage" if stage < 0 else stages[stage].title)
+	%StageName.text = stages[stage].title
 
 	if %Maps.get_child_count() != maze.maps.size():
 		_make_maps()
 	for b: MapButton in %Maps.get_children():
 		b.maze = maze
-		b.state = null if building else now
-		b.seen = null if building else _play.seen(b.z)
+		b.state = now
+		b.seen = _play.seen(b.z)
 		b.shown = b.z == view
-		b.here = b.shown if building else b.z == now.pos.z
-		if building:
-			b.detail = ""
-		elif b.z == now.pos.z:
+		b.here = b.z == now.pos.z
+		if b.z == now.pos.z:
 			b.detail = "Alena is here"
 		elif b.shown:
 			b.detail = "Just looking"
@@ -535,18 +468,14 @@ func _refresh() -> void:
 			b.detail = "Too far to shift" if absi(b.z - now.pos.z) > 1 else _play.describe(b.z)
 		b.refresh()
 	%Keys.text = _keys_text(maze)
-	if building:
-		%Say.hide()
-		_toast("")
-		return
 
-	%Steps.text = "%d %s%s" % [now.steps, "step" if now.steps == 1 else "steps", ", has key" if now.key else ""]
+	%Steps.text = "%d %s" % [now.steps, "step" if now.steps == 1 else "steps"]
 	%Undo.disabled = _play.past.is_empty()
 	%Restart.disabled = now.steps == 0
 	var words := _play.note
 	if words == "" and now.poison > 0:
-		words = "Poison: %d %s left" % [now.poison, "move" if now.poison == 1 else "moves"]
-	elif words == "" and now.steps == 0 and stage >= 0 and not %Tips.on:
+		words = "Poison: %d %s left" % [now.poison, "step" if now.poison == 1 else "steps"]
+	elif words == "" and now.steps == 0 and not %Tips.on:
 		words = stages[stage].hint
 	_toast("" if now.over() else words, Color("ffb3e6") if now.poison > 0 and _play.note == "" else Color.WHITE)
 	var rest := 0.3 if now.over() else 1.0
@@ -560,7 +489,7 @@ func _keys_text(maze: Maze) -> String:
 	if touch:
 		return "Swipe to walk. Keep your finger down to go on, and slide it to turn. Or use the arrows, or tap a tile." \
 			+ ("\nTap a round button to shift. Hold it to only look: let go, and you are back." if maze.maps.size() > 1 else "") \
-			+ ("\nTap a small map to see that world." if maze.maps.size() > 1 else "") \
+			+ ("\nTap a minimap to see that world." if maze.maps.size() > 1 else "") \
 			+ "\nAt the top right are Undo, one step at a time, and Restart."
 	return "Arrows or WASD walk, hold to keep going. " + ("E shifts to the world above, Q to the one below; hold a round button to only look. " if maze.maps.size() > 1 else "") \
 		+ "Z undoes, R restarts. Or click where to go."
@@ -614,9 +543,7 @@ func _show_say() -> void:
 	if now.won:
 		%SayTitle.text = "Out of the maze"
 		%SayText.text = _result()
-		if stage < 0:
-			_say_button("Back to building", build)
-		elif stage < stages.size() - 1:
+		if stage < stages.size() - 1:
 			_say_button("Next stage", open_stage.bind(stage + 1))
 		_say_button("Replay", _play.restart)
 		if stage == stages.size() - 1:
@@ -631,7 +558,8 @@ func _show_say() -> void:
 
 func _result() -> String:
 	var steps := _play.now.steps
-	return "%d steps, the shortest way there is." % steps if steps == _shortest else "%d steps. The shortest way takes %d." % [steps, _shortest]
+	var shortest := stages[stage].shortest
+	return "%d steps, the shortest way there is." % steps if steps == shortest else "%d steps. The shortest way takes %d." % [steps, shortest]
 
 
 func _say_button(text: String, action: Callable) -> void:
@@ -672,7 +600,7 @@ var _option := 0           ## the option of the menu that Enter presses
 
 ## The menu during a stage: a list of options on a sheet of paper.
 func _show_help() -> void:
-	%HelpTitle.text = "Build a stage" if _board.building else "Paused"
+	%HelpTitle.text = "Paused"
 	_options = %MenuBox
 	_pick_option(0)
 	_open_sheet(false)
@@ -718,12 +646,12 @@ func _help_input(event: InputEvent) -> void:
 ## The second page of the menu: the text about this stage, and what each tile in it does.
 func _show_elements() -> void:
 	%HelpTitle.text = "Guide"
-	%AboutTitle.text = "" if stage < 0 else stages[stage].title
-	%AboutText.text = "" if stage < 0 else stages[stage].hint
+	%AboutTitle.text = stages[stage].title
+	%AboutText.text = stages[stage].hint
 	for c in %HelpTiles.get_children():
 		c.queue_free()
-	for tile in "E#wv=*~+x":   # k and D (key, door) are left out for now
-		if not _board.building and not _play.maze.holds(tile):
+	for tile in "E#wv=*~+x":
+		if not _play.maze.holds(tile):
 			continue
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 14)
@@ -748,7 +676,7 @@ func _open_sheet(elements: bool) -> void:
 	%AskBox.visible = not elements and _options == %AskBox
 	%AskText.visible = %AskBox.visible
 	%HelpTiles.visible = elements
-	%About.visible = elements and not _board.building and %AboutText.text != ""
+	%About.visible = elements and %AboutText.text != ""
 	%Keys.visible = elements
 	%ElementsBack.visible = elements
 	%HelpScroll.scroll_vertical = 0

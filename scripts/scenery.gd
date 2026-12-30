@@ -330,7 +330,7 @@ func _place_landmarks() -> void:
 				continue
 			for c: Vector2i in [Vector2i(0, 0), Vector2i(2, 0), Vector2i(0, 2), Vector2i(2, 2), Vector2i(1, 1)]:
 				deep = minf(deep, _away[(y + c.y + FAR) * _wide + x + c.x + FAR])
-			# in the maze is better than around it, and under the small maps or the buttons it would be wasted
+			# in the maze is better than around it, and under the minimaps or the buttons it would be wasted
 			var inside := x > 0 and y > 0 and x + 3 < maze.width and y + 3 < maze.height
 			spots.append([(1.5 if inside else 0.0) + (1.0 if x > 0 else 0.0) - (2.0 if y < 0 else 0.0) + minf(deep, 2.0) * 2.0 + (hash(Vector3i(x, y, z)) % 100) / 100.0,
 				Vector2(x + 1.5, y + 1.5)])

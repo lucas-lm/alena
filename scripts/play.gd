@@ -212,13 +212,13 @@ func walk_to(cell: Vector2i) -> void:
 			var v: Vector3i = Rules.DIRS[d]
 			var n := line[i] + Vector2i(v.x, v.y)
 			var c := maze.at(Vector3i(n.x, n.y, now.pos.z))
-			if paths.has(n) or Rules.solid(c, now.key) or (n != cell and (c == "E" or not _safe(c))):
+			if paths.has(n) or Rules.solid(c) or (n != cell and (c == "E" or not _safe(c))):
 				continue
 			paths[n] = paths[line[i]] + d
 			line.append(n)
 		i += 1
 	if not paths.has(cell):
-		note = "That way is blocked here." if Rules.solid(target, now.key) else "No safe path there in this world."
+		note = "That way is blocked here." if Rules.solid(target) else "No safe path there in this world."
 		changed.emit()
 		return
 	var path: String = paths[cell]
@@ -231,11 +231,11 @@ func walk_to(cell: Vector2i) -> void:
 
 
 func blocked(p: Vector3i) -> bool:
-	return Rules.solid(maze.at(p), now.key)
+	return Rules.solid(maze.at(p))
 
 
 func _safe(tile: String) -> bool:
-	return tile in ".S+kE=" or (tile == "D" and now.key)
+	return tile in ".S+E="
 
 
 ## What waits on map z at the spot where Alena stands.
@@ -250,10 +250,8 @@ func describe(z: int) -> String:
 		return "Blocked by %s" % Worlds.ALL[maze.worlds[z]].river
 	if c == "v":
 		return "Blocked by a cliff"
-	if c == "D" and not now.key:
-		return "Locked door"
 	if c == "x":
 		return "Spikes, %s" % ("up" if Rules.spikes_up(now.steps) else "down")
-	if c in ".S=" or (now.key and c in "kD"):
+	if c in ".S=":
 		return "Clear"
 	return Worlds.TILES[c][0]

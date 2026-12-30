@@ -4,11 +4,11 @@ extends RefCounted
 ##
 ##   @ frost garden     optional first line: the world of each map
 ##   #######            # wall   . floor   S start   E exit   * ice
-##   #S.*..#            ~ poison   + herb   x spikes   k key   D door
+##   #S.*..#            ~ poison   + herb   x spikes
 ##   #######            w water   v cliff   = bridge
 ##                      a blank line separates two maps
 
-const TILES := "#.SE*~+xkDwv="
+const TILES := "#.SE*~+xwv="
 const MAX := 24           ## tiles on the longest side
 const ONE_SCREEN := 12    ## larger maps scroll
 const WORLDS: Array[String] = ["sky", "frost", "garden", "marsh", "cave"]
@@ -89,7 +89,7 @@ func to_text() -> String:
 	return "@ %s\n%s" % [" ".join(names), "\n\n".join(blocks)]
 
 
-## Too large for one screen: the board follows Alena, and the small maps fill in as she looks around.
+## Too large for one screen: the board follows Alena, and the minimaps fill in as she looks around.
 func big() -> bool:
 	return maxi(width, height) > ONE_SCREEN
 
@@ -100,10 +100,6 @@ func has(p: Vector3i) -> bool:
 
 func at(p: Vector3i) -> String:
 	return maps[p.z][p.y][p.x] if has(p) else "#"
-
-
-func put(p: Vector3i, tile: String) -> void:
-	maps[p.z][p.y][p.x] = tile
 
 
 func holds(tile: String) -> bool:

@@ -7,7 +7,7 @@ const TOURS := ["behind_the_hedge", "one_by_one"]     ## the stages with tips, b
 const CREAM := IconButton.CREAM
 const PLUM := IconButton.PLUM
 const TAN := Color("cdb08c")
-const GOLD := Color("ffc95c")  ## as around the small map of the world where she is
+const GOLD := Color("ffc95c")  ## as around the minimap of the world where she is
 const BERRY := Color("b52f66") ## between her scarf and the blossom of the trees
 const PINK := Color("ff8fae")
 const VIOLET := Color("6733a8")
@@ -46,7 +46,7 @@ var on := false                ## this stage has tips
 var touch := false             ## speak of fingers, not of keys
 var tip := NOTHING             ## what to show now: "say" and "more" are the words, "keys" are drawn as keys
                                ## "use" is the control: "walk", "swipe" for a finger on the maze, or "U" or "D" for a shift button. "goal" is a second thing to show: an arrow at the "door"
-                               ## or at the small "maps", or a crossed out one that would "skip" a world
+                               ## or at the minimaps, "maps", or a crossed out one that would "skip" a world
 var card := Rect2()            ## where the words are
 var arrow := Rect2()           ## where the arrow to the control is; empty without one
 var tip_of_arrow := Vector2.ZERO
@@ -314,7 +314,7 @@ func _place() -> void:
 		_second_tip = at
 		_second = drawn[0]
 		_second_at = drawn[1]
-	elif _shown.goal == "maps":      # the small maps, which stand like the worlds
+	elif _shown.goal == "maps":      # the minimaps, which stand like the worlds
 		var at := Vector2(_maps.position.x + _maps.size.x + 10, _maps.position.y + _maps.size.y / 2)
 		var drawn := _draw_arrow(at + Vector2(54, -38), at + Vector2(48, 0), at)
 		_second = drawn[0]

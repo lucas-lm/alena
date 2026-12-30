@@ -1,4 +1,4 @@
-# 0030: A guided tour in the first stages
+# 0033: A guided tour in the first stages
 
 - Status: Accepted, for stages 1 and 2
 - Date: 2026-12-29
@@ -24,7 +24,7 @@ already bring them in order, but only with one text that goes away at her first 
 - On a touch screen its first card is about sliding a finger over the maze, which works like a joystick and which nothing else on the
   screen shows. A small hand slides below her, in place of an arrow to the walking buttons, so there is no extra card for it.
 - Stage 2 teaches the stack ([0014](0014-the-worlds-look-like-a-stack.md)) with only two cards: one at the start, with an arrow at the
-  small maps, and one after the first shift, which says that worlds cannot be skipped and
+  minimaps, and one after the first shift, which says that worlds cannot be skipped and
   shows it with a crossed out arrow. It does not show the way.
 - Only stages 1 and 2 have the tour. That is enough for now. The other stages show their hint, as before.
 - Say an idea once, then leave the way to the player. Only stage 1 leads her all along.
@@ -39,11 +39,11 @@ already bring them in order, but only with one text that goes away at her first 
 - Slow and with hardly any movement. After the new colours the owner wanted it a little faster, with a little more movement and shaking.
 - A card at almost every step of stage 2, with footprints and arrows up to the door. The owner found it too much hand holding.
 - "She can only go one world up or down" as the second card. It has to say clearly that skipping is not allowed.
-- One small card each in stage 3, about holding a button to look, and in stage 5, about the small maps that fill in. Both were made and
+- One small card each in stage 3, about holding a button to look, and in stage 5, about the minimaps that fill in. Both were made and
   could be played, but the owner decided to keep only stages 1 and 2 for now. They are in the history of git, in 9122a04 and 593af86.
 - A tip about Undo in stage 3, after a dead end. The owner does not want one; the reason was not recorded.
 - Tapping a tile on the first card too. Three ways to walk at once are too many; the Guide has all of them.
-- A card in stage 4 about the small maps. The owner does not want one; the reason was not recorded.
+- A card in stage 4 about the minimaps. The owner does not want one; the reason was not recorded.
 - Five new small stages with one idea each. Stages 1 and 2 would then repeat what was just taught.
 - A tutorial of its own on the title screen. Many players would skip it.
 

@@ -36,22 +36,18 @@ A map is text, one letter per tile:
 | `S` | Start | Exactly one per stage |
 | `E` | Exit | Exactly one per stage |
 | `*` | Ice | She slides until something stops her. Shifting onto it is safe |
-| `~` | Poison | Six moves left to find a herb or the exit |
+| `~` | Poison | Six steps left to find a herb or the exit |
 | `+` | Herb | Cures poison, and can be used again |
 | `x` | Spikes | Down for two steps, up for one |
-| `k` | Key | Opens every door in the stage |
-| `D` | Door | A wall until she has the key |
 | `w` | Water | Blocks walking and shifting, but one can see across. At the edge of the map it flows on. A swamp in the marsh, lava in the cave |
 | `v` | Cliff | Like water, but a deep drop with rock on its sides |
 | `=` | Bridge | Safe, over water or a cliff. Next to them it ends broken, next to ground it reaches the bank. Every world has its own kind; in the cave it is a ridge of rock |
-
-Keys and doors still work in a map, but no stage uses them for now, and the builder does not offer them.
 
 Maps go from the top world to the bottom one, with a blank line between them. The first line names their worlds:
 `sky`, `frost`, `garden`, `marsh` or `cave`. Each side is 3 to 24 tiles.
 The screen is 12 tiles across; around a smaller map its walls go on to the edges, so 12 by 12 looks best.
 With more than 12 the map scrolls: the screen follows Alena, holding a shift button opens only a small rift,
-and the small maps show just what she has seen. Tap one to see it large.
+and the minimaps show just what she has seen. Tap one to see it large.
 
 ```
 @ frost garden
@@ -65,8 +61,7 @@ and the small maps show just what she has seen. Tap one to see it large.
 ```
 
 1. Right-click `stages/` > Create New > Resource > `StageData`, and fill in the map in the inspector.
-   "Copy text" in the in-game builder (Stages > Build your own, from the title screen) gives you a map to paste in.
-2. Press **Check stage**. It says whether the stage can be solved, and fills in the shortest solution.
+2. Press **Check stage**. It says whether the stage can be solved, and fills in the steps of the shortest way.
 3. Open `main.tscn`, select `Main`, and drag the file into **Stages**. It gets its photo in the album by itself.
 
 ## Change things
@@ -119,8 +114,7 @@ GitHub Pages. It needs one setting, once: Settings > Pages > Source > **GitHub A
 | `scripts/title.gd`, `landscape.gd` | The title screen, the ending, and the worlds seen from the side behind it |
 | `scripts/stage_album.gd` | The album to pick a stage from |
 | `scripts/credits.gd` | The credits, and the licences that have to come with the game |
-| `scripts/dpad.gd`, `shift_pad.gd`, `map_button.gd`, `icon_button.gd` | The arrows, the round shift buttons, the small maps, the buttons with a pixel icon |
-| `scripts/builder.gd` | The in-game stage builder |
+| `scripts/dpad.gd`, `shift_pad.gd`, `map_button.gd`, `icon_button.gd` | The arrows, the round shift buttons, the minimaps, the buttons with a pixel icon |
 | `scripts/sound.gd`, `web_music.gd` | The music and the sounds, and how the music plays on the web |
 | `audio/` | One song in five arrangements, one for each world, and the sounds |
 | `addons/loading_screen/` | The page of the web export, which shows the loading screen, and the plugin that puts the pictures into it |
@@ -128,6 +122,7 @@ GitHub Pages. It needs one setting, once: Settings > Pages > Source > **GitHub A
 | `tools/sound.py` | Composes the music and makes all the sounds |
 | `tests/` | The tests, and a script that takes screenshots |
 | `.github/workflows/web.yml` | Tests every pull request and publishes `main` on GitHub Pages |
+| `docs/glossary.md` | The words we use, and what they mean |
 | `docs/decisions/` | What was decided about the game, and why |
 
 Fonts: Pixelify Sans and Atkinson Hyperlegible, both under the SIL Open Font License (see `fonts/`).

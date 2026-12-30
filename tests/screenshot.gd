@@ -1,10 +1,10 @@
 extends SceneTree
-## Saves a picture of a stage after some moves. Needs a display; AGENTS.md shows how to do without a monitor.
+## Saves a picture of a stage after some steps. Needs a display; AGENTS.md shows how to do without a monitor.
 ## godot --path . --resolution 780x1328 -s tests/screenshot.gd -- STAGE MOVES FILE [PART] [touch] [peek] [map]
 ##   STAGE  a number, or "title", "stages", "credits" or "licences" for those screens
 ##   MOVES  l r u d walk, U D shift up or down; "-" for none. On the title, each letter is one shift
-##   PART   0 to 1: stop that far into the last move, to look at an animation
-##   peek   hold the shift button to look into the next world;  map  tap the small map of her own world
+##   PART   0 to 1: stop that far into the last step, to look at an animation
+##   peek   hold the shift button to look into the next world;  map  tap the minimap of her own world
 ##   touch  lay the screen out as on a touch screen (only matters when it is wider than tall)
 
 
@@ -21,8 +21,7 @@ func _run() -> void:
 	var moves := args[1].replace("-", "")
 	var part := float(args[3]) if args.size() > 3 and args[3].is_valid_float() else 1.0
 	var scene: PackedScene = load("res://main.tscn")
-	Builder.file = "user://shot_%d.txt" % OS.get_process_id()     # leave the player's own files alone, and those of the tests
-	load("res://scripts/main.gd").records = "user://shot_%d.cfg" % OS.get_process_id()
+	load("res://scripts/main.gd").records = "user://shot_%d.cfg" % OS.get_process_id()     # leave the player's own records alone, and those of the tests
 	var main: Control = scene.instantiate()
 	main.touch = "touch" in args
 	root.add_child(main)
@@ -66,6 +65,5 @@ func _run() -> void:
 	await RenderingServer.frame_post_draw
 	var error := root.get_texture().get_image().save_png(args[2])
 	print("Saved " + args[2] if error == OK else "Could not save " + args[2])
-	for file: String in [Builder.file, load("res://scripts/main.gd").records]:
-		DirAccess.remove_absolute(file)
+	DirAccess.remove_absolute(load("res://scripts/main.gd").records)
 	quit(0 if error == OK else 1)

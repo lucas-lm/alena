@@ -2,21 +2,22 @@
 
 Read `README.md` first: it has the rules of the game, the map letters and where things are.
 This file has what the code does not show.
+Use the words of `docs/glossary.md`, and add to it when something new gets a name. ([0032](docs/decisions/0032-one-word-for-each-thing.md))
 
 ## Direction
 
 - Cozy 2D pixel art puzzle game. No story and no enemies for now, only mechanics.
 - It must stay easy to create stages and to grow the game.
-- The first stage is about the shift, and the basics take five stages at most. Later ones get harder through more worlds,
-  more kinds of obstacles and bigger maps. ([0013](docs/decisions/0013-the-first-stage-is-about-the-shift.md))
-- Only stages 1 and 2 have a guided tour, the others show a hint. The tour is a card with a few big words, slim curved arrows and
-  footprints. Lively in small ways, one thing at a time, and it never blocks anything. In stage 2 it says an idea once and leaves the way to the player.
-  ([0030](docs/decisions/0030-a-guided-tour-in-the-first-stages.md))
+- The first stage is about the shift, and stages 1 to 5 are the introduction. Later ones get harder through more worlds,
+  more kinds of hazards and obstacles, and bigger maps. ([0013](docs/decisions/0013-the-first-stage-is-about-the-shift.md))
+- Only stages 1 and 2 have a guided tour, the others show their hint. The tour is a card with a few big words, slim curved arrows and
+  footprints. Lively in small ways, one thing at a time, and it never blocks anything. In stage 2 it says an idea once and leaves
+  the way to the player. ([0033](docs/decisions/0033-a-guided-tour-in-the-first-stages.md))
 - Before the first hazard come three real mazes without any, the last one bigger than the screen. ([0015](docs/decisions/0015-real-mazes-before-the-hazards.md))
 - The world moves on with her steps, not with time. ([0012](docs/decisions/0012-steps-are-the-clock.md))
 - The screen is always 12 tiles across, on an upright phone the full width. Bigger maps scroll. ([0002](docs/decisions/0002-big-maps-scroll.md), [0003](docs/decisions/0003-twelve-tiles-across.md))
 - Shifting replaces the world around Alena. She does not jump, and can only shift to a neighbouring world. ([0001](docs/decisions/0001-the-world-shifts-not-alena.md))
-- The worlds are a stack, and the screen shows it: the small maps stand from top to bottom, and the shift buttons say up or down.
+- The worlds are a stack, and the screen shows it: the minimaps stand from top to bottom, and the shift buttons say up or down.
   ([0014](docs/decisions/0014-the-worlds-look-like-a-stack.md))
 - A short press on a shift button shifts. Holding it only looks, and letting go never shifts then.
   ([0023](docs/decisions/0023-holding-only-looks.md))
@@ -44,7 +45,8 @@ This file has what the code does not show.
   are on until the player turns them off. ([0028](docs/decisions/0028-one-song-for-all-worlds.md))
 - The credits open from the title screen, with the licences behind them. Those have to stay in the game.
   ([0029](docs/decisions/0029-credits-from-the-title-screen.md))
-- No keys and doors for now. ([0004](docs/decisions/0004-no-keys-and-doors-for-now.md))
+- No keys and locked doors. ([0030](docs/decisions/0030-no-keys-and-doors.md))
+- No stage builder in the game. Stages are made as text in the Godot editor. ([0031](docs/decisions/0031-no-stage-builder-in-the-game.md))
 
 ## Decisions
 
@@ -78,7 +80,7 @@ godot --headless --path . -s tests/run.gd
 ```
 
 It checks each rule, solves every stage, and plays them all through the real scene with key presses. It also covers
-touch, the layouts for phones, tablets and computers, and the builder. It takes about half a minute and ends with "All good."
+touch, and the layouts for phones, tablets and computers. It takes about half a minute and ends with "All good."
 
 ## Look at it
 
@@ -89,13 +91,13 @@ xvfb-run -a -s "-screen 0 1700x1700x24" godot --rendering-driver opengl3 --audio
   --resolution 780x1328 -s tests/screenshot.gd -- 1 Urr /tmp/alena.png
 ```
 
-That is stage 1 after three moves. Put `title` or `stages` in place of the number for those screens;
+That is stage 1 after three steps. Put `title` or `stages` in place of the number for those screens;
 on the title, each letter is one shift. `tests/screenshot.gd` explains the other options, such as stopping halfway through a shift.
 Useful sizes: `780x1328` phone, `1400x660` with `touch` for a phone on its side, `1000x760` computer.
 
 ## Add a new kind of tile
 
-Pick a free letter. Not `d`: the drawing code uses it for an open door.
+Pick a free letter.
 
 Every tile needs:
 
@@ -106,21 +108,20 @@ Every tile needs:
    Add it to `HOME` if its icon should not stand on garden ground.
 4. `art/things.png`: a new row at the bottom, 40 pixels high, with frames 32 pixels wide. Frames 1 and 2 alternate, so draw both.
    Run the import again.
-5. `scripts/map_button.gd`: its colour on the small maps, in `MARKS`.
-6. `scripts/builder.gd`: the letter in the list in `_ready()`, so it can be painted.
-7. `scripts/main.gd`: the letter in the list in `_show_elements()`, so the guide explains it.
-8. `tests/run.gd` and `README.md`: a `rule(...)` check, and a line in the table of map letters.
+5. `scripts/map_button.gd`: its colour on the minimaps, in `MARKS`.
+6. `scripts/main.gd`: the letter in the list in `_show_elements()`, so the guide explains it.
+7. `tests/run.gd` and `README.md`: a `rule(...)` check, and a line in the table of map letters.
 
 Only for some tiles:
 
 - **Safe to walk on:** add it to `_safe()` in `scripts/play.gd`. Otherwise holding a direction and tap-to-walk stop beside it,
   which is right for a hazard.
-- **Its look or effect changes during play,** like spikes or a door: `_draw_tile()` in `scripts/world_layer.gd`, `describe()` in
-  `scripts/play.gd`, and for tiles that open or disappear also `map_button.gd` and `shift_pad.gd`, which treat `k` and `D` specially.
+- **Its look or effect changes during play,** like spikes: `_draw_tile()` in `scripts/world_layer.gd`, `describe()` in
+  `scripts/play.gd`, and for tiles that open or disappear also `map_button.gd` and `shift_pad.gd`.
 - **It has to remember something,** like a switch that was pressed: add it to `State` in `scripts/rules.gd`, copy it in `step()`,
   **and include it in `_id()`**. If `_id()` misses it, nothing crashes, but the solver mixes up different situations and can
-  give a wrong shortest solution or call a stage impossible. More to remember also makes the solver slower.
-- **It costs more than one step:** `solve()` finds the fewest moves and assumes that each move is one step, so it needs changing too.
+  give a wrong shortest way or call a stage impossible. More to remember also makes the solver slower.
+- **It costs more than one step:** `solve()` assumes that everything she does is one step, so it needs changing too.
 
 Try a new tile in its own stage.
 
@@ -199,9 +200,8 @@ To open a web export at a certain stage, put `"args":["--","--stage=5"]` in `GOD
 - No stage has the sky now, so its look was only tried on a map made for that.
 - Stages 1 and 2 are drawn by hand, and a search made stages 3 to 5 and both banks of stage 6: it changed walls bit
   by bit and kept what was better, for a good length, one shortest way, few dead ends and no holes of one tile. The search tool is not in the project.
-- No stage has ice, poison, herbs or spikes now. The rules, the art, the guide and the builder still have them.
-- The art has 32 pixels per tile. Only the key and its doors (`k`, `D`) are still the old 16-pixel art, doubled.
-- The in-game builder does not scroll, so big maps are hard to edit in it.
+- No stage has ice, poison, herbs or spikes now. The rules, the art and the guide still have them.
+- The art has 32 pixels per tile.
 - The gamepad buttons are set up but were never tried on a real gamepad.
 - Only the web export is set up.
 

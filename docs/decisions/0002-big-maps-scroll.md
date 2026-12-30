@@ -1,6 +1,6 @@
 # 0002: Big maps scroll
 
-- Status: Accepted
+- Status: Accepted, but the builder is gone with [0031](0031-no-stage-builder-in-the-game.md)
 - Date: 2026-12-25
 
 ## Why

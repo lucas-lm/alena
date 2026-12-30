@@ -13,7 +13,6 @@ const FEET := 10.0               ## how far down its tile she stands. The wall i
 var maze: Maze
 var z := 0
 var state: Rules.State
-var building := false
 var tick := 0
 var flow := 0                   ## like tick, but it also counts on while she walks: the river does not wait for her
 var show_map := true
@@ -44,9 +43,9 @@ func _draw() -> void:
 			draw_rect(Rect2(0, 0, maze.width * T, maze.height * T), Color("1a1420"))
 			for cell: Vector2i in seen:
 				draw_texture_rect_region(picture, Rect2(cell * T, Vector2(T, T)), Rect2((cell - scenery.part.position) * Scenery.T, Vector2(Scenery.T, Scenery.T)))
-	if not building and scenery:
+	if scenery:
 		_draw_fog()
-	if not building and LANTERN[w] > 0.0 and state.pos.z == z:
+	if LANTERN[w] > 0.0 and state.pos.z == z:
 		_draw_lamp(hero_at + Vector2(0.5, 0.45), 1.0, Color(1, 0.84, 0.62, LANTERN[w]))
 	for y in maze.height:
 		for x in maze.width:
@@ -56,11 +55,6 @@ func _draw() -> void:
 			_draw_hero()
 	if goal.x >= 0:
 		draw_rect(Rect2(goal * T + Vector2i(2, 2), Vector2(T - 4, T - 4)), Color("fff6e0"), false, 1.0)
-	if building:
-		for x in range(1, maze.width):
-			draw_rect(Rect2(x * T, 0, 1, maze.height * T), Color(0, 0, 0, 0.2))
-		for y in range(1, maze.height):
-			draw_rect(Rect2(0, y * T, maze.width * T, 1), Color(0, 0, 0, 0.2))
 
 
 func _shown(x: int, y: int) -> bool:
@@ -82,15 +76,10 @@ func _draw_tile(w: int, x: int, y: int) -> void:
 		draw_texture_rect_region(Worlds.DOORS, Rect2(Vector2(x * T + 8, y * T + 16) - Vector2(11, 27), Worlds.DOOR / 2), Worlds.door_region(w))
 		_draw_lamp(Vector2(x + 0.5, y + 0.6), 0.7, Color(1, 0.8, 0.4, 0.10 + 0.05 * sin(tick * 0.9)))
 		return
-	if not building and state.key:
-		if c == "k":
-			return
-		if c == "D":
-			c = "d"
 	if c == "x":
-		frame = 0 if building or state.pos == Vector3i(x, y, z) else state.steps % 3
+		frame = 0 if state.pos == Vector3i(x, y, z) else state.steps % 3
 	# tiles stand 8 dots tall over the row behind, and a wall in front hides the lower part of what lies on the ground
-	var hidden := 0 if c in "SkDd" or maze.at(Vector3i(x, y + 1, z)) != "#" else Scenery.UP
+	var hidden := 0 if c == "S" or maze.at(Vector3i(x, y + 1, z)) != "#" else Scenery.UP
 	var from := Worlds.thing_region(c, frame)
 	from.size.y -= hidden
 	draw_texture_rect_region(Worlds.THINGS, Rect2(Vector2(x * T, y * T - (7 if c == "S" else 4)), from.size / 2), from)
