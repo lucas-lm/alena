@@ -10,7 +10,7 @@ const MUSIC: Array[AudioStream] = [preload("res://audio/sky.ogg"), preload("res:
 const KINDS: Array[String] = ["sky", "frost", "garden", "marsh", "cave"]   ## in the names of the files
 const MUSIC_LOUD := 0.7
 const FADE := 1.3          ## seconds from one world to another
-const LOUD := { "step": -13.0, "bump": -10.0, "blocked": -9.0, "shift": -6.0, "look": -10.0, "tap": -11.0, "undo": -11.0, "done": -3.0, "lost": -5.0 }
+const LOUD := { "step": -13.0, "bump": -10.0, "blocked": -9.0, "shift": -6.0, "look": -10.0, "tap": -11.0, "undo": -11.0, "done": -3.0, "lost": -5.0, "exit": -7.0 }
 
 var on := false:
 	set(value):
@@ -98,7 +98,19 @@ func bump(kind: String) -> void:
 
 ## The rift opens, and the world she lands in answers with three notes: rising on the way up, falling on the way down.
 func shift(to: int, up: bool) -> void:
-	_play("shift", "shift_%s_%s" % [KINDS[to], "up" if up else "down"])
+	var way := "up" if up else "down"
+	if Trial.pick.sound > 0:      # PROTOTYPE
+		_play("shift", "try_%s_%s" % [Trial.SOUNDS[Trial.pick.sound], way])
+		return
+	_play("shift", "shift_%s_%s" % [KINDS[to], way])
+
+
+## PROTOTYPE: what is heard while she goes through the door, besides the music for the end of a stage.
+func leave() -> void:
+	match Trial.pick.exit:
+		1: _play("exit", "try_door")
+		2: _play("exit", "try_joy")
+		3: _play("exit", "try_sparks")
 
 
 ## "blocked", "look", "tap", "undo", or "lost".

@@ -20,6 +20,8 @@ var hero := false
 var hero_at := Vector2.ZERO     ## in tiles
 var hero_lift := 0.0            ## in pixels
 var hero_alpha := 1.0
+var leaving := -1.0             ## seconds since she reached the door, or -1. Then Leaving draws her
+var on_step := false            ## she walked to the door, so she already stands on its step
 var scenery: Scenery             ## the picture of the map
 var pose := 0                   ## 0 standing, 1 and 2 walking
 var face := "d"
@@ -178,6 +180,9 @@ func _draw_puffs(w: int) -> void:
 
 
 func _draw_hero() -> void:
+	if leaving >= 0.0:
+		Leaving.draw(self, maze.worlds[z], hero_at, leaving)
+		return
 	# she moves by pixels of the screen, which are finer than those of the art
 	var fine := get_screen_transform().get_scale()
 	var here := (hero_at * T * fine).round() / fine

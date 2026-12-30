@@ -45,6 +45,7 @@ var _gaze: Tween              ## a rift that opens or closes without a step: to 
 var _shown := [null, 0, 0]    ## the maze, the map on the screen and the one she is on, when refresh() was called last
 var _closing := false         ## the small rift on a big map
 var _won := -1.0              ## seconds since she reached the door
+var _iris := ColorRect.new()  ## PROTOTYPE: the world closes around the door
 
 @onready var _window: Control = $Window
 @onready var _world: WorldLayer = $Window/World
@@ -79,6 +80,12 @@ func setup(play: Play) -> void:
 	_window.move_child(_halo, _rift.get_index())
 	add_child(_light)
 	move_child(_light, _shade.get_index())
+	_iris.material = ShaderMaterial.new()
+	(_iris.material as ShaderMaterial).shader = preload("res://scripts/iris.gdshader")
+	_iris.mouse_filter = MOUSE_FILTER_IGNORE
+	_iris.set_anchors_preset(PRESET_FULL_RECT)
+	add_child(_iris)
+	move_child(_iris, _shade.get_index() + 1)
 
 
 ## Draw everything as it is, without animation.
@@ -125,10 +132,10 @@ func refresh() -> void:
 		_lens = 0.0
 		_world.seen = _play.seen(view)
 	_place_lights(view)
-	if _play.now.won and not still:
-		_world.face = "u"
-	else:
+	if not _play.now.won or still:
 		_won = -1.0
+	_world.leaving = _won
+	_iris.visible = _iris.visible and _won >= 0.0
 	_world.queue_redraw()
 	_shade.queue_redraw()
 	# looking into another world on a small map: it opens and closes like a rift
@@ -168,7 +175,7 @@ func _look_over(from: int, to: int) -> void:
 	_front.hero_alpha = 1.0
 	_gaze = create_tween()
 	var up := (from if back else to) < home
-	_gaze.tween_method(_gaze_at.bind(up, true), 1.0 if back else 0.0, 0.0 if back else 1.0, 0.2 if back else 0.26)
+	_gaze.tween_method(_gaze_at.bind(up, true), 1.0 if back else 0.0, 0.0 if back else 1.0, (0.6 if back else 0.76) * Trial.time())
 	_gaze.tween_callback(refresh)
 	_gaze_at(1.0 if back else 0.0, up, true)
 
@@ -193,7 +200,6 @@ func _open_wide(old: int, new: int) -> void:
 	_rift.visible = true
 	_front.visible = true
 	_halo.visible = true
-	(_rift.material as ShaderMaterial).set_shader_parameter("center", (_flat(_play.now.pos) + Vector2(0.5, 0.5)) * WorldLayer.T)
 	for layer: Node2D in [_world, _rift, _front, _halo]:
 		layer.queue_redraw()
 
@@ -207,7 +213,7 @@ func _go_back(from: Rules.State) -> void:
 		_world.hero = false
 		_open_wide(_play.now.pos.z, from.pos.z)
 		_gaze = create_tween()
-		_gaze.tween_method(_gaze_at.bind(from.pos.z < _play.now.pos.z), 1.0, 0.0, 0.26)
+		_gaze.tween_method(_gaze_at.bind(from.pos.z < _play.now.pos.z), 1.0, 0.0, 0.76 * Trial.time())
 		_gaze.tween_callback(refresh)
 		_gaze_at(1.0, from.pos.z < _play.now.pos.z)
 		return
@@ -258,11 +264,18 @@ func _live(delta: float) -> void:
 		_puffs = _puffs.filter(func(puff: Dictionary) -> bool: return puff.age < 1.0)
 		_world.puffs = _puffs
 		_world.queue_redraw()
-	if _play.maze and _play.now.won and not _play.busy and not still and _won < 2.0:
+	if _play.maze and _play.now.won and not _play.busy and not still and _won < 3.0:      # then she is gone, and stays gone
 		_won = maxf(_won, 0.0) + delta
-		_world.hero_alpha = 1.0 - smoothstep(0.12, 0.55, _won)
-		_world.hero_lift = smoothstep(0.0, 0.6, _won) * 3.0
+		_world.leaving = _won
 		_world.queue_redraw()
+	if _won >= 0.0 and Trial.pick.exit == 4:
+		var at := (_flat(_play.now.pos) + Vector2(0.5, 0.2)) * WorldLayer.T
+		var seen := at + _at
+		var mat: ShaderMaterial = _iris.material
+		var p := 1.0 - smoothstep(0.35, 1.25, _won)
+		mat.set_shader_parameter("grain", _window.scale.x)
+		Rift.lens([mat], 1.0, seen, Vector2(34, 28) + Vector2.ONE * Rift.reach(seen, _window.size) * p * p, _play.maze.worlds[_play.now.pos.z])
+		_iris.visible = true
 	_door.won = _won
 
 
@@ -349,14 +362,11 @@ func _look_through(maze: Maze, view: int) -> void:
 
 
 func _open_lens() -> void:
-	var material: ShaderMaterial = _rift.material
-	material.set_shader_parameter("center", (_flat(_play.now.pos) + Vector2(0.5, 0.5)) * WorldLayer.T)
-	var open := (LENS * smoothstep(0.0, 1.0, _lens)).max(Vector2.ONE)
-	material.set_shader_parameter("opening", open)
+	Rift.lens([_rift.material, _halo.material], smoothstep(0.0, 1.0, _lens), (_flat(_play.now.pos) + Vector2(0.5, 0.5)) * WorldLayer.T, LENS, _play.maze.worlds[_rift.z])
 	_world.modulate = Color.WHITE.lerp(DUSK, _lens)
 	_halo.visible = _rift.visible
 	_halo.queue_redraw()
-	_shine(open, 0.8)
+	_shine(0.8)
 
 
 ## Paints the scenery of map z if it is not there yet. True if there was something to paint.
@@ -502,7 +512,7 @@ func _animate(from: Rules.State, dir: String, kind: String) -> void:
 		_puffs.append({ at = _flat(from.pos), way = Vector2(way.x, way.y).sign(), age = 0.0, seed = _play.now.steps })
 		_world.puffs = _puffs
 	elif kind == "shift":
-		time = 0.34
+		time = Trial.time()
 		_puffs.clear()
 		_air.enter(_play.maze.worlds[to.pos.z])
 		_light.enter(_play.maze.worlds[to.pos.z])
@@ -517,7 +527,6 @@ func _animate(from: Rules.State, dir: String, kind: String) -> void:
 		_front.hero_alpha = 1.0
 		_rift.visible = true
 		_front.visible = true
-		(_rift.material as ShaderMaterial).set_shader_parameter("center", (_flat(to.pos) + Vector2(0.5, 0.5)) * WorldLayer.T)
 	for layer: WorldLayer in [_world, _rift, _front]:
 		layer.queue_redraw()
 	_frame(0.0, from, dir, kind)   # or the first picture could still show the last rift, wide open
@@ -544,11 +553,15 @@ func _frame(p: float, from: Rules.State, dir: String, kind: String) -> void:
 			var walked := p * way.length()
 			_world.pose = 0 if walked > 0.55 else 1 + (from.pos.x + from.pos.y) % 2
 			_world.hero_lift = sin(p * PI) * 1.6 if way.length() < 1.5 else 0.0      # a small hop
+			_world.on_step = _play.now.won
+			if _play.now.won:             # onto the step of the door, which is lower than the middle of the tile
+				_world.hero_lift -= Leaving.STEP * smoothstep(0.0, 1.0, p)
 		"bump":
 			var d: Vector3i = Rules.DIRS[dir]
 			_world.hero_at = _flat(from.pos) + _flat(d) * sin(p * PI) * 0.18
 			_world.hero_lift = sin(p * PI) * 4.0 if d.z != 0 else 0.0
 		"shift":   # she stays put; an eye opens around her and the other world pours in
+			_world.on_step = false
 			_show_rift(p, 1.0 if dir == "U" else -1.0)
 			return   # the pictures stay the same; only the opening grows, so nothing has to be drawn again
 	_world.queue_redraw()
@@ -558,12 +571,11 @@ func _frame(p: float, from: Rules.State, dir: String, kind: String) -> void:
 ## and the old one sinks away below it. Going down it is the other way round. way: 1 for up, -1 for down.
 func _show_rift(p: float, way: float) -> void:
 	var middle := (_flat(_play.now.pos) + Vector2(0.5, 0.5)) * WorldLayer.T
-	var open := Rift.opening(p, Rift.reach(middle + _at, _window.size))
 	var calm := 1.0 - pow(1.0 - p, 2.0)
 	_grown = Vector2(1.0 - 0.035 * way * calm, 1.0 + 0.07 * way * (1.0 - calm))
 	_place(-_at)
-	(_rift.material as ShaderMaterial).set_shader_parameter("opening", open / _grown.y)
-	_shine(open, 1.0 - smoothstep(0.75, 1.0, p))
+	Rift.open([_rift.material, _halo.material], p, middle, middle + _at, _window.size, way > 0.0, _play.maze.worlds[_rift.z], _grown.y)
+	_shine(1.0 - smoothstep(0.75, 1.0, p))
 	_world.modulate = Color.WHITE.lerp(DUSK, smoothstep(0.0, 0.5, p))
 	_door.modulate = Color.WHITE.lerp(DUSK, smoothstep(0.0, 0.5, p))
 	if _play.maze.big():
@@ -571,11 +583,25 @@ func _show_rift(p: float, way: float) -> void:
 		_shade.queue_redraw()
 
 
-func _shine(open: Vector2, strong: float) -> void:
-	var halo: ShaderMaterial = _halo.material
-	halo.set_shader_parameter("center", (_flat(_play.now.pos) + Vector2(0.5, 0.5)) * WorldLayer.T)
-	halo.set_shader_parameter("opening", open)
-	halo.set_shader_parameter("strong", strong)
+func _shine(strong: float) -> void:
+	(_halo.material as ShaderMaterial).set_shader_parameter("strong", strong * (0.35 if Trial.pick.edge >= 4 else 1.0))
+
+
+## PROTOTYPE: opens a rift into a neighbouring world and closes it again, just to see it. Nothing happens to her.
+func show_rift(z: int) -> void:
+	var home := _play.now.pos.z
+	if still or _play.busy or not _scrolls() or _play.now.won:
+		return
+	refresh()
+	_feed(_rift, _play.maze, z)
+	_world.hero = false
+	_open_wide(home, z)
+	_gaze = create_tween()
+	_gaze.tween_method(_gaze_at.bind(z < home), 0.0, 1.0, Trial.time())
+	_gaze.tween_interval(0.35)
+	_gaze.tween_method(_gaze_at.bind(z < home), 1.0, 0.0, Trial.time() * 0.76)
+	_gaze.tween_callback(refresh)
+	_gaze_at(0.0, z < home)
 
 
 # ---- Touch and mouse ----

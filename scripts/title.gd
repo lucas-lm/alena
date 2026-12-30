@@ -148,8 +148,7 @@ func _show_rift() -> void:
 	_old.modulate = Color.WHITE.lerp(Color(0.55, 0.5, 0.62), smoothstep(0.0, 0.5, _opened)) if _new.visible else Color.WHITE
 	var rift: ShaderMaterial = _new.material
 	var center := her_box().get_center() / ZOOM
-	rift.set_shader_parameter("center", center)
-	rift.set_shader_parameter("opening", Rift.opening(_opened, Rift.reach(center, size / ZOOM)))
+	Rift.open([rift], _opened, center, center, size / ZOOM, _new.world < _old.world, _new.world)
 
 
 func _layout() -> void:

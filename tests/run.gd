@@ -725,6 +725,7 @@ func _run() -> void:
 		board.still = false
 
 	await _check_motion(main)
+	await _check_choices(main)
 	await _check_tips(main)
 	_check_sceneries(main)
 	_check_bridges()
@@ -782,12 +783,48 @@ func _check_motion(main: Control) -> void:
 		play.move(m)
 		await _wait(0.45)
 	check(play.now.won and main.get_node("%Say").visible, "the panel can be used while she walks into the door")
-	await _wait(1.0)
-	check(board._world.hero_alpha == 0.0 and main.get_node("%Say").modulate.a == 1.0, "she is in the light, and the panel is there")
+	await _wait(Leaving.time() + 0.4)
+	check(main.get_node("%Say").modulate.a == 1.0, "the panel is there when she is gone")
+	var gone := true
+	for i in 45:      # the picture is drawn afresh every now and then, and she must not come back with it
+		await _wait(0.05)
+		gone = gone and board._world.leaving > Leaving.time()
+	check(gone, "she stays gone")
 	play.undo()
 	await _wait(0.4)
-	check(board._world.hero_alpha == 1.0, "Undo brings her back out")
+	check(board._world.leaving == -1.0 and board._world.hero, "Undo brings her back out")
+	check(Leaving._tops.size() == Leaving.HOLE.size.x and Leaving._tops.max() < 28 and Leaving._tops.min() >= Leaving.HOLE.position.y, "the opening of the door is found in its picture")
 	# off the screen between two pictures, so the next checks do not see it
+	main._passage.stop()
+
+
+## PROTOTYPE: every choice for the rift and the exit plays a stage to its end. Each round takes the next choice in every row.
+func _check_choices(main: Control) -> void:
+	var play: Play = main.get_node("%Play")
+	var board: Board = main.get_node("%Board")
+	board.still = false
+	check(Trial.pick.size() == Trial.ROWS.size() and Trial.SOUNDS.size() == Trial.ROWS[3][2].size() and Trial.TIMES.size() == Trial.ROWS[2][2].size()
+		and Leaving.TIMES.size() == Trial.ROWS[4][2].size(), "every choice is there")
+	main.get_node("%Sound").on = true
+	for i in 6:
+		for row in Trial.ROWS:
+			Trial.pick[row[0]] = i % row[2].size()
+		main.open_stage(0)
+		for m in Rules.solve(play.maze):
+			play.move(m)
+			await _wait(Trial.time() + 0.12)
+		check(play.now.won and board._world.leaving >= 0.0 and not board._rift.visible and board._world.scale == Vector2.ONE, "the stage ends with choice %d of each row" % (i + 1))
+	main.get_node("%Sound").on = false
+	for what: String in Trial.pick:
+		Trial.pick[what] = 0
+	main.open_stage(2)
+	var before := play.now
+	main._show_choice("shape")
+	await _wait(1.6)
+	check(play.now == before and not board._rift.visible, "showing a rift changes nothing")
+	main._show_choice("exit")
+	await _wait(0.9 + 0.2 + Leaving.time() + 1.5 + 0.3)
+	check(play.now == before and play.past.is_empty() and not board._rift.visible, "showing the exit changes nothing")
 	main._passage.stop()
 
 
