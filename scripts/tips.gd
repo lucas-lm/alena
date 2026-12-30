@@ -176,30 +176,20 @@ func _behind_the_hedge() -> Dictionary:
 	return _say("Swap the world", "Tap to get past the hedge." if touch else "The hedge is in the way.", "U", "E")
 
 
-## Stage 2: the worlds are a stack. Down through all of them, one by one, walk on at the bottom, and up again.
+## Stage 2: the worlds are a stack, and she cannot skip one. Said once each, without showing the way: the owner found more too much.
 func _one_by_one() -> Dictionary:
-	var pos := _play.now.pos
-	var bottom := _play.maze.maps.size() - 1
-	if _near_door(pos):
+	var deep := _play.now.pos.z
+	if deep == _play.maze.maps.size() - 1:
 		_done["passed"] = true
 	if _done.has("passed"):
 		return NOTHING
-	var up_there := func(p: Vector3i) -> bool: return _near_door(Vector3i(p.x, p.y, 0))      # below the part with the door
-	if pos.z == bottom:
-		_trail = _way(func(p: Vector3i) -> bool: return up_there.call(p) and not _play.blocked(p + Rules.DIRS["U"]))
-		if _trail.size() > 1:
-			return _say("The bottom", "No world is below this one. Walk on.", "walk")
-		return _say("Now go up", "The door is at the top, two worlds up.", "U", "E")
-	if up_there.call(pos):
-		return _say("Once more", "The door is in the world above.", "U", "E")
-	if _play.blocked(pos + Rules.DIRS["D"]):
-		_trail = _way(func(p: Vector3i) -> bool: return not _play.blocked(p + Rules.DIRS["D"]))
-		return _say("Blocked here", "The cave has a wall there. Try another spot.", "walk")
+	if deep > 0:
+		return _say("One by one", "She can only go one world up or down.", "")
+	if _done.has("shift"):
+		return NOTHING
 	if _done.has("look"):
 		return _only_looked("D")
-	if pos.z == 0:
-		return _say("A stack of worlds", "No way out here. Tap to go one down." if touch else "No way out here. Go one down.", "D", "Q", "maps")
-	return _say("One by one", "She cannot skip a world. Tap to go down." if touch else "She cannot skip a world. Go down again.", "D", "Q")
+	return _say("A stack of worlds", "No way out here. Tap to go one down." if touch else "No way out here. Go one down.", "D", "Q", "maps")
 
 
 func _only_looked(dir: String) -> Dictionary:
@@ -387,7 +377,7 @@ func _draw_marks() -> void:
 		var dark := 0.35 + 0.4 * pow(0.5 + 0.5 * cos(_clock * 2.6 - i * 0.9), 2)
 		for foot in 2:
 			var at := _middle(_trail[i]) + (way * (0.22 if foot == 0 else -0.22) + way.orthogonal() * (0.13 if foot == 0 else -0.13)) * _board.tile
-			_draw_foot(at, way, Color(CREAM if Maze.WORLDS[_play.maze.worlds[_play.now.pos.z]] == "cave" else PLUM, dark))      # its ground is dark
+			_draw_foot(at, way, Color(PLUM, dark))
 
 
 ## The print of a small shoe, in pixels. The tip of the shoe is the first row.

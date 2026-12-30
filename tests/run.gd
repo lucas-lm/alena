@@ -764,9 +764,7 @@ func _check_tips(main: Control) -> void:
 	var ways := [
 		[["", "Reach the door", "walk", 0], ["l", "Swap the world", "U", 0], ["lu", "Blocked here", "walk", 2], ["U", "Walk past the hedge", "walk", 4],
 			["Urr", "Walk past the hedge", "walk", 2], ["Urrr", "Now shift back", "D", 0], ["UrrrD", "", "", 0], ["lUD", "Swap the world", "U", 0], ["UrrrrD", "", "", 0]],
-		[["", "A stack of worlds", "D", 0], ["D", "Blocked here", "walk", 2], ["Dr", "One by one", "D", 0], ["Drr", "One by one", "D", 0], ["DU", "A stack of worlds", "D", 0],
-			["DrD", "The bottom", "walk", 5], ["DrDrr", "The bottom", "walk", 3], ["DrDrrrr", "Now go up", "U", 1], ["DrDrrrrr", "Now go up", "U", 1],
-			["DrDrU", "One by one", "D", 0], ["DrDrrrrU", "Once more", "U", 0], ["DrDrrrrUU", "", "", 0], ["DrDrrrrUUrr", "", "", 0]]]
+		[["", "A stack of worlds", "D", 0], ["D", "One by one", "", 0], ["Drr", "One by one", "", 0], ["DU", "", "", 0], ["DrD", "", "", 0], ["DrDrU", "", "", 0]]]
 	for screen: Vector2i in [Vector2i(360, 640), Vector2i(390, 664), Vector2i(1080, 2340), Vector2i(844, 390), Vector2i(667, 375), Vector2i(768, 1024), Vector2i(800, 800), Vector2i(1000, 760)]:
 		main.touch = screen != Vector2i(1000, 760)
 		root.size = screen
@@ -786,7 +784,7 @@ func _check_tips(main: Control) -> void:
 			var inside := board.maze_rect().grow(-board.tile - 0.1)
 			check((tips.inside().get_center() - inside.get_center()).length() < 1.0 and absf(tips.inside().size.x - inside.size.x) < 1.0, "%s the trail lies on the tiles: %s, %s" % [what, tips.inside(), inside])
 			check(tips.arrow.has_area() == (way[2] in ["U", "D"] or (way[4] == 0 and way[0] in ["", "U"] and main.get_node("%DPad").visible)), "%s an arrow points at the control" % what)
-			check((tips.tip.keys == "") == (main.touch or way[0] == "lu" or (way[4] == 1 and way[2] == "walk")), "%s keys are shown on computers only: %s" % [what, tips.tip.keys])
+			check((tips.tip.keys == "") == (main.touch or way[0] == "lu" or way[2] == ""), "%s keys are shown on computers only: %s" % [what, tips.tip.keys])
 			for box: Rect2 in [tips.card.grow(3), tips.arrow]:
 				if not box.has_area():
 					continue
