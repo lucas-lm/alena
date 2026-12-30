@@ -760,29 +760,33 @@ func _check_tips(main: Control) -> void:
 	var board: Board = main.get_node("%Board")
 	var tips: Tips = main.get_node("%Tips")
 	board.still = true
-	# the moves, what the tip says then, which control it is about, and how long the trail is
-	var ways := [["", "Reach the door", "walk", 0], ["l", "Swap the world", "shift", 0], ["lu", "Blocked here", "walk", 2], ["U", "Walk past the hedge", "walk", 4],
-		["Urr", "Walk past the hedge", "walk", 2], ["Urrr", "Now shift back", "shift", 0], ["UrrrD", "", "", 0], ["lUD", "Swap the world", "shift", 0], ["UrrrrD", "", "", 0]]
+	# for each stage: the moves, what the tip says then, which control it is about, and how long the trail is
+	var ways := [
+		[["", "Reach the door", "walk", 0], ["l", "Swap the world", "U", 0], ["lu", "Blocked here", "walk", 2], ["U", "Walk past the hedge", "walk", 4],
+			["Urr", "Walk past the hedge", "walk", 2], ["Urrr", "Now shift back", "D", 0], ["UrrrD", "", "", 0], ["lUD", "Swap the world", "U", 0], ["UrrrrD", "", "", 0]],
+		[["", "A stack of worlds", "D", 0], ["D", "Blocked here", "walk", 2], ["Dr", "One by one", "D", 0], ["Drr", "One by one", "D", 0], ["DU", "A stack of worlds", "D", 0],
+			["DrD", "The bottom", "walk", 5], ["DrDrr", "The bottom", "walk", 3], ["DrDrrrr", "Now go up", "U", 1], ["DrDrrrrr", "Now go up", "U", 1],
+			["DrDrU", "One by one", "D", 0], ["DrDrrrrU", "Once more", "U", 0], ["DrDrrrrUU", "", "", 0], ["DrDrrrrUUrr", "", "", 0]]]
 	for screen: Vector2i in [Vector2i(360, 640), Vector2i(390, 664), Vector2i(1080, 2340), Vector2i(844, 390), Vector2i(667, 375), Vector2i(768, 1024), Vector2i(800, 800), Vector2i(1000, 760)]:
 		main.touch = screen != Vector2i(1000, 760)
 		root.size = screen
 		await _wait(0.05)
 		main._arrange()
-		for way: Array in ways:
-			main.open_stage(0)
+		for way: Array in ways[0].map(func(w: Array) -> Array: return w + [0]) + ways[1].map(func(w: Array) -> Array: return w + [1]):
+			main.open_stage(way[4])
 			for m: String in way[0]:
 				play.move(m)
 			_pause(tips)
 			await process_frame
-			var what := "%s after \"%s\"" % [screen, way[0]]
+			var what := "%s stage %d after \"%s\"" % [screen, way[4] + 1, way[0]]
 			check(tips.tip.say == way[1] and tips.tip.use == way[2] and tips._trail.size() == way[3], "%s the tip is %s, got: %s %s" % [what, way[1], tips.tip, tips._trail])
 			check(main._said == "", "%s the hint does not show too: %s" % [what, main._said])
 			if way[1] == "":
 				continue
 			var inside := board.maze_rect().grow(-board.tile - 0.1)
 			check((tips.inside().get_center() - inside.get_center()).length() < 1.0 and absf(tips.inside().size.x - inside.size.x) < 1.0, "%s the trail lies on the tiles: %s, %s" % [what, tips.inside(), inside])
-			check(tips.arrow.has_area() == (way[2] == "shift" or (way[0] in ["", "U"] and main.get_node("%DPad").visible)), "%s an arrow points at the control" % what)
-			check((tips.tip.keys == "") == (main.touch or way[0] == "lu"), "%s keys are shown on computers only: %s" % [what, tips.tip.keys])
+			check(tips.arrow.has_area() == (way[2] in ["U", "D"] or (way[4] == 0 and way[0] in ["", "U"] and main.get_node("%DPad").visible)), "%s an arrow points at the control" % what)
+			check((tips.tip.keys == "") == (main.touch or way[0] == "lu" or (way[4] == 1 and way[2] == "walk")), "%s keys are shown on computers only: %s" % [what, tips.tip.keys])
 			for box: Rect2 in [tips.card.grow(3), tips.arrow]:
 				if not box.has_area():
 					continue
@@ -793,8 +797,11 @@ func _check_tips(main: Control) -> void:
 			# the arrow may use the empty corners of the controls, but not lie on a button
 			var arrows: DPad = main.get_node("%DPad")
 			var pad: ShiftPad = main.get_node("%ShiftPad")
-			var window := pad.global_position + Vector2(pad.spot("U").x, pad.spot("U").y)
-			check(not tips.arrow.has_area() or tips.tip_of_arrow.distance_to(window) > pad.spot("U").z + 5, "%s the arrow stays off the shift button" % what)
+			for dir: String in ["U", "D"]:
+				var window := pad.global_position + Vector2(pad.spot(dir).x, pad.spot(dir).y)
+				check(not tips.arrow.has_area() or tips.tip_of_arrow.distance_to(window) > pad.spot(dir).z + 5, "%s the arrow stays off the shift buttons" % what)
+				if tips.arrow.has_area() and way[2] == dir:
+					check(tips.tip_of_arrow.distance_to(window) < pad.spot(dir).z + 25, "%s the arrow points at the right button" % what)
 			for dir: String in DPad.SPOTS:
 				check(not arrows.visible or not tips.arrow.has_area() or not tips.arrow.grow(-4).intersects(Rect2(arrows.global_position + arrows.arrow(dir).position, arrows.arrow(dir).size)), "%s the arrow stays off the walking buttons" % what)
 			check(not tips.arrow.has_area() or not tips.card.intersects(tips.arrow), "%s the arrow is clear of the card" % what)
@@ -840,8 +847,8 @@ func _check_tips(main: Control) -> void:
 	play.restart()
 	_pause(tips)
 	check(tips.tip.say == "", "a restart does not start the tour again: %s" % tips.tip)
-	main.open_stage(1)
-	check(main._said == main.stages[1].hint and tips.tip.say == "", "the other stages still show their hint")
+	main.open_stage(2)
+	check(main._said == main.stages[2].hint and tips.tip.say == "", "the other stages still show their hint")
 	main.touch = false
 	root.size = Vector2i(1000, 760)
 	await _wait(0.05)

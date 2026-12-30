@@ -1,6 +1,6 @@
 # 0030: A guided tour in the first stages
 
-- Status: Proposed. Stage 1 is a prototype for the owner to try
+- Status: Accepted, for the look of the tour and for stage 1. Stage 2 is still a prototype
 - Date: 2026-12-29
 
 ## Why
@@ -16,7 +16,10 @@ already bring them in order, but only with one text that goes away at her first 
 - It is calm: slim cream arrows as if drawn by hand, a soft card, and little movement.
 - The first tip waits a little over a second, so that the player can look around first. Its arrows come after the card.
 - A tip stays until the player has done it, and it never blocks anything.
-- Stage 1 comes first: walk, shift, walk past the hedge, shift back. The others follow after the owner has tried it.
+- Stage 1 teaches to walk, shift, walk past the hedge and shift back.
+- Stage 2 teaches the stack ([0014](0014-the-worlds-look-like-a-stack.md)): an arrow at the small maps, down one by one, no world below the
+  bottom, and up again.
+- One stage at a time, each after the owner has tried the one before.
 
 ## Also considered
 
@@ -30,7 +33,7 @@ already bring them in order, but only with one text that goes away at her first 
 ## What follows
 
 - The card needs room between the maze and the controls. Stage 1 is small and has it; the larger mazes of stages 3 to 5 have less.
-- The hint of stage 1 is only in the Guide now. On a computer its tips name E and Q one at a time, where
+- The hints of these stages are only in the Guide now. On a computer the tips name E and Q one at a time, where
   [0020](0020-no-space-key.md) had both in the hint.
 - A tip follows from where she is, so it still fits after a detour or Undo. A restart does not repeat what was already done, but opening
   the stage again does.

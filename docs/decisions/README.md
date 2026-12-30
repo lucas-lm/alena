@@ -34,7 +34,7 @@ Each file here is one decision about Alena, whether about the game, its look or 
 | [0027](0027-bridges-of-their-world.md) | Every world has its own kind of bridge | Accepted |
 | [0028](0028-one-song-for-all-worlds.md) | One song, and every world plays it in its own way | Accepted |
 | [0029](0029-credits-from-the-title-screen.md) | The credits open from the title screen | Accepted |
-| [0030](0030-a-guided-tour-in-the-first-stages.md) | A guided tour in the first stages | Proposed |
+| [0030](0030-a-guided-tour-in-the-first-stages.md) | A guided tour in the first stages | Accepted, stage by stage |
 
 ## When to write one
 

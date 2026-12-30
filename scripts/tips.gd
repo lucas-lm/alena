@@ -3,7 +3,7 @@ extends Control
 ## The guided tour: a few big words on a card, a curved arrow to the control to use, and footprints where she should go.
 ## A tip follows from where she is, not from a list of steps, so it is still right after a detour or Undo. It never blocks anything.
 
-const TOURS := ["behind_the_hedge"]     ## the stages with tips, by file name without the number. The others show their hint
+const TOURS := ["behind_the_hedge", "one_by_one"]     ## the stages with tips, by file name without the number. The others show their hint
 const CREAM := IconButton.CREAM
 const PLUM := IconButton.PLUM
 const TAN := Color("cdb08c")
@@ -15,11 +15,12 @@ const SMALL := 17
 const CAP := 30.0              ## a key on the card
 const PIXEL := 1.0             ## screen units for each pixel of an arrow
 const SHOE: Array[String] = [".##.", "####", "####", "####", ".##.", "....", ".##.", ".##."]
-const NOTHING := { "say": "", "more": "", "keys": "", "use": "", "goal": false }
+const NOTHING := { "say": "", "more": "", "keys": "", "use": "", "goal": "" }
 
 var on := false                ## this stage has tips
 var touch := false             ## speak of fingers, not of keys
-var tip := NOTHING             ## what to show now: "say" and "more" are the words, "keys" are drawn as keys, "use" is the control
+var tip := NOTHING             ## what to show now: "say" and "more" are the words, "keys" are drawn as keys
+                               ## "use" is the control: "walk", or "U" or "D" for a shift button. "goal" is a second thing to point at: "door" or "maps"
 var card := Rect2()            ## where the words are
 var arrow := Rect2()           ## where the arrow to the control is; empty without one
 var tip_of_arrow := Vector2.ZERO
@@ -28,6 +29,7 @@ var _play: Play
 var _board: Board
 var _dpad: DPad
 var _shift_pad: ShiftPad
+var _maps: Control
 var _stage := ""
 var _done := {}                ## what she has done since the stage was opened. A restart does not teach it again
 var _next := NOTHING           ## the tip that comes as soon as she stands still
@@ -41,8 +43,10 @@ var _top := 0.0                ## below the buttons at the top
 var _glow := Control.new()     ## the light around the control. Only its strength changes, so it is drawn once
 var _marks := Control.new()    ## what moves: the arrows and the footprints
 var _pointer: ImageTexture     ## the arrow to the control
-var _to_door: ImageTexture     ## the one to the door, and where it is
-var _door_at := Rect2()
+var _push := Vector2.ZERO      ## where it drifts
+var _second: ImageTexture      ## the one to the goal, and where it is
+var _second_at := Rect2()
+var _second_push := Vector2.ZERO
 
 
 func _init() -> void:
@@ -54,11 +58,12 @@ func _init() -> void:
 	_marks.texture_filter = TEXTURE_FILTER_NEAREST
 
 
-func setup(play: Play, board: Board, dpad: DPad, shift_pad: ShiftPad) -> void:
+func setup(play: Play, board: Board, dpad: DPad, shift_pad: ShiftPad, maps: Control) -> void:
 	_play = play
 	_board = board
 	_dpad = dpad
 	_shift_pad = shift_pad
+	_maps = maps
 	play.changed.connect(follow)
 	shift_pad.peeked.connect(func(z: int) -> void:
 		if z >= 0 and not _done.has("shift"):
@@ -70,6 +75,8 @@ func open(stage: String) -> void:
 	_stage = stage
 	on = stage in TOURS
 	_done.clear()
+	if stage != TOURS[0]:      # only the first stage teaches how to walk
+		_done["walk"] = true
 	modulate.a = 0.0
 	tip = NOTHING
 	_next = _find()
@@ -137,10 +144,12 @@ func _find() -> Dictionary:
 		match _stage:
 			"behind_the_hedge":
 				return _behind_the_hedge()
+			"one_by_one":
+				return _one_by_one()
 	return NOTHING
 
 
-func _say(words: String, more: String, use: String, keys := "", goal := false) -> Dictionary:
+func _say(words: String, more: String, use: String, keys := "", goal := "") -> Dictionary:
 	return { "say": words, "more": more, "use": use, "keys": "" if touch or _dpad.visible and use == "walk" else keys, "goal": goal }
 
 
@@ -149,22 +158,52 @@ func _behind_the_hedge() -> Dictionary:
 	var pos := _play.now.pos
 	var home := _play.maze.start.z
 	if not _done.has("walk") and pos.z == home and not _done.has("look"):
-		return _say("Reach the door", "Use the arrows, or tap a tile." if touch else "Use the arrow keys or WASD, or click a tile.", "walk", "ludr", true)
+		return _say("Reach the door", "Use the arrows, or tap a tile." if touch else "Use the arrow keys or WASD, or click a tile.", "walk", "ludr", "door")
 	if _near_door(pos):
 		_done["passed"] = true
 	if _done.has("passed"):
 		return NOTHING
 	if pos.z != home:
 		if _near_door(Vector3i(pos.x, pos.y, home)):
-			return _say("Now shift back", "Tap once more. The door is in the garden." if touch else "The door is in the garden.", "shift", "Q")
+			return _say("Now shift back", "Tap once more. The door is in the garden." if touch else "The door is in the garden.", "D", "Q")
 		_trail = _way(func(p: Vector3i) -> bool: return _near_door(Vector3i(p.x, p.y, home)))
 		return _say("Walk past the hedge", "It is not in this world.", "walk", "ludr")
 	if _play.blocked(pos + Rules.DIRS["U"]):
 		_trail = _way(func(p: Vector3i) -> bool: return not _play.blocked(p + Rules.DIRS["U"]))
 		return _say("Blocked here", "The red cross shows it. Try another spot.", "walk")
 	if _done.has("look"):
-		return _say("Just a short tap" if touch else "Just a short click", "Holding the button only looks.", "shift", "E")
-	return _say("Swap the world", "Tap to get past the hedge." if touch else "The hedge is in the way.", "shift", "E")
+		return _only_looked("U")
+	return _say("Swap the world", "Tap to get past the hedge." if touch else "The hedge is in the way.", "U", "E")
+
+
+## Stage 2: the worlds are a stack. Down through all of them, one by one, walk on at the bottom, and up again.
+func _one_by_one() -> Dictionary:
+	var pos := _play.now.pos
+	var bottom := _play.maze.maps.size() - 1
+	if _near_door(pos):
+		_done["passed"] = true
+	if _done.has("passed"):
+		return NOTHING
+	var up_there := func(p: Vector3i) -> bool: return _near_door(Vector3i(p.x, p.y, 0))      # below the part with the door
+	if pos.z == bottom:
+		_trail = _way(func(p: Vector3i) -> bool: return up_there.call(p) and not _play.blocked(p + Rules.DIRS["U"]))
+		if _trail.size() > 1:
+			return _say("The bottom", "No world is below this one. Walk on.", "walk")
+		return _say("Now go up", "The door is at the top, two worlds up.", "U", "E")
+	if up_there.call(pos):
+		return _say("Once more", "The door is in the world above.", "U", "E")
+	if _play.blocked(pos + Rules.DIRS["D"]):
+		_trail = _way(func(p: Vector3i) -> bool: return not _play.blocked(p + Rules.DIRS["D"]))
+		return _say("Blocked here", "The cave has a wall there. Try another spot.", "walk")
+	if _done.has("look"):
+		return _only_looked("D")
+	if pos.z == 0:
+		return _say("A stack of worlds", "No way out here. Tap to go one down." if touch else "No way out here. Go one down.", "D", "Q", "maps")
+	return _say("One by one", "She cannot skip a world. Tap to go down." if touch else "She cannot skip a world. Go down again.", "D", "Q")
+
+
+func _only_looked(dir: String) -> Dictionary:
+	return _say("Just a short tap" if touch else "Just a short click", "Holding the button only looks.", dir, ShiftPad.KEYS[dir])
 
 
 ## Whether she could walk from here to the door without shifting.
@@ -204,42 +243,59 @@ func _middle(cell: Vector2i) -> Vector2:
 
 
 ## The card is near the maze: below it on an upright screen, above it on a wide one.
-## The arrow comes from the card and ends beside its control, or above it on a wide screen, where the card is further away.
+## The arrow comes from the card and ends beside its control. It ends above it on a wide screen, where the card is further away,
+## and where there are two shift buttons side by side. Then the card leaves more room below.
 func _place() -> void:
 	arrow = Rect2()
 	_pointer = null
 	var button := Rect2()
-	if _shown.use == "shift":
-		var s := _shift_pad.spot("U")      # with two worlds there is only one button
+	var two := _play.maze.maps.size() > 2
+	var gap := 46.0 if not two else 88.0       # between the card and the controls
+	var shift: bool = _shown.use in ["U", "D"]
+	if shift:
+		var s := _shift_pad.spot(_shown.use)
 		button = Rect2(_shift_pad.position + Vector2(s.x - s.z, s.y - s.z), Vector2(s.z, s.z) * 2)
 	elif _shown.use == "walk" and _dpad.visible and not _done.has("walk"):
 		button = Rect2(_dpad.position + _dpad.arrow("u").position, _dpad.arrow("u").size)
 	if button.has_area():
-		var side := -1.0 if _shown.use == "shift" else 1.0       # it comes from the middle of the screen
+		var side := -1.0 if shift else 1.0       # it comes from the middle of the screen
 		var from := Vector2.ZERO
 		var bend := Vector2.ZERO
 		if _wide:
 			tip_of_arrow = Vector2(button.get_center().x, button.position.y - 18)
 			from = tip_of_arrow + Vector2(side * 66, -56)
 			bend = Vector2(tip_of_arrow.x, from.y)
+		elif two and shift:
+			tip_of_arrow = Vector2(button.get_center().x, button.position.y - 16)
+			from = Vector2(tip_of_arrow.x - 58, _shift_pad.position.y - gap + 16)
+			bend = Vector2(tip_of_arrow.x, from.y)
 		else:
 			tip_of_arrow = Vector2(button.position.x if side < 0 else button.end.x, button.get_center().y - 6) + Vector2(side * 14, 0)
-			from = Vector2(tip_of_arrow.x + side * 50, _shift_pad.position.y - 32)
+			from = Vector2(tip_of_arrow.x + side * 50, _shift_pad.position.y - gap + 14)
 			bend = Vector2(from.x, tip_of_arrow.y)
 		var drawn := _draw_arrow(from, bend, tip_of_arrow)
 		_pointer = drawn[0]
 		arrow = drawn[1]
-	if _shown.goal:
+		_push = (tip_of_arrow - bend).normalized()
+	_second = null
+	if _shown.goal == "door":
 		var at := _middle(_door()) + Vector2(0.1, -1.0) * _board.tile
 		var drawn := _draw_arrow(at + Vector2(1.15, -0.75) * _board.tile, at + Vector2(0.1, -0.8) * _board.tile, at)
-		_to_door = drawn[0]
-		_door_at = drawn[1]
+		_second_push = Vector2.DOWN
+		_second = drawn[0]
+		_second_at = drawn[1]
+	elif _shown.goal == "maps":      # the small maps, which stand like the worlds
+		var at := Vector2(_maps.position.x + _maps.size.x + 10, _maps.position.y + _maps.size.y / 2)
+		var drawn := _draw_arrow(at + Vector2(54, -38), at + Vector2(48, 0), at)
+		_second_push = Vector2.LEFT
+		_second = drawn[0]
+		_second_at = drawn[1]
 	var room := minf(size_of_screen().x - 20, 420)
 	var box := Vector2(maxf(_wide_as(_big(), _shown.say, BIG), minf(_wide_as(_small(), _shown.more, SMALL), room - 32)) + 32, 0)
 	box.y = 12 + 36 + _small().get_multiline_string_size(_shown.more, HORIZONTAL_ALIGNMENT_CENTER, box.x - 32, SMALL).y + 12
 	if _shown.keys != "":
 		box.y += CAP + 10
-	var bottom := inside().position.y - 12 - _board.tile * 0.6 if _wide else _shift_pad.position.y - 46
+	var bottom := inside().position.y - 12 - _board.tile * 0.6 if _wide else _shift_pad.position.y - gap
 	card = Rect2((Vector2(_board.clear.get_center().x - box.x / 2, maxf(bottom - box.y, _top))).round(), box.round())
 
 
@@ -303,8 +359,8 @@ func _draw_glow() -> void:
 	if _shown.use == "walk" and _dpad.visible:
 		for dir: String in DPad.SPOTS:
 			_light(Rect2(_dpad.position + _dpad.arrow(dir).position, _dpad.arrow(dir).size), 8)
-	elif _shown.use == "shift":
-		var s := _shift_pad.spot("U")
+	elif _shown.use != "":
+		var s := _shift_pad.spot(_shown.use)
 		_light(Rect2(_shift_pad.position + Vector2(s.x - s.z, s.y - s.z), Vector2(s.z, s.z) * 2), int(s.z))
 
 
@@ -321,17 +377,17 @@ func _light(around: Rect2, corner: int) -> void:
 func _draw_marks() -> void:
 	var nudge := sin(_clock * 2.4) * 2.5       # a calm push towards the control
 	if _pointer:
-		_marks.draw_texture_rect(_pointer, Rect2(arrow.position + (Vector2(0, nudge) if _wide else Vector2(-nudge if _shown.use == "walk" else nudge, 0)), arrow.size), false)
+		_marks.draw_texture_rect(_pointer, Rect2(arrow.position + _push * nudge, arrow.size), false)
 	if _play.view != _play.now.pos.z or tip.say == "":      # what is on the ground belongs to her world
 		return
-	if _shown.goal:
-		_marks.draw_texture_rect(_to_door, Rect2(_door_at.position + Vector2(0, nudge), _door_at.size), false)
+	if _second:
+		_marks.draw_texture_rect(_second, Rect2(_second_at.position + _second_push * nudge, _second_at.size), false)
 	for i in range(1, _trail.size()):      # footprints, darker one after the other, as if somebody walked there
 		var way := Vector2(_trail[i] - _trail[i - 1])
 		var dark := 0.35 + 0.4 * pow(0.5 + 0.5 * cos(_clock * 2.6 - i * 0.9), 2)
 		for foot in 2:
 			var at := _middle(_trail[i]) + (way * (0.22 if foot == 0 else -0.22) + way.orthogonal() * (0.13 if foot == 0 else -0.13)) * _board.tile
-			_draw_foot(at, way, Color(PLUM, dark))
+			_draw_foot(at, way, Color(CREAM if Maze.WORLDS[_play.maze.worlds[_play.now.pos.z]] == "cave" else PLUM, dark))      # its ground is dark
 
 
 ## The print of a small shoe, in pixels. The tip of the shoe is the first row.

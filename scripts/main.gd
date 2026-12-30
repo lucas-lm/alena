@@ -22,7 +22,7 @@ func _ready() -> void:
 	_best.load(records)
 	_forget_numbers()
 	_board.setup(_play)
-	%Tips.setup(_play, _board, %DPad, %ShiftPad)
+	%Tips.setup(_play, _board, %DPad, %ShiftPad, %Maps)
 	_play.changed.connect(_refresh)
 	_play.animate.connect(_on_move)
 	_play.ended.connect(_on_ended)
