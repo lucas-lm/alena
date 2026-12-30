@@ -10,6 +10,7 @@ const INK := Color("2b2233")
 var touch := DisplayServer.is_touchscreen_available()
 var stage := 0
 var _best := ConfigFile.new()
+var _trial := TrialSheet.new()     ## PROTOTYPE
 var _passage := Passage.new()      ## the rift from one screen to the next
 
 @onready var _play: Play = %Play
@@ -73,6 +74,7 @@ func _ready() -> void:
 			b.pressed.connect(_sound.say.bind("tap"))
 	%Title.entered.connect(_sound.music)
 	add_child(_passage)
+	_start_trial()
 	_load_volumes()
 	if _first_stage() < 0:
 		show_title()
@@ -80,6 +82,30 @@ func _ready() -> void:
 		open_stage(_first_stage())
 	if OS.has_feature("web"):
 		_end_loading()
+
+
+## PROTOTYPE: the choices of the music and of her clothes, which stay for the next time.
+func _start_trial() -> void:
+	add_child(_trial)
+	if not Trial.sheet:
+		return
+	for what: String in Trial.FIRST:
+		Trial.turn(what, int(_best.get_value("trial", what, Trial.FIRST[what])) - Trial.pick[what])
+	_sound.song = Trial.pick.song
+	_trial.opened.connect(func() -> void:
+		_trial.silent = _sound.music_volume == 0
+		_trial.here = maxi(_sound.world, 0))
+	_trial.chosen.connect(func(what: String) -> void:
+		if what == "song":
+			_sound.turn_to(Trial.pick.song)
+		elif what == "world":
+			_sound.music(Trial.pick.world)
+		else:
+			_board.refresh()
+		if what != "world":
+			_best.set_value("trial", what, Trial.pick[what])
+			_best.save(records))
+	_trial.closed.connect(func() -> void: _sound.music(_trial.here))
 
 
 ## The web page shows a picture of the title screen while the game loads: addons/loading_screen/loading.html.
@@ -120,6 +146,8 @@ func _change_screen(title: bool, album: bool, ending := false) -> void:
 	%Album.visible = album
 	%Hud.visible = not title and not album
 	_board.visible = not title and not album
+	_trial.close()
+	_trial.visible = Trial.sheet and not album and not ending
 	if not stays or not title and not album:      # from one stage to the next, only the stage changes
 		_pass_through()
 

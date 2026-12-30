@@ -619,24 +619,69 @@ def window(name, R):
 
 N = 44
 HAIR = ramp("5a4f9a", "8079c4", "a9a5e2", "cbc9f5", "ebe9ff"); RED, RED1, RED2 = "d8304a", "f2656f", "a01f3e"      # the red of the rift
-def alena(view="d", step=0, sway=0, blink=False):
+COAL, COAL1, COAL2 = "33263f", "5d4a72", "1d1428"; WINE, WINE1 = "7d1c3c", "b03052"; LACE, LACE1 = "efe6fb", "b9a8d6"
+LOOKS = ("", "ribbon", "lace", "bat")          # PROTOTYPE: as she is, and three darker ones
+def alena(view="d", step=0, sway=0, blink=False, look=""):
     p = Pic(N, N); i, j = p.x, p.y; put = p.put; s = sway
     def poly(*pts):
         im = Image.new("L", (N * 8, N * 8)); ImageDraw.Draw(im).polygon([(x * 8, y * 8) for x, y in pts], fill=255); return np.asarray(im.resize((N, N), Image.BOX)) > 127
     oval = p.oval; side = view == "r"
     def leg(x, up=0, fwd=0):
-        x += fwd; put((i >= x) & (i < x + 4) & (j >= 35) & (j < 39 - up), "f2cdbd"); put((i >= x) & (i < x + 4 + side) & (j >= 38 - up) & (j < 43 - up), "4a2f45"); put((i == x) & (j >= 38 - up) & (j < 42 - up), "7a5068"); put((i >= x) & (i < x + 4 + side) & (j == 42 - up), "2e1c30")
+        x += fwd; put((i >= x) & (i < x + 4) & (j >= 35) & (j < 39 - up), "f2cdbd")
+        if look: legging(x, up)
+        put((i >= x) & (i < x + 4 + side) & (j >= 38 - up + 2 * bool(look)) & (j < 43 - up), COAL if look else "4a2f45"); put((i == x) & (j >= 38 - up + 2 * bool(look)) & (j < 42 - up), COAL1 if look else "7a5068"); put((i >= x) & (i < x + 4 + side) & (j == 42 - up), COAL2 if look else "2e1c30")
+    def legging(x, up):
+        m = (i >= x) & (i < x + 4) & (j >= 35 - up) & (j < 40 - up); stripe = (j + up) % 2 == 1
+        if look == "lace": put(m, LACE); put(m & (i == x + 3), LACE1)
+        elif look == "bat" and x > 21: put(m, COAL)
+        else: put(m, COAL); put(m & stripe, WINE1 if look == "ribbon" else LACE1)
     def legs():
         if side: leg(20, 2 * (step == 1), -4 * (step == 1) + 3 * (step == 2)); leg(20, 2 * (step == 2), 3 * (step == 1) - 4 * (step == 2))
         else: leg(17, 3 * (step == 1)); leg(23, 3 * (step == 2))
+    DRESS = dict(lace=("574569", "3f3150", "2a1f38"), bat=("66407e", "4c2e63", "351f48"))
+    arm = {"": ("7c57b8", "472d78"), "ribbon": ("7c57b8", "472d78"), "lace": ("6b5680", "2a1f38"), "bat": ("7a5092", "351f48")}[look]
     def dress(l, m, d, *pts):
-        q = poly(*pts); put(q, m); put(q & (i < 20 + side * 3), l); put(q & (i > 26 - side), d); put(q & (j == 37), "e6d3ff"); put(q & (j == 36) & (i % 2 == 0), "9a78d2")
+        q = poly(*pts)
+        if look in ("lace", "bat"): l, m, d = DRESS[look]
+        put(q, m); put(q & (i < 20 + side * 3), l); put(q & (i > 26 - side), d)
+        if look == "lace": put(q & (j == 34), WINE1); put(q & (j == 36), LACE); put(q & (j == 37), LACE1); put(q & (j == 37) & (i % 2 == 0), LACE)
+        elif look == "bat": put(q & (j >= 36), WINE1); put(q & (j == 36) & (i % 4 < 2), m); put(q & (j == 37) & (i % 4 == 3), WINE)
+        else: put(q & (j == 37), "e6d3ff"); put(q & (j == 36) & (i % 2 == 0), "9a78d2")
     def gleam(m, cx=22): 
         L = (-(i - cx) * .5 - (j - 9) * .75) / 9; put(m, HAIR[2]); put(m & (L > .02), HAIR[3]); put(m & (L < -.75), HAIR[1]); put(m & (i > cx + 8), HAIR[1])
         put(m & (np.abs(np.hypot((i - cx) * .9, j - 17) - 10.4) < 1.1) & (j < 11) & (i < cx + 6), HAIR[4])
     def bow(x, y):
+        if look: return hat(x, y)
         for sg in (-1, 1): put(poly((x, y), (x + sg * 4.6, y - 3), (x + sg * 4.6, y + 3)), RED if sg < 0 else RED2)
         put(oval(x, y, 1.4, 1.4), RED1)
+    def hat(x, y):
+        """What she has in her hair."""
+        out = 1 if view == "d" else -1      # away from the middle of her head
+        if look == "ribbon":     # a black bow with a red knot and long ends
+            for a, b, c in ((-1.2, 9 - s, COAL), (1.2, 7.5 - s, COAL2)): put(poly((x + a - 1, y), (x + a + 1, y), (x + out * 2.4 + a + 1.5 + s * .6, y + b), (x + out * 2.4 + a - .6 + s * .6, y + b + 1.4)), c)
+            for sg in (-1, 1): put(poly((x, y), (x + sg * 5.6, y - 3.8), (x + sg * 5.6, y + 3.4)), COAL if sg < 0 else COAL2); put(poly((x + sg * 2.4, y - .8), (x + sg * 4.8, y - 2.8), (x + sg * 4.8, y - 1.4)), COAL1)
+            put(oval(x, y, 1.6, 1.6), RED); p.px(x - 1, y - 1, RED1)
+        elif look == "lace":     # a band of lace with a rose
+            c = 21.6 if side else 22; q = np.hypot((i + .5 - c) / 12.6, (j + .5 - 14.6) / 12.4); m = (q > .80) & (q < .97) & (j < 13) & (p.a > 0)
+            put(m, COAL); e = (q > .97) & (q < 1.1) & (j < 12); put(e & ((i + j) % 2 == 0) & (p.a > 0), LACE); put((q > .72) & (q <= .80) & (j < 12) & ((i + j) % 3 < 2) & (p.a > 0), LACE)
+            for dx, dy in ((-3.6, 2.2), (3.4, 2.4)): put(oval(x + dx, y + dy, 2.1, 1.4), "2f5a4a")
+            put(oval(x, y, 3.7, 3.5), RED2); put(oval(x - .5, y - .5, 2.7, 2.5), RED); put(oval(x - .2, y - .2, 1.3, 1.2), RED2); p.px(x - 2, y - 2, RED1); p.px(x - 1, y - 2, RED1); p.px(x - 1, y - 1, RED1)
+        else:                    # a little bat holds on to her hair
+            f = s * 1.5
+            for sg in (-1, 1): put(poly((x, y - 1), (x + sg * 3, y - 3.4 + f), (x + sg * 7.4, y - 4.6 + f), (x + sg * 7, y + 2.4 + f), (x + sg * 5, y + .8), (x + sg * 3.6, y + 3), (x + sg * 2, y + 1.2)), COAL if sg < 0 else COAL2); put(poly((x + sg * 2, y - 1.4), (x + sg * 6.6, y - 3.8 + f), (x + sg * 6.2, y - 2.4 + f), (x + sg * 2, y - .2)), COAL1)
+            put(oval(x, y + .4, 2.3, 2.6), COAL2); put((j == y - 3) & ((i == x - 2) | (i == x + 1)), COAL2); put((j == y) & ((i == x - 2) | (i == x + 1)), RED1)
+    def scarf(kind):
+        """What she has around her neck. kind: the shape of the scarf at the front, or from the side."""
+        if side: round_, end = poly((17, 25), (29, 25), (29.6, 28), (26, 29.6), (18, 29.6), (16, 28)), poly((17, 27), (20.4, 28), (14 - s + step % 2, 34), (10.4 - s, 32))
+        else: round_, end = poly((15, 25), (29, 25), (30, 28), (26, 29.6), (18, 29.6), (14, 28)), poly((25, 28), (29, 28), (30.5 + s, 34), (26.5 + s, 35))
+        if look == "ribbon":     # black, with the red of the rift at its edge and its end
+            put(round_, COAL); put(round_ & (j == 25), COAL1); put(round_ & (j == 28), RED); put(end, COAL); far = (j - i * (.35 if side else 0)) ; put(end & ((far > 25.4) if side else (j > 31)), RED); put(end & ((far > 27) if side else (j == 33)), RED2)
+        elif look == "bat":      # wine and black by turns, with torn ends
+            put(round_, WINE1); put(round_ & ((i + j) // 2 % 3 == 0), COAL); put(round_ & (j == 25), "d04a68"); long = end | (poly((13, 31), (15, 32.5), (9 - s, 37), (7.4 - s, 34)) if side else poly((26.5, 33), (30.5, 33), (32 + s, 37), (30 + s, 35.6), (28.4 + s, 38), (27 + s, 36)))
+            put(long, WINE1); put(long & (((i - j) if side else j) // 2 % 2 == 0), COAL)
+        else:                    # a collar of lace and a red stone
+            put(round_ & (j < 28), COAL2); put(round_ & (j == 27), LACE); put((j == 28) & (i >= 16 + side) & (i < 28 + side) & (i % 2 == 0), LACE)
+            x = 27 if side else 22; put(oval(x, 28.6, 1.9, 2.2), COAL); put(oval(x, 28.6, 1.2, 1.5), RED); p.px(x - 1, 28, RED1)
     if view == "u":       # from behind: mostly hair
         legs(); dress("7c57b8", "5f3f96", "472d78", (17, 25), (27, 25), (29, 30), (31.5, 38), (12.5, 38), (15, 30))
         for sg in (-1, 1): put(oval(22 + sg * 9, 33, 1.7, 1.6), "f7dccd")
@@ -648,9 +693,10 @@ def alena(view="d", step=0, sway=0, blink=False):
         back = oval(21, 15.2, 12, 12.4) | poly((9, 14), (22, 14), (22, 30), (18 + s, 37), (15.5 + s, 33.5), (12.5 + s, 37.5), (10.5 + s, 33), (7.5 + s, 35), (6.6 + s, 29), (8, 22))
         put(back, HAIR[1]); put(back & (i < 14) & (j > 13), HAIR[2]); put(back & (j > 27) & ((i + j // 3) % 5 == 0), HAIR[0])
         legs(); dress("7c57b8", "5f3f96", "472d78", (18, 25), (26, 25), (28, 31), (30, 38), (15, 38), (17, 30))
-        sw = {0: 0, 1: 3, 2: -3}[step]; put(poly((20, 26), (24.4, 26), (25 + sw, 32.5), (21 + sw, 33)), "8a63c6"); put((i >= 22 + sw) & (i < 25 + sw) & (j >= 32) & (j < 35), "f7dccd")
+        sw = {0: 0, 1: 3, 2: -3}[step]; put(poly((20, 26), (24.4, 26), (25 + sw, 32.5), (21 + sw, 33)), arm[0] if look else "8a63c6"); put((i >= 22 + sw) & (i < 25 + sw) & (j >= 32) & (j < 35), "f7dccd")
         f = oval(25.4, 18.4, 7.4, 7.4); put(f, "fde6d8"); put(f & (j > 23), "f2cdbd"); put(f & (j < 17), "efc7bd")
-        put(poly((17, 25), (29, 25), (29.6, 28), (26, 29.6), (18, 29.6), (16, 28)), RED); put((j == 25) & (i >= 18) & (i < 28), RED1); t = poly((17, 27), (20.4, 28), (14 - s + step % 2, 34), (10.4 - s, 32)); put(t, RED); put(t & (j > 31), RED2)
+        if look: scarf(look)
+        else: put(poly((17, 25), (29, 25), (29.6, 28), (26, 29.6), (18, 29.6), (16, 28)), RED); put((j == 25) & (i >= 18) & (i < 28), RED1); t = poly((17, 27), (20.4, 28), (14 - s + step % 2, 34), (10.4 - s, 32)); put(t, RED); put(t & (j > 31), RED2)
         x = 28
         if blink: put((i >= x) & (i < x + 3) & (j == 20), "5a3f6a")
         else: put((i >= x) & (i < x + 3) & (j >= 17) & (j < 22), "17616e"); put((i >= x) & (i < x + 3) & (j == 17), "2a1f45"); put((i >= x) & (i < x + 3) & (j >= 20) & (j < 22), "3fd0c0"); put((i == x) & (j >= 18) & (j < 20), "ffffff")
@@ -661,9 +707,10 @@ def alena(view="d", step=0, sway=0, blink=False):
         back = oval(22, 15.5, 12.6, 12.6) | poly((9.4, 14), (34.6, 14), (36, 24), (37 + s, 31), (35 + s, 36), (32.5 + s, 33), (31 + s, 38), (28 + s, 34), (16 + s, 34), (13 + s, 38), (11.5 + s, 33), (9 + s, 36), (7 + s, 31), (8, 24))
         put(back, HAIR[1]); put(back & (i < 13 + (j > 24) * s) & (j > 12), HAIR[2]); put(back & (j > 27) & ((i + j // 3) % 5 == 0), HAIR[0]); put(back & (i > 31), HAIR[0])
         legs(); dress("7c57b8", "5f3f96", "472d78", (17, 25), (27, 25), (29, 30), (31.5, 38), (12.5, 38), (15, 30))
-        for sg in (-1, 1): put(poly((22 + sg * 4.5, 26), (22 + sg * 7, 27), (22 + sg * 9.3, 32), (22 + sg * 6.6, 33.4)), "7c57b8" if sg < 0 else "472d78"); put(oval(22 + sg * 8.2, 33.6 - (step == (1 if sg > 0 else 2)), 1.7, 1.5), "f7dccd")
+        for sg in (-1, 1): put(poly((22 + sg * 4.5, 26), (22 + sg * 7, 27), (22 + sg * 9.3, 32), (22 + sg * 6.6, 33.4)), arm[0] if sg < 0 else arm[1]); put(oval(22 + sg * 8.2, 33.6 - (step == (1 if sg > 0 else 2)), 1.7, 1.5), "f7dccd")
         f = oval(22, 18.6, 9.3, 7.6); put(f, "fde6d8"); put(f & (j > 23), "f2cdbd"); put(f & (j < 17), "efc7bd")
-        put(poly((15, 25), (29, 25), (30, 28), (26, 29.6), (18, 29.6), (14, 28)), RED); put((j == 25) & (i >= 16) & (i < 28), RED1); put((j == 28) & (i >= 16) & (i < 28), RED2); t = poly((25, 28), (29, 28), (30.5 + s, 34), (26.5 + s, 35)); put(t, RED); put(t & (i > 28), RED2)
+        if look: scarf(look)
+        else: put(poly((15, 25), (29, 25), (30, 28), (26, 29.6), (18, 29.6), (14, 28)), RED); put((j == 25) & (i >= 16) & (i < 28), RED1); put((j == 28) & (i >= 16) & (i < 28), RED2); t = poly((25, 28), (29, 28), (30.5 + s, 34), (26.5 + s, 35)); put(t, RED); put(t & (i > 28), RED2)
         for x in (16, 25):
             if blink: put((i >= x) & (i < x + 3) & (j == 20), "5a3f6a")
             else: put((i >= x) & (i < x + 3) & (j >= 17) & (j < 22), "17616e"); put((i >= x) & (i < x + 3) & (j == 17), "2a1f45"); put((i >= x) & (i < x + 3) & (j >= 20) & (j < 22), "3fd0c0"); put((i == x) & (j >= 18) & (j < 20), "ffffff"); put((i == x + 2) & (j == 21), "a5f5e0")
@@ -691,6 +738,14 @@ def lamp():
     return p.image()
 
 
+def girl():
+    for look in LOOKS:
+        h = Image.new("RGBA", (N * 3, N * 5))
+        for x, v in enumerate("dur"):
+            for y, k in enumerate((dict(), dict(step=1), dict(step=2, sway=1), dict(sway=1), dict(blink=True))): h.paste(alena(v, look=look, **k), (x * N, y * N))
+        h.save(ART / (f"try_{look}.png" if look else "alena.png"))
+
+
 def main(names):
     (ART / "worlds").mkdir(exist_ok=True)
     for n in names or WORLDS: WORLDS[n]().save(ART / f"worlds/{n}.png")
@@ -700,9 +755,6 @@ def main(names):
     f = Image.new("RGBA", (192, 64 * 3)); [f.paste(fog(i), (0, 64 * i)) for i in range(3)]; f.save(ART / "fog.png")
     d = Image.new("RGBA", (44 * 5, 54)); [d.paste(door(n), (i * 44, 0)) for i, n in enumerate(WORLDS)]; d.save(ART / "doors.png")
     w = Image.new("RGBA", (112 * 5, 202)); [w.paste(window(n, R), (i * 112, y)) for i, n in enumerate(WORLDS) for R, y in ((54, 0), (43, 112))]; w.save(ART / "windows.png")
-    h = Image.new("RGBA", (N * 3, N * 5))
-    for x, v in enumerate("dur"):
-        for y, k in enumerate((dict(), dict(step=1), dict(step=2, sway=1), dict(sway=1), dict(blink=True))): h.paste(alena(v, **k), (x * N, y * N))
-    h.save(ART / "alena.png")
+    girl()
 
-if __name__ == "__main__": main(sys.argv[1:])
+if __name__ == "__main__": girl() if sys.argv[1:] == ["alena"] else main(sys.argv[1:])

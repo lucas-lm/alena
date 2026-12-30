@@ -69,6 +69,7 @@ window.alenaMusic = (function () {
 var _browser: JavaScriptObject
 var _rate := 44100
 var _begin := -1                              ## when the song began. This and _ready_to count single samples on the clock of the browser
+var _streams := Sound.streams()
 var _songs: Array[AudioStreamPlayback] = []
 var _ready_to: Array[int] = []                ## how far each world is unpacked, or -1 if it does not play
 var _ends: Array[float] = []                  ## seconds until a world that fades is silent, or INF
@@ -76,9 +77,9 @@ var _ends: Array[float] = []                  ## seconds until a world that fade
 
 func _ready() -> void:
 	_rate = int(AudioServer.get_mix_rate())
-	JavaScriptBridge.eval(PLAYER.replace("RATE", str(_rate)).replace("COUNT", str(Sound.MUSIC.size())), true)
+	JavaScriptBridge.eval(PLAYER.replace("RATE", str(_rate)).replace("COUNT", str(_streams.size())), true)
 	_browser = JavaScriptBridge.get_interface("alenaMusic")
-	for stream in Sound.MUSIC:
+	for stream in _streams:
 		_songs.append(stream.instantiate_playback())
 		_ready_to.append(-1)
 		_ends.append(INF)
@@ -116,6 +117,13 @@ func stop() -> void:
 	_browser.want(false)
 
 
+## PROTOTYPE: the next song starts from its beginning.
+func forget(w: int) -> void:
+	if _browser:
+		_end(w)
+		_begin = -1
+
+
 func _end(w: int) -> void:
 	if _ready_to[w] >= 0:
 		_browser.clear(w)
@@ -139,7 +147,7 @@ func _process(delta: float) -> void:
 			_ready_to[w] = now + int(SOON * _rate)
 			if _begin < 0:
 				_begin = _ready_to[w]
-			_songs[w].start(fmod(float(_ready_to[w] - _begin) / _rate, Sound.MUSIC[w].get_length()))
+			_songs[w].start(fmod(float(_ready_to[w] - _begin) / _rate, _streams[w].get_length()))
 			pieces = 2
 		while pieces > 0 and _ready_to[w] < now + AHEAD * _rate:
 			var sound := _songs[w].mix_audio(1.0, int(PIECE * _rate))

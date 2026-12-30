@@ -29,25 +29,54 @@ var music_volume := 0:
 				p.stop()
 
 var sound_volume := 0      ## of the steps, the shifts and everything else that is not music
+var song := 0              ## PROTOTYPE: which of Trial.SONGS
 var world := -1            ## whose music plays, or would play with the music on
 var _web: WebMusic         ## plays the music on the web, instead of _music
 var _music: Array[AudioStreamPlayer] = []
-var _fades: Array[Tween] = [null, null, null, null, null]
+var _fades: Array[Tween] = []
 var _files := {}
 var _last_step := 0
 
 
 func _ready() -> void:
+	_fades.resize(streams().size())
 	if OS.has_feature("web"):
 		_web = WebMusic.new()
 		add_child(_web)
 		return
-	for stream in MUSIC:
+	for stream in streams():
 		var p := AudioStreamPlayer.new()
 		p.stream = stream
 		p.volume_linear = 0.0
 		add_child(p)
 		_music.append(p)
+
+
+## PROTOTYPE: the music of every song, one after the other. The number of one of them is _now().
+static func streams() -> Array[AudioStream]:
+	var all := MUSIC.duplicate()
+	for name: String in Trial.SONGS.slice(1):
+		for kind in KINDS:
+			all.append(load("res://audio/%s%s.ogg" % [name, kind]))
+	return all
+
+
+func _now() -> int:
+	return song * MUSIC.size() + world
+
+
+## PROTOTYPE: another song, from its beginning.
+func turn_to(to: int) -> void:
+	if to == song:
+		return
+	song = to
+	for w in range(song * MUSIC.size(), (song + 1) * MUSIC.size()):
+		if _web:
+			_web.forget(w)
+		else:
+			_music[w].stop()
+	if music_volume > 0:
+		_fade(0.5)
 
 
 ## Goes over to the music of this world.
@@ -72,17 +101,18 @@ func _fade(seconds: float) -> void:
 	if world < 0:
 		return
 	if _web:
-		_web.fade(world, _loud(), seconds)
+		_web.fade(_now(), _loud(), seconds)
 		return
 	var at := 0.0
-	for p in _music:           # wherever the song is now, this world goes on from there
+	for w in range(song * MUSIC.size(), (song + 1) * MUSIC.size()):           # wherever the song is now, this world goes on from there
+		var p := _music[w]
 		if p.playing:
 			at = p.get_playback_position()
 	for w in _music.size():
 		var p := _music[w]
 		if _fades[w]:
 			_fades[w].kill()
-		if w == world:
+		if w == _now():
 			if not p.playing:
 				p.volume_linear = 0.0
 				p.play(at)
@@ -127,13 +157,14 @@ func done() -> void:
 	if music_volume == 0 or world < 0:
 		return
 	if _web:
-		_web.duck(world, _loud() * 0.3, _loud(), 2.0)
+		_web.duck(_now(), _loud() * 0.3, _loud(), 2.0)
 		return
-	if _fades[world]:
-		_fades[world].kill()
-	_fades[world] = create_tween()
-	_fades[world].tween_property(_music[world], "volume_linear", _loud() * 0.3, 0.15)
-	_fades[world].tween_property(_music[world], "volume_linear", _loud(), 1.5).set_delay(2.0)
+	var w := _now()
+	if _fades[w]:
+		_fades[w].kill()
+	_fades[w] = create_tween()
+	_fades[w].tween_property(_music[w], "volume_linear", _loud() * 0.3, 0.15)
+	_fades[w].tween_property(_music[w], "volume_linear", _loud(), 1.5).set_delay(2.0)
 
 
 func _play(what: String, file: String, pitch := 1.0) -> void:

@@ -35,7 +35,7 @@ const DOOR := Vector2(44, 54)
 const WINDOWS := preload("res://art/windows.png")
 const FOG := preload("res://art/fog.png")      ## three banks of fog, one below the other
 const LAMP := preload("res://art/lamp.png")
-const ALENA := preload("res://art/alena.png")
+static var ALENA: Texture2D = preload("res://art/alena.png")      ## PROTOTYPE: not a constant, because she can change her clothes
 const HER := Vector2(44, 44)                ## one picture in alena.png
 const ON_WALL: Array[int] = [4, 5, 10, 9, 3] ## what stands on the icon of a wall: a box of the picture in art/worlds/
 

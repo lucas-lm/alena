@@ -191,6 +191,7 @@ func _check_bridges() -> void:
 
 func _run() -> void:
 	var scene: PackedScene = load("res://main.tscn")
+	Trial.sheet = false      # PROTOTYPE
 	load("res://scripts/main.gd").records = "user://test_records.cfg"      # leave the player's own records alone
 	var main: Control = scene.instantiate()
 	root.add_child(main)
