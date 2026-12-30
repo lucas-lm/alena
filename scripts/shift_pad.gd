@@ -22,6 +22,8 @@ var _held := 0.0
 var _peeking := false
 var _looked := false           ## this press has shown the other world, so it does not shift any more
 var _away := false
+var _world := -1               ## her world when it was drawn last
+var _pop := 1.0                ## 0 to 1: the windows grow into place after a shift
 
 
 func _init() -> void:
@@ -34,6 +36,9 @@ func setup(play: Play) -> void:
 
 
 func _on_changed() -> void:
+	if _play.now.pos.z != _world:
+		_pop = 0.0 if _world >= 0 else 1.0
+		_world = _play.now.pos.z
 	visible = _play.maze.maps.size() > 1
 	queue_redraw()
 
@@ -55,6 +60,9 @@ func spot(dir: String) -> Vector3:
 
 
 func _process(delta: float) -> void:
+	if _pop < 1.0:
+		_pop = minf(_pop + delta / 0.3, 1.0)
+		queue_redraw()
 	if _dir == "" or _away:
 		return
 	_held += delta
@@ -75,6 +83,9 @@ func _draw() -> void:
 				_draw_end(at, s.z, dir)
 			continue
 		var p := Vector3i(_play.now.pos.x, _play.now.pos.y, _z(dir))
+		if _pop < 1.0:       # softly past its size and back
+			var big := 1.0 - 0.16 * pow(1.0 - _pop, 2) * cos(_pop * 5.0)
+			draw_set_transform(at * (1.0 - big), 0, Vector2(big, big))
 		var shut := _play.blocked(p) or _play.now.over()
 		var w: int = _play.maze.worlds[p.z]
 		var down := dir == _dir and not _away
@@ -102,6 +113,7 @@ func _draw() -> void:
 		_draw_arrow(at + Vector2(0, -s.z + 2 if dir == "U" else s.z + 4), dir, color)
 		if keys:
 			_draw_key(at + Vector2(0.74 if dir == "U" else -0.74, -0.74) * s.z, KEYS[dir], color)
+		draw_set_transform(Vector2.ZERO)
 
 
 ## On a slip of paper, so that it can be read over every landscape.

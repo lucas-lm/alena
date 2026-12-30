@@ -476,8 +476,8 @@ func _run() -> void:
 	press(JOY_BUTTON_RIGHT_SHOULDER)
 	await process_frame
 	check(play.now.pos.z != z, "RB on a gamepad shifts")
-	var opening: Vector2 = board._rift.material.get_shader_parameter("opening")
-	check(opening.x < 10.0 and board._world.modulate == Color.WHITE, "a second shift starts closed and without a jump, got %s" % opening)
+	var opening: float = board._rift.material.get_shader_parameter("opening")
+	check(opening < 10.0 and board._world.modulate == Color.WHITE, "a second shift starts closed and without a jump, got %s" % opening)
 	await create_timer(0.5).timeout
 	play.undo()
 	check(play.now.pos.z == z, "undo takes the shift back")
@@ -672,7 +672,7 @@ func _run() -> void:
 	await _wait(0.1)
 	main._arrange()
 
-	# a big map scrolls: she stays on screen, and what she has seen is remembered
+	# a big map scrolls: she stays on screen, and looking shows the same part of the other world
 	for n: int in main.stages.size():
 		if not Maze.parse(main.stages[n].map).big():
 			continue
@@ -680,9 +680,6 @@ func _run() -> void:
 		main.open_stage(n)
 		await process_frame
 		await process_frame
-		var cells: int = play.seen(1).size()
-		check(cells > 0 and cells < play.maze.width * play.maze.height, "a big map starts partly unseen, saw %d" % cells)
-		check(play.seen(0).is_empty(), "the other world starts unseen")
 		var view := Rect2(Vector2.ZERO, board._window.size)
 		for m in Rules.solve(play.maze):
 			play.move(m)
@@ -692,16 +689,20 @@ func _run() -> void:
 			_check_clear_of_her(main)
 		check(play.now.won, "the big map can be finished")
 		play.restart()
-		check(play.seen(1).size() > cells, "a restart does not forget what she saw")
 		await process_frame
 		await process_frame
 		var at := board.map_rect().position + (board._world.position + Vector2(1.5, 2.5) * WorldLayer.T) * board._window.scale
 		check(board.cell_at(at) == Vector2i(1, 2), "a tap finds the right tile, got %s" % board.cell_at(at))
 		play.open(Maze.parse(main.stages[n].map))
+		await process_frame
+		var part := [board._world.position, board._window.size, board._window.scale]
 		play.peek(0)
-		check(board._rift.visible and play.now.steps == 0 and play.seen(0).size() < 60, "peeking shows only what is near")
+		await process_frame
+		check(board._world.z == 0 and not board._rift.visible and play.now.steps == 0, "looking fills the screen with the other world")
+		check(part == [board._world.position, board._window.size, board._window.scale], "and shows the same part of it")
 		play.peek(-1)
-		check(not board._rift.visible, "letting go closes the rift")
+		await process_frame
+		check(board._world.z == play.now.pos.z and part[0] == board._world.position, "letting go shows her own world again")
 		play.look(1)
 		check(play.far and is_equal_approx(board._window.size.x, play.maze.width * 16.0), "a minimap opens the whole map")
 		play.walk_to(Vector2i(1, 1))
@@ -724,6 +725,7 @@ func _run() -> void:
 		main._arrange()
 		board.still = false
 
+	await _check_motion(main)
 	await _check_tips(main)
 	_check_sceneries(main)
 	_check_bridges()
@@ -734,6 +736,79 @@ func _run() -> void:
 
 
 ## Two seconds in which she stands still.
+## What moves between two pictures: it never holds up the player, and it always ends where it should.
+func _check_motion(main: Control) -> void:
+	var play: Play = main.get_node("%Play")
+	var board: Board = main.get_node("%Board")
+	var rests := func() -> bool: return board._world.z == play.now.pos.z and not board._rift.visible and not board._halo.visible and board._world.scale == Vector2.ONE and board._world.modulate == Color.WHITE
+	check(LivingLight.KINDS.size() == Worlds.ALL.size() and WorldLayer.DUST.size() == Worlds.ALL.size(), "every world has its living light and its dust")
+	for room: Vector2 in [Vector2(192, 416), Vector2(400, 192)]:
+		for at: Vector2 in [Vector2(8, 8), room / 2, Vector2(room.x - 8, 60)]:
+			var open := Rift.opening(1.0, Rift.reach(at, room))
+			for corner: Vector2 in [Vector2.ZERO, Vector2(room.x, 0), Vector2(0, room.y), room]:
+				check(corner.distance_to(at) + 8.0 * sqrt(2.0) + Rift.LATE + Rift.GROW < open, "an open rift covers the corner %s from %s" % [corner, at])
+	var inc := FileAccess.get_file_as_string("res://scripts/rift.gdshaderinc")
+	check(inc.contains("* %.1f;" % Rift.LATE) and inc.contains("far / %.1f," % Rift.GROW), "the picture of a rift and its size go by the same numbers")
+	board.still = false
+	main.open_stage(2)
+	await _wait(1.2)
+	check(not main._passage.visible, "the rift between two stages closes by itself")
+	check(rests.call() and not board.guided, "a stage starts at rest")
+	play.peek(2)
+	check(board._rift.visible and not play.busy, "looking opens a rift, and nothing has to wait")
+	await _wait(0.5)
+	check(board._world.z == 2 and not board._rift.visible, "then the other world fills the screen")
+	play.peek(-1)
+	check(board._rift.visible, "and letting go closes it again")
+	await _wait(0.4)
+	check(rests.call(), "until only her own world is left")
+	play.move("U")
+	await _wait(0.6)
+	check(play.now.pos.z == 0 and rests.call(), "a shift ends at rest")
+	play.undo()
+	check(play.now.pos.z == 1 and board._rift.visible and not play.busy, "Undo closes the rift, and nothing has to wait")
+	play.move("U")
+	await _wait(0.6)
+	check(play.now.pos.z == 0 and rests.call(), "a shift in the middle of that ends at rest too")
+	play.undo()
+	await _wait(0.4)
+	play.move("l")
+	await _wait(0.8)
+	check(board._world.past.size() == 1 and board._puffs.is_empty(), "her steps are remembered for the footprints, and the dust settles")
+	play.undo()
+	await _wait(0.4)
+	check(board._world.past.is_empty() and board._world.hero_at == Vector2(play.now.pos.x, play.now.pos.y), "Undo takes the footprints back, and she is where she was")
+	main.open_stage(5)
+	await _wait(0.3)
+	play.peek(0)
+	check(board._rift.visible, "looking opens a rift on a big map too")
+	await _wait(0.4)
+	check(board._world.z == 0 and not board._rift.visible and board._world.modulate == Color.WHITE, "until the other world fills the screen")
+	play.look(1)
+	check(play.far and not board._rift.visible, "a minimap shows a whole world")
+	play.look(1)
+	check(not play.far and rests.call(), "and a second tap goes back to her, without a rift")
+	main.open_stage(0)
+	check(board.guided, "the guided tour has the footprints to itself")
+	for m in Rules.solve(play.maze):
+		play.move(m)
+		await _wait(0.45)
+	check(play.now.won and main.get_node("%Say").visible, "the panel can be used while she walks into the door")
+	await _wait(Leaving.TIME + 0.4)
+	check(main.get_node("%Say").modulate.a == 1.0, "the panel is there when she is gone")
+	var gone := true
+	for i in 45:      # the picture is drawn afresh every now and then, and she must not come back with it
+		await _wait(0.05)
+		gone = gone and board._world.leaving > Leaving.TIME
+	check(gone, "she stays gone")
+	play.undo()
+	await _wait(0.4)
+	check(board._world.leaving == -1.0 and board._world.hero, "Undo brings her back out")
+	check(Leaving._tops.size() == Leaving.HOLE.size.x and Leaving._tops.max() < 28 and Leaving._tops.min() >= Leaving.HOLE.position.y, "the opening of the door is found in its picture")
+	# off the screen between two pictures, so the next checks do not see it
+	main._passage.stop()
+
+
 func _pause(tips: Tips) -> void:
 	for i in 20:
 		tips._process(0.1)
@@ -885,9 +960,8 @@ func _check_sounds(main: Control) -> void:
 			check(ResourceLoader.exists("res://audio/step_%s_%d.wav" % [ground, i + 1]), "a step on %s" % ground)
 	for wall: String in Sound.KINDS + ["water"]:
 		check(ResourceLoader.exists("res://audio/bump_%s.wav" % wall), "a bump into %s" % wall)
-	for kind: String in Sound.KINDS:
-		for way: String in ["up", "down"]:
-			check(ResourceLoader.exists("res://audio/shift_%s_%s.wav" % [kind, way]), "a shift %s to %s" % [way, kind])
+	for way: String in ["up", "down"]:
+		check(ResourceLoader.exists("res://audio/shift_%s.wav" % way), "a shift %s" % way)
 	for what: String in ["blocked", "look", "tap", "undo", "done", "lost"]:
 		check(ResourceLoader.exists("res://audio/%s.wav" % what) and Sound.LOUD.has(what), "the sound \"%s\"" % what)
 

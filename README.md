@@ -2,7 +2,7 @@
 
 A cozy maze game: stand still while the world is swapped around you. Made with Godot 4.8 (standard version).
 
-![Alena in the middle of a shift: a rift opens around her and the snowy world replaces the garden](docs/rift.png)
+![Alena in the middle of a shift: a rift opens around her tile by tile, and the snowy world replaces the garden](docs/rift.png)
 
 ## Run it
 
@@ -47,8 +47,8 @@ A map is text, one letter per tile:
 Maps go from the top world to the bottom one, with a blank line between them. The first line names their worlds:
 `sky`, `frost`, `garden`, `marsh` or `cave`. Each side is 3 to 24 tiles.
 The screen is 12 tiles across; around a smaller map its walls go on to the edges, so 12 by 12 looks best.
-With more than 12 the map scrolls: the screen follows Alena, holding a shift button opens only a small rift,
-and the minimaps show just what she has seen. Tap one to see it large.
+With more than 12 the map scrolls: the screen follows Alena, and holding a shift button shows the same part of the other world.
+Tap a minimap to see its whole world.
 
 ```
 @ frost garden
@@ -107,6 +107,10 @@ GitHub Pages. It needs one setting, once: Settings > Pages > Source > **GitHub A
 | `scripts/rules.gd`, `maze.gd` | The rules, the solver and the map format. No drawing or input |
 | `scripts/play.gd` | One run: moving, shifting, undo, tap-to-walk |
 | `scripts/board.gd`, `world_layer.gd`, `rift.gdshader` | Drawing and animation of the maze |
+| `scripts/rift.gd`, `rift.gdshaderinc`, `halo.gdshader` | How a rift opens, what it looks like, and the light that falls out of it |
+| `scripts/passage.gd`, `passage.gdshader` | The rift from one screen to the next |
+| `scripts/living_light.gd`, `living_light.gdshader`, `door_light.gd` | Cloud shadows, northern lights and haze, and the light of the door |
+| `scripts/leaving.gd` | How she walks into the door |
 | `scripts/scenery.gd`, `scenery.gdshader` | Paints a map as one picture: paths, walls, what stands among them, and the light |
 | `scripts/air.gd` | What drifts and lives in the air of each world: snow, leaves, butterflies, fireflies |
 | `scripts/worlds.gd` | Names, colours and pictures of the worlds and tiles |

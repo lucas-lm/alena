@@ -10,13 +10,13 @@ signal lifted
 const FRAME := 8.0
 const SWIPE := 22.0
 const ACROSS := 12.0       ## tiles across the screen. Even, so that half tiles at the edges hint at more to find
-const REACH := 1.35        ## how far past the screen the rift opens, so that it covers the corners before the shift ends
-const LENS := Vector2(76, 60)   ## on a big map, looking into another world opens a rift this wide and high each way
+const DUSK := Color(0.55, 0.5, 0.62)     ## what the old world fades to, while another one opens
 
 var tile := 32.0           ## the size of a tile while playing, in our own units; main.gd picks it
 var clear := Rect2(0, 0, 390, 390)   ## the part of the screen that a map may fill; the controls float around it
 var corner := Rect2()      ## where the minimaps float. On a big map they may lie over tiles, so the camera keeps her out from under them
 var still := false         ## no animations
+var guided := false        ## the guided tour puts its own footprints on the ground, so she leaves none
 
 var _play: Play
 var _tween: Tween
@@ -28,12 +28,19 @@ var _began := 0.0             ## when the animation started, on that clock
 var _late := 0.0              ## how far past the end of a step this frame is; the next step starts that much further on
 var _camera := Vector2.ZERO   ## the corner of a big map that is on screen, in its pixels
 var _filmed: Maze             ## the maze the camera is in
-var _lens := 0.0              ## 0 to 1: how far the rift for looking is open
 var _mist := Color.BLACK
-var _looked := []             ## the part she saw last
 var _sceneries: Array[Scenery] = []   ## one for each map of the stage
 var _painted: Array[int] = [] ## what is on each of them
 var _around := Vector2i.ZERO  ## how many tiles of wall the screen shows beyond the map, on each side
+var _halo := Node2D.new()     ## the light that falls out of the rift
+var _light := LivingLight.new()
+var _door := DoorLight.new()
+var _puffs: Array[Dictionary] = []      ## the dust from her feet, see WorldLayer.puffs
+var _at := Vector2.ZERO       ## where the corner of the map is, while a shift makes the worlds larger or smaller
+var _grown := Vector2.ONE     ## how much larger the old world (x) and the new one (y) are than usual
+var _gaze: Tween              ## a rift that opens or closes without a step: to look, and for Undo
+var _shown := [null, 0, 0, false]    ## the maze, the map on the screen, the one she is on and whether it was shown from above, when refresh() was called last
+var _won := -1.0              ## seconds since she reached the door
 
 @onready var _window: Control = $Window
 @onready var _world: WorldLayer = $Window/World
@@ -54,9 +61,20 @@ func setup(play: Play) -> void:
 	clock.autostart = true
 	clock.timeout.connect(func() -> void:
 		_tick += 1
-		if not _play.busy:
+		if not _play.busy and not (_gaze and _gaze.is_running()):
 			refresh())
 	add_child(clock)
+	play.went_back.connect(_go_back)
+	_halo.material = ShaderMaterial.new()
+	(_halo.material as ShaderMaterial).shader = preload("res://scripts/halo.gdshader")
+	_halo.visible = false
+	_halo.draw.connect(func() -> void: _halo.draw_rect(Rect2(-_at, _window.size), Color.WHITE))
+	_window.add_child(_door)
+	_window.move_child(_door, _rift.get_index())
+	_window.add_child(_halo)
+	_window.move_child(_halo, _rift.get_index())
+	add_child(_light)
+	move_child(_light, _shade.get_index())
 
 
 ## Draw everything as it is, without animation.
@@ -67,14 +85,20 @@ func refresh() -> void:
 		return
 	if _tween:
 		_tween.kill()
+	if _gaze:
+		_gaze.kill()
+	var before := _shown
+	_shown = [maze, view, _play.now.pos.z, _play.far]
+	_grown = Vector2.ONE
+	_halo.visible = false
 	_fit(maze)
 	_rift.visible = false
 	_front.visible = false
 	_world.modulate = Color.WHITE
 	_feed(_world, maze, view)
-	_mist = Worlds.ALL[maze.worlds[_play.now.pos.z]].back
+	_mist = Worlds.ALL[maze.worlds[view]].back
 	_air.visible = _scrolls()
-	_air.enter(maze.worlds[view if not maze.big() else _play.now.pos.z])
+	_air.enter(maze.worlds[view])
 	_world.hero = true
 	_world.hero_at = _flat(_play.now.pos)
 	_world.hero_lift = 0.0
@@ -82,16 +106,102 @@ func refresh() -> void:
 	_world.hero_alpha = 0.5 if _play.now.dead != "" or view != _play.now.pos.z else 1.0
 	if _scrolls():
 		_follow(1.0 if still or _filmed != maze else 0.0)
-		if view != _play.now.pos.z and maze.big():
-			_look_through(maze, view)
-		else:
-			_lens = 0.0
 	else:
 		_place(Vector2.ZERO)
-		_lens = 0.0
-		_world.seen = _play.seen(view)
+	_place_lights(view)
+	if not _play.now.won or still:
+		_won = -1.0
+	_world.leaving = _won
 	_world.queue_redraw()
 	_shade.queue_redraw()
+	# looking into another world: it opens and closes like a rift
+	if not still and _scrolls() and before[0] == maze and before[2] == _shown[2] and not before[3] and before[1] != view:
+		_look_over(before[1], view)
+
+
+## The light over the world, and the light of its door.
+func _place_lights(z: int) -> void:
+	var maze := _play.maze
+	_light.visible = _scrolls()
+	_light.size = size
+	_light.enter(maze.worlds[z])
+	_door.visible = _scrolls()
+	_door.modulate = Color.WHITE
+	_door.place(_find_door(maze, z))
+	_world.own_light = _door.visible
+
+
+func _find_door(maze: Maze, z: int) -> Vector2:
+	for y in maze.height:
+		var x: int = maze.maps[z][y].find("E")
+		if x >= 0:
+			return Vector2(x, y)
+	return Vector2(-1, -1)
+
+
+## From one map to another, while she stays where she is.
+func _look_over(from: int, to: int) -> void:
+	var maze := _play.maze
+	var home := _play.now.pos.z
+	var back := to == home            # the rift with the other world in it closes again
+	_feed(_world, maze, home if back else from)
+	_feed(_rift, maze, from if back else to)
+	_world.hero = false
+	_open_wide(to if back else from, from if back else to)
+	_front.hero_alpha = 1.0
+	_gaze = create_tween()
+	var up := (from if back else to) < home
+	_gaze.tween_method(_gaze_at.bind(up, true), 1.0 if back else 0.0, 0.0 if back else 1.0, 0.2 if back else 0.26)
+	_gaze.tween_callback(refresh)
+	_gaze_at(1.0 if back else 0.0, up, true)
+
+
+func _gaze_at(p: float, up: bool, looks := false) -> void:
+	_show_rift(p, 1.0 if up else -1.0)
+	if looks:           # she is not in the world that shows
+		_front.modulate.a = lerpf(1.0, 0.5, p)
+
+
+## The rift with her in front of it, ready to open or close.
+func _open_wide(old: int, new: int) -> void:
+	_door.place(_find_door(_play.maze, old))
+	_feed(_front, _play.maze, new)
+	_front.show_map = false
+	_front.hero = true
+	_front.modulate = Color.WHITE
+	_front.hero_alpha = 1.0
+	_front.hero_at = _flat(_play.now.pos)
+	_front.hero_lift = 0.0
+	_front.pose = 0
+	_rift.visible = true
+	_front.visible = true
+	_halo.visible = true
+	for layer: Node2D in [_world, _rift, _front, _halo]:
+		layer.queue_redraw()
+
+
+## Undo: she glides back, or the rift closes again. It is only a picture: the next press does not wait for it.
+func _go_back(from: Rules.State) -> void:
+	if still or from.pos == _play.now.pos or from.dead != "":
+		return
+	if from.pos.z != _play.now.pos.z:
+		_feed(_rift, _play.maze, from.pos.z)
+		_world.hero = false
+		_open_wide(_play.now.pos.z, from.pos.z)
+		_gaze = create_tween()
+		_gaze.tween_method(_gaze_at.bind(from.pos.z < _play.now.pos.z), 1.0, 0.0, 0.26)
+		_gaze.tween_callback(refresh)
+		_gaze_at(1.0, from.pos.z < _play.now.pos.z)
+		return
+	var a := _flat(from.pos)
+	var b := _flat(_play.now.pos)
+	var glide := func(p: float) -> void:
+		_world.hero_at = a.lerp(b, p)
+		_world.queue_redraw()
+	glide.call(0.0)
+	_gaze = create_tween()
+	_gaze.tween_method(glide, 0.0, 1.0, 0.11).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_gaze.tween_callback(refresh)
 
 
 ## Playing: the world fills the screen and moves along with her. Around the map its walls go on to the edges.
@@ -105,12 +215,25 @@ func _process(delta: float) -> void:
 		for z in _play.maze.maps.size():      # paint the other worlds ahead of time, one in each frame
 			if _paint(_play.maze, z):
 				break
+	_live(delta)
 	if not _scrolls():
 		return
 	_follow(1.0 if still or _filmed != _play.maze else 1.0 - exp(-delta * 9.0))
-	if _lens > 0.0 and _lens < 1.0:
-		_lens = minf(_lens + delta / 0.16, 1.0)
-		_open_lens()
+
+
+## Dust, and the moment in the door.
+func _live(delta: float) -> void:
+	if not _puffs.is_empty():
+		for puff in _puffs:
+			puff.age += delta / 0.42
+		_puffs = _puffs.filter(func(puff: Dictionary) -> bool: return puff.age < 1.0)
+		_world.puffs = _puffs
+		_world.queue_redraw()
+	if _play.maze and _play.now.won and not _play.busy and not still and _won < 3.0:      # then she is gone, and stays gone
+		_won = maxf(_won, 0.0) + delta
+		_world.leaving = _won
+		_world.queue_redraw()
+	_door.won = _won
 
 
 ## Moves the camera this much of the way (0 to 1) to where it should be.
@@ -124,20 +247,6 @@ func _follow(part: float) -> void:
 	_camera = _camera.lerp(aim, part).clamp(least, most)
 	_filmed = maze
 	_place((_camera * _window.scale).round() / _window.scale)
-	# what is on screen now counts as seen
-	var left := clear.position.x / _window.scale.x
-	var right := clear.end.x / _window.scale.x
-	var first := Vector2i(((_camera + Vector2(left, 0)) / WorldLayer.T).round())
-	var last := Vector2i(((_camera + Vector2(right, _window.size.y)) / WorldLayer.T).round())
-	var now := [maze, _play.now.pos.z, first, last]
-	if now == _looked:
-		return
-	_looked = now
-	var cells: Array[Vector2i] = []
-	for y in range(first.y, last.y):
-		for x in range(first.x, last.x):
-			cells.append(Vector2i(x, y))
-	_play.see(_play.now.pos.z, cells)
 
 
 ## Where the camera may go: from its first corner to its last, in pixels of the map.
@@ -157,43 +266,14 @@ func _span(maze: Maze) -> Rect2:
 
 
 func _place(corner: Vector2) -> void:
-	for layer: WorldLayer in [_world, _rift, _front]:
-		layer.position = -corner
+	_at = -corner
+	var middle := (_flat(_play.now.pos) + Vector2(0.5, 0.5)) * WorldLayer.T
+	for layer: Node2D in [_world, _rift, _front, _halo, _door]:
+		var big := _grown.x if layer == _world or layer == _door else (_grown.y if layer == _rift else 1.0)
+		layer.scale = Vector2(big, big)
+		layer.position = -corner + middle * (1.0 - big)
 	_air.follow(corner, _window.scale.x)
-
-
-## Looking into another world on a big map: only a small rift opens, with what is near her.
-func _look_through(maze: Maze, view: int) -> void:
-	var at := _play.now.pos
-	_feed(_world, maze, at.z)
-	_world.hero = false
-	_world.modulate = Color(0.55, 0.5, 0.62)
-	_feed(_rift, maze, view)
-	_feed(_front, maze, view)
-	_front.show_map = false
-	_front.hero = true
-	_front.hero_at = _flat(at)
-	_front.hero_lift = 0.0
-	_front.hero_alpha = 1.0
-	_rift.visible = true
-	_front.visible = true
-	_lens = 1.0 if still else maxf(_lens, 0.01)
-	_open_lens()
-	_rift.queue_redraw()
-	_front.queue_redraw()
-	var cells: Array[Vector2i] = []
-	for y in range(-4, 5):
-		for x in range(-5, 6):
-			var off := Vector2(x, y) * WorldLayer.T
-			if absf(off.x) < LENS.x and absf(off.y) < LENS.y * (1.0 - pow(off.x / LENS.x, 2)):
-				cells.append(Vector2i(at.x + x, at.y + y))
-	_play.see(view, cells)
-
-
-func _open_lens() -> void:
-	var material: ShaderMaterial = _rift.material
-	material.set_shader_parameter("center", (_flat(_play.now.pos) + Vector2(0.5, 0.5)) * WorldLayer.T)
-	material.set_shader_parameter("opening", (LENS * _lens).max(Vector2.ONE))
+	_light.follow(corner, _window.scale.x)
 
 
 ## Paints the scenery of map z if it is not there yet. True if there was something to paint.
@@ -217,13 +297,16 @@ func _feed(layer: WorldLayer, maze: Maze, z: int) -> void:
 	layer.scenery = _sceneries[z]
 	layer.maze = maze
 	layer.z = z
-	layer.seen = null
 	layer.state = _play.now
 	layer.tick = _tick if not _play.busy else 0
 	layer.flow = _tick
 	layer.face = _play.face
 	layer.flip = _play.flip
 	layer.goal = _play.goal
+	var none: Array[Rules.State] = []
+	layer.past = _play.past if not guided else none
+	layer.own_light = _scrolls() and layer == _world
+	layer.puffs = []
 
 
 func _fit(maze: Maze) -> void:
@@ -267,7 +350,7 @@ func map_rect() -> Rect2:
 
 ## Where the maze itself is, without the walls that go on around it.
 func maze_rect() -> Rect2:
-	return Rect2(_window.position + _world.position * _window.scale,
+	return Rect2(_window.position + _at * _window.scale,
 		Vector2(_world.maze.width, _world.maze.height) * WorldLayer.T * _window.scale)
 
 
@@ -310,8 +393,12 @@ func _animate(from: Rules.State, dir: String, kind: String) -> void:
 		return
 	if _tween:
 		_tween.kill()
+	if _gaze:
+		_gaze.kill()
 	var to := _play.now
-	_lens = 0.0
+	_shown = [_play.maze, to.pos.z, to.pos.z, false]
+	_grown = Vector2.ONE
+	_halo.visible = false
 	_rift.visible = false
 	_front.visible = false
 	_world.modulate = Color.WHITE
@@ -320,20 +407,30 @@ func _animate(from: Rules.State, dir: String, kind: String) -> void:
 	_world.hero = kind != "shift"
 	_world.pose = 0
 	_world.hero_alpha = 1.0
+	_world.hero_lift = 0.0
+	_place_lights(from.pos.z)
 	var time := 0.1
 	if kind == "walk":
 		var way := to.pos - from.pos
 		time = _play.pace + 0.035 * (absi(way.x) + absi(way.y) - 1)   # longer when she slides
+		_puffs.append({ at = _flat(from.pos), way = Vector2(way.x, way.y).sign(), age = 0.0, seed = _play.now.steps })
+		_world.puffs = _puffs
 	elif kind == "shift":
-		time = 0.34
+		time = Rift.TIME
+		_puffs.clear()
 		_air.enter(_play.maze.worlds[to.pos.z])
+		_light.enter(_play.maze.worlds[to.pos.z])
+		_halo.visible = true
+		_halo.queue_redraw()
 		_feed(_rift, _play.maze, to.pos.z)
 		_feed(_front, _play.maze, to.pos.z)
 		_front.show_map = false
 		_front.hero_at = _flat(to.pos)
+		_front.hero = true
+		_front.modulate = Color.WHITE
+		_front.hero_alpha = 1.0
 		_rift.visible = true
 		_front.visible = true
-		(_rift.material as ShaderMaterial).set_shader_parameter("center", (_flat(to.pos) + Vector2(0.5, 0.5)) * WorldLayer.T)
 	for layer: WorldLayer in [_world, _rift, _front]:
 		layer.queue_redraw()
 	_frame(0.0, from, dir, kind)   # or the first picture could still show the last rift, wide open
@@ -359,26 +456,45 @@ func _frame(p: float, from: Rules.State, dir: String, kind: String) -> void:
 			# a foot forward in the first half of a tile, the other foot on the next tile; no steps while sliding
 			var walked := p * way.length()
 			_world.pose = 0 if walked > 0.55 else 1 + (from.pos.x + from.pos.y) % 2
+			_world.hero_lift = sin(p * PI) * 1.6 if way.length() < 1.5 else 0.0      # a small hop
+			_world.on_step = _play.now.won
+			if _play.now.won:             # onto the step of the door, which is lower than the middle of the tile
+				_world.hero_lift -= Leaving.STEP * smoothstep(0.0, 1.0, p)
 		"bump":
 			var d: Vector3i = Rules.DIRS[dir]
 			_world.hero_at = _flat(from.pos) + _flat(d) * sin(p * PI) * 0.18
 			_world.hero_lift = sin(p * PI) * 4.0 if d.z != 0 else 0.0
-		"shift":   # she stays put; an eye opens around her and the other world pours in
-			var reach := _window.size.length() * REACH
-			(_rift.material as ShaderMaterial).set_shader_parameter("opening",
-				Vector2(6.0 + reach * pow(p, 1.3), 1.0 + reach * pow(p, 2.4)))
-			_world.modulate = Color.WHITE.lerp(Color(0.55, 0.5, 0.62), smoothstep(0.0, 0.5, p))
-			_mist = (Worlds.ALL[_play.maze.worlds[from.pos.z]].back as Color).lerp(Worlds.ALL[_play.maze.worlds[_play.now.pos.z]].back, p)
-			if _play.maze.big():
-				_shade.queue_redraw()
+		"shift":   # she stays put; the other world comes tile by tile, from her outwards
+			_world.on_step = false
+			_show_rift(p, 1.0 if dir == "U" else -1.0)
 			return   # the pictures stay the same; only the opening grows, so nothing has to be drawn again
 	_world.queue_redraw()
+
+
+## The shift, p from 0 to 1. The worlds are a stack: the one above comes down to her, so it is a little larger at first,
+## and the old one sinks away below it. Going down it is the other way round. way: 1 for up, -1 for down.
+func _show_rift(p: float, way: float) -> void:
+	var middle := (_flat(_play.now.pos) + Vector2(0.5, 0.5)) * WorldLayer.T
+	var calm := 1.0 - pow(1.0 - p, 2.0)
+	_grown = Vector2(1.0 - 0.035 * way * calm, 1.0 + 0.07 * way * (1.0 - calm))
+	_place(-_at)
+	Rift.open([_rift.material, _halo.material], p, middle, middle + _at, _window.size, _grown.y)
+	_shine(1.0 - smoothstep(0.75, 1.0, p))
+	_world.modulate = Color.WHITE.lerp(DUSK, smoothstep(0.0, 0.5, p))
+	_door.modulate = Color.WHITE.lerp(DUSK, smoothstep(0.0, 0.5, p))
+	if _play.maze.big():
+		_mist = (Worlds.ALL[_play.maze.worlds[_world.z]].back as Color).lerp(Worlds.ALL[_play.maze.worlds[_rift.z]].back, p)
+		_shade.queue_redraw()
+
+
+func _shine(strong: float) -> void:
+	(_halo.material as ShaderMaterial).set_shader_parameter("strong", strong)
 
 
 # ---- Touch and mouse ----
 
 func cell_at(at: Vector2) -> Vector2i:
-	return Vector2i((((at - _window.position) / _window.scale - _world.position) / WorldLayer.T).floor())
+	return Vector2i((((at - _window.position) / _window.scale - _at) / WorldLayer.T).floor())
 
 
 func _gui_input(event: InputEvent) -> void:

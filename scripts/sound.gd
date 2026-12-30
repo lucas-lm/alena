@@ -111,9 +111,9 @@ func bump(kind: String) -> void:
 	_play("bump", "bump_" + kind)
 
 
-## The rift opens, and the world she lands in answers with three notes: rising on the way up, falling on the way down.
-func shift(to: int, up: bool) -> void:
-	_play("shift", "shift_%s_%s" % [KINDS[to], "up" if up else "down"])
+## The rift opens with a breath of air. It rises on the way up and falls on the way down.
+func shift(up: bool) -> void:
+	_play("shift", "shift_up" if up else "shift_down")
 
 
 ## "blocked", "look", "tap", "undo", or "lost".

@@ -15,13 +15,17 @@ Use the words of `docs/glossary.md`, and add to it when something new gets a nam
   the way to the player. ([0033](docs/decisions/0033-a-guided-tour-in-the-first-stages.md))
 - Before the first hazard come three real mazes without any, the last one bigger than the screen. ([0015](docs/decisions/0015-real-mazes-before-the-hazards.md))
 - The world moves on with her steps, not with time. ([0012](docs/decisions/0012-steps-are-the-clock.md))
-- The screen is always 12 tiles across, on an upright phone the full width. Bigger maps scroll. ([0002](docs/decisions/0002-big-maps-scroll.md), [0003](docs/decisions/0003-twelve-tiles-across.md))
+- The screen is always 12 tiles across, on an upright phone the full width. Bigger maps scroll, and hide nothing.
+  ([0002](docs/decisions/0002-big-maps-scroll.md), [0003](docs/decisions/0003-twelve-tiles-across.md), [0037](docs/decisions/0037-big-maps-hide-nothing.md))
 - Shifting replaces the world around Alena. She does not jump, and can only shift to a neighbouring world. ([0001](docs/decisions/0001-the-world-shifts-not-alena.md))
 - The worlds are a stack, and the screen shows it: the minimaps stand from top to bottom, and the shift buttons say up or down.
   ([0014](docs/decisions/0014-the-worlds-look-like-a-stack.md))
 - A short press on a shift button shifts. Holding it only looks, and letting go never shifts then.
   ([0023](docs/decisions/0023-holding-only-looks.md))
 - The shift is one smooth opening: no pauses, shaking or flying bits. ([0006](docs/decisions/0006-a-smooth-shift.md))
+- The rift opens tile by tile, without a line around it, and with only a breath of air. ([0036](docs/decisions/0036-the-rift-opens-tile-by-tile.md))
+- Nothing changes with a jump, and nothing holds up the player: a rift also opens to look and between screens, and she walks into the door.
+  Footprints only in the snow. ([0035](docs/decisions/0035-everything-moves-softly.md))
 - The world fills the whole screen and the controls float over it, never over a tile she can walk on in a 12 by 12 maze,
   and never over her on a big map. ([0005](docs/decisions/0005-full-screen-world.md))
 - Stages are picked from photos in an album, without stars, and only from the title screen.
@@ -82,7 +86,7 @@ godot --headless --path . -s tests/run.gd
 ```
 
 It checks each rule, solves every stage, and plays them all through the real scene with key presses. It also covers
-touch, and the layouts for phones, tablets and computers. It takes about half a minute and ends with "All good."
+touch, and the layouts for phones, tablets and computers. It takes a little over a minute and ends with "All good."
 
 ## Look at it
 
@@ -191,6 +195,8 @@ To open a web export at a certain stage, put `"args":["--","--stage=5"]` in `GOD
 - **She seemed to overlap the walls,** though she never did. The wall in front rises over the lower third of her tile and she stood on it,
   and her hair was as wide as the path. Now `FEET` in `world_layer.gd` puts her on the ground that shows, and the paths are painted
   a little wider than their tiles (`WIDER` in `scenery.gd`, `EDGE` in the shader: change both together).
+- **The light of a door stayed behind** after a shift into a world without one: a node that stops drawing keeps its last picture.
+  Call `queue_redraw()` once more when there is nothing left to draw.
 - **Light can be slow on a phone,** so a scenery is painted once and then only shown. Do not make it paint in every frame. What
   moves, such as Alena, the door and its glow, is drawn on top by `world_layer.gd`.
 - **Music on the web crackled** whenever the game was busy, because the export has no threads, and giving the browser whole songs froze

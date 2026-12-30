@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://bf6a5nyyjq16g"
-path="res://.godot/imported/shift_sky_up.wav-77e0441534c715c7697b6a40078fd057.sample"
+uid="uid://8rhuh1qf4fm8"
+path="res://.godot/imported/shift_down.wav-ab6fc816d14b483b63d7c25559ec4aa7.sample"
 
 [deps]
 
-source_file="res://audio/shift_sky_up.wav"
-dest_files=["res://.godot/imported/shift_sky_up.wav-77e0441534c715c7697b6a40078fd057.sample"]
+source_file="res://audio/shift_down.wav"
+dest_files=["res://.godot/imported/shift_down.wav-ab6fc816d14b483b63d7c25559ec4aa7.sample"]
 
 [params]
 

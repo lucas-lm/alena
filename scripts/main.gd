@@ -10,6 +10,7 @@ const INK := Color("2b2233")
 var touch := DisplayServer.is_touchscreen_available()
 var stage := 0
 var _best := ConfigFile.new()
+var _passage := Passage.new()      ## the rift from one screen to the next
 
 @onready var _play: Play = %Play
 @onready var _board: Board = %Board
@@ -24,9 +25,6 @@ func _ready() -> void:
 	_play.changed.connect(_refresh)
 	_play.animate.connect(_on_move)
 	_play.ended.connect(_on_ended)
-	_play.spotted.connect(func() -> void:
-		for b: MapButton in %Maps.get_children():
-			b.queue_redraw())
 	_board.tapped.connect(_play.walk_to)
 	_board.swiped.connect(_play.press)
 	_board.lifted.connect(_play.release)
@@ -43,6 +41,7 @@ func _ready() -> void:
 	%AskNo.pressed.connect(%Help.hide)
 	%AskYes.pressed.connect(func() -> void:
 		%Help.hide()
+		_pass_through()
 		_play.restart())
 	%AudioButton.pressed.connect(_show_audio)
 	%Title.sound_pressed.connect(_show_audio)
@@ -73,6 +72,7 @@ func _ready() -> void:
 		if b != %Undo:
 			b.pressed.connect(_sound.say.bind("tap"))
 	%Title.entered.connect(_sound.music)
+	add_child(_passage)
 	_load_volumes()
 	if _first_stage() < 0:
 		show_title()
@@ -108,7 +108,7 @@ var _ended := false        ## it shows the ending
 var _leaving := false      ## the last stage is finished, and the curtain falls before the ending
 var _fall: Tween           ## the curtain
 
-## Hides the other screens and lifts a dark curtain, so nothing changes with a jump.
+## Hides the other screens and opens a rift into the new one, so nothing changes with a jump.
 func _change_screen(title: bool, album: bool, ending := false) -> void:
 	var stays: bool = title == _titled and album == %Album.visible and ending == _ended and not _leaving and not %Credits.visible
 	%Help.hide()
@@ -120,14 +120,34 @@ func _change_screen(title: bool, album: bool, ending := false) -> void:
 	%Album.visible = album
 	%Hud.visible = not title and not album
 	_board.visible = not title and not album
-	if not stays:
-		_lift_curtain()
+	if not stays or not title and not album:      # from one stage to the next, only the stage changes
+		_pass_through()
 
 
-func _lift_curtain() -> void:
-	_draw_curtain(1.0)
-	_fall.tween_property(%Curtain, "modulate:a", 0.0, 0.3)
-	_fall.tween_callback(%Curtain.hide)
+## Opens a rift in a picture of the screen as it is now. Call it before or right after changing something: the picture is from the last frame.
+func _pass_through() -> void:
+	if _fall:
+		_fall.kill()
+	%Curtain.hide()
+	if _board.still:
+		return
+	if Engine.get_frames_drawn() > 2:
+		_passage.open(_where_she_is)
+	else:        # the game has only just started, so there is no picture yet
+		_draw_curtain(1.0)
+		_fall.tween_property(%Curtain, "modulate:a", 0.0, 0.3)
+		_fall.tween_callback(%Curtain.hide)
+
+
+## Where the rift opens on the screen that shows now, in our own units.
+func _where_she_is() -> Vector2:
+	if %Credits.visible:
+		return %Title._about.get_global_rect().get_center()
+	if _titled:
+		return %Title.her_box().get_center()
+	if %Album.visible:
+		return %Album.middle()
+	return _board.maze_rect().position + (Vector2(_play.now.pos.x, _play.now.pos.y) + Vector2(0.5, 0.4)) * _board.tile
 
 
 func _draw_curtain(dark: float) -> void:
@@ -178,7 +198,7 @@ func show_stages() -> void:
 func show_credits() -> void:
 	%Credits.open()
 	%Title.hide()
-	_lift_curtain()
+	_pass_through()
 
 
 func _all_done() -> bool:
@@ -233,6 +253,7 @@ func open_stage(n: int) -> void:
 		_best.save(records)
 	_play.open(Maze.parse(stages[n].map))
 	%Tips.open(_key(n))
+	_board.guided = %Tips.on
 	_make_maps()
 	_layout()
 	_refresh()
@@ -330,7 +351,7 @@ func _on_move(_from: Rules.State, dir: String, kind: String) -> void:
 	var world: int = _play.maze.worlds[pos.z]
 	var ground := Sound.KINDS[world]
 	if kind == "shift":
-		_sound.shift(world, dir == "U")
+		_sound.shift(dir == "U")
 	elif kind == "walk":
 		_sound.step("wood" if _play.maze.at(pos) == "=" and ground != "cave" else ground)      # in the cave it is a ridge of rock
 	elif dir in "UD":
@@ -474,7 +495,6 @@ func _refresh() -> void:
 	for b: MapButton in %Maps.get_children():
 		b.maze = maze
 		b.state = now
-		b.seen = _play.seen(b.z)
 		b.shown = b.z == view
 		b.here = b.z == now.pos.z
 		if b.z == now.pos.z:
@@ -551,6 +571,7 @@ func _draw_toast() -> void:
 
 func _show_say() -> void:
 	var now := _play.now
+	var was: bool = %Say.visible
 	%Say.visible = now.over() and not _play.busy and not _leaving and not _ended
 	if not %Say.visible:
 		return
@@ -562,7 +583,9 @@ func _show_say() -> void:
 		%SayText.text = _result()
 		if stage < stages.size() - 1:
 			_say_button("Next stage", open_stage.bind(stage + 1))
-		_say_button("Replay", _play.restart)
+		_say_button("Replay", func() -> void:
+			_pass_through()
+			_play.restart())
 		if stage == stages.size() - 1:
 			_say_button("Quit", show_title)
 	else:
@@ -571,6 +594,27 @@ func _show_say() -> void:
 		_say_button("Undo", _play.undo)
 		_say_button("Restart", _ask_restart)
 	_place_say()
+	if not was:
+		_arrive(%Say, Leaving.TIME * 0.8 if now.won else 0.0)
+
+
+var _arriving: Tween
+
+## A sheet or a panel comes softly: it fades in and grows the last bit. It can be used at once.
+func _arrive(what: Control, wait := 0.0) -> void:
+	if _arriving:
+		_arriving.kill()
+	what.scale = Vector2.ONE
+	what.modulate.a = 1.0
+	if _board.still:
+		return
+	var grow := func(p: float) -> void:
+		what.pivot_offset = what.size / 2
+		what.scale = Vector2.ONE * lerpf(0.9, 1.0, p)
+		what.modulate.a = clampf(p * 1.6, 0.0, 1.0)
+	grow.call(0.0)
+	_arriving = create_tween()
+	_arriving.tween_method(grow, 0.0, 1.0, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(wait)
 
 
 func _result() -> String:
@@ -735,9 +779,16 @@ func _open_sheet(page: Control) -> void:
 	%Keys.visible = elements
 	%ElementsBack.visible = elements or page == %AudioBox
 	%HelpScroll.scroll_vertical = 0
+	var was: bool = %Help.visible
 	%Help.show()
 	if not elements:
 		_fit_help()
+		_arrive(%HelpPaper)
+		if not was and not _board.still:
+			%Help.self_modulate.a = 0.0
+			create_tween().tween_property(%Help, "self_modulate:a", 1.0, 0.18)
+		else:
+			%Help.self_modulate.a = 1.0
 		return
 	%HelpPaper.modulate.a = 0.0             # wrapped texts know their height a frame later
 	_fit_help()
@@ -745,6 +796,7 @@ func _open_sheet(page: Control) -> void:
 	await get_tree().process_frame
 	_fit_help()
 	%HelpPaper.modulate.a = 1.0
+	_arrive(%HelpPaper)
 
 
 ## The sheet is as high as what is on it, and the middle scrolls if that is more than the screen.
