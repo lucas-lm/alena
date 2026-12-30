@@ -86,7 +86,7 @@ godot --headless --path . -s tests/run.gd
 ```
 
 It checks each rule, solves every stage, and plays them all through the real scene with key presses. It also covers
-touch, and the layouts for phones, tablets and computers. It takes about half a minute and ends with "All good."
+touch, and the layouts for phones, tablets and computers. It takes a little over a minute and ends with "All good."
 
 ## Look at it
 

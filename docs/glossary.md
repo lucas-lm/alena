@@ -99,7 +99,7 @@ The owner decides on them. ([0032](decisions/0032-one-word-for-each-thing.md))
 | **Landmark** | One large thing in a world, such as a pond or a cabin |
 | **Hour** | The fixed light of a world, such as dusk in the marsh |
 | **Air** | What drifts or flies: snow, leaves, butterflies, fireflies |
-| **Living light** | What drifts in the light of a world: cloud shadows, northern lights, mist, a glow. The hour stays the same |
+| **Living light** | What drifts in the light of a world: cloud shadows, northern lights, haze, a glow. The hour stays the same |
 | **Footprints** | Her last steps in the snow. In the guided tour, the marks that lead on |
 | **Dust** | What her feet kick up |
 | **Fog** | Drifts over the swamp, only for the look |

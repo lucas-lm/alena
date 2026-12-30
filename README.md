@@ -109,7 +109,7 @@ GitHub Pages. It needs one setting, once: Settings > Pages > Source > **GitHub A
 | `scripts/board.gd`, `world_layer.gd`, `rift.gdshader` | Drawing and animation of the maze |
 | `scripts/rift.gd`, `rift.gdshaderinc`, `halo.gdshader` | How a rift opens, what it looks like, and the light that falls out of it |
 | `scripts/passage.gd`, `passage.gdshader` | The rift from one screen to the next |
-| `scripts/living_light.gd`, `living_light.gdshader`, `door_light.gd` | Cloud shadows, northern lights and mist, and the light of the door |
+| `scripts/living_light.gd`, `living_light.gdshader`, `door_light.gd` | Cloud shadows, northern lights and haze, and the light of the door |
 | `scripts/leaving.gd` | How she walks into the door |
 | `scripts/scenery.gd`, `scenery.gdshader` | Paints a map as one picture: paths, walls, what stands among them, and the light |
 | `scripts/air.gd` | What drifts and lives in the air of each world: snow, leaves, butterflies, fireflies |

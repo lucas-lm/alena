@@ -1,6 +1,6 @@
 # 0036: The rift opens tile by tile
 
-- Status: Accepted
+- Status: Accepted, but on a big map a look fills the screen since [0037](0037-big-maps-hide-nothing.md)
 - Date: 2026-12-30
 
 ## Why
@@ -34,3 +34,4 @@ The owner tried these and did not take them; the reasons were not recorded:
 ## What follows
 
 - A new world needs no sound of its own for a shift.
+- On a big map a look opens a round rift, and the minimaps show the tiles that were at least half open in it.

@@ -40,7 +40,7 @@ Each file here is one decision about Alena, whether about the game, its look or 
 | [0033](0033-a-guided-tour-in-the-first-stages.md) | A guided tour in the first stages | Accepted, for stages 1 and 2 |
 | [0034](0034-music-and-sound-effects-apart.md) | Music and sound effects each have a volume and a switch | Accepted |
 | [0035](0035-everything-moves-softly.md) | Everything moves softly | Accepted |
-| [0036](0036-the-rift-opens-tile-by-tile.md) | The rift opens tile by tile | Accepted |
+| [0036](0036-the-rift-opens-tile-by-tile.md) | The rift opens tile by tile | Accepted, changed in part by 0037 |
 | [0037](0037-big-maps-hide-nothing.md) | Big maps hide nothing | Accepted |
 
 ## When to write one

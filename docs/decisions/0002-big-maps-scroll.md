@@ -19,5 +19,5 @@ It started as a prototype, stage 11. The owner liked it, so it stays. Other ways
 
 ## What follows
 
-- Still open: how long a big stage should be.
+- Still open: the size of the rift when looking, hiding what she has not seen, and how long a big stage should be.
 - The in-game builder does not scroll, so big maps are hard to edit in it.

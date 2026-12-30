@@ -19,7 +19,7 @@ The owner tried six groups of changes, each with its own switch, and kept all of
 - **Between screens.** A rift leads from one screen to the next, and into the next stage. It replaces the dark curtain, which is only left
   for the first screen and before the ending.
 - **The door.** Its light breathes, sparks rise from it, and at the end of a stage she walks into it.
-- **Living light.** Cloud shadows, northern lights, mist and a glow drift over the worlds. The hour of a world still never changes
+- **Living light.** Cloud shadows, northern lights, haze and a glow drift over the worlds. The hour of a world still never changes
   ([0019](0019-worlds-painted-from-the-map.md)).
 - **Album and sheets.** The photos ([0007](0007-stages-in-a-photo-album.md)) are held by tape and laid down one by one, with the garden in faded
   ink below them. Sheets and panels fade in.
