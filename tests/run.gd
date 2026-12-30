@@ -892,47 +892,65 @@ func _check_sounds(main: Control) -> void:
 		check(ResourceLoader.exists("res://audio/%s.wav" % what) and Sound.LOUD.has(what), "the sound \"%s\"" % what)
 
 	var full := Sound.STEPS
+	var music_bar: VolumeBar = main.get_node("%MusicVolume")
+	var sound_bar: VolumeBar = main.get_node("%SoundVolume")
 	check(sound.music_volume == full and sound.sound_volume == full, "music and sounds are at full volume for a new player")
 	main._best.set_value("game", "sound", false)
 	main._load_volumes()
-	check(sound.music_volume == 0 and sound.sound_volume == 0, "who had turned the sound off before there were two volumes still has it off")
+	check(sound.music_volume == 0 and sound.sound_volume == 0 and music_bar.volume == full, "who had turned the sound off before there were two volumes still has it off")
 	main._best.erase_section_key("game", "sound")
 	main._load_volumes()
 
-	# the page opens from the title screen and leads back to it; a finger on the rail sets one volume and leaves the other alone
+	# the page opens from the title screen and leads back to it; each volume has its own knob and switch
 	main.show_title()
 	click(main.get_node("%Title")._sound.get_global_rect().get_center())
 	await _wait(0.1)
-	var music_bar: VolumeBar = main.get_node("%MusicVolume")
-	var sound_bar: VolumeBar = main.get_node("%SoundVolume")
 	check(music_bar.is_visible_in_tree() and sound_bar.is_visible_in_tree() and not main.get_node("%MenuBox").visible, "the speaker on the title screen opens the volumes")
-	var rail := music_bar.get_global_rect()
-	click(Vector2(rail.get_center().x, rail.position.y + VolumeBar.RAIL))
+	var bar := music_bar.get_global_rect()
+	click(Vector2(bar.get_center().x, bar.position.y + VolumeBar.RAIL))
 	await process_frame
 	check(sound.music_volume == full / 2 and sound.sound_volume == full, "a tap in the middle of the rail halves the music only, got %d and %d" % [sound.music_volume, sound.sound_volume])
-	tap(KEY_DOWN)
-	for i in full + 1:
-		tap(KEY_LEFT)
+	var knob := Vector2(bar.end.x - 30, bar.position.y + VolumeBar.LINE / 2)
+	click(knob)
 	await process_frame
-	check(sound.sound_volume == 0 and sound.music_volume == full / 2, "the arrow keys turn off the sounds only")
+	check(sound.music_volume == 0 and music_bar.volume == full / 2 and sound.sound_volume == full, "the switch turns off the music only, and its volume stays")
+	main._load_volumes()
+	check(sound.music_volume == 0 and music_bar.volume == full / 2, "the game remembers both the switch and the volume")
+	click(knob)
+	await process_frame
+	check(sound.music_volume == full / 2, "and on again, as loud as before")
+	tap(KEY_DOWN)
+	tap(KEY_ENTER)
+	await process_frame
+	check(sound.sound_volume == 0 and sound.music_volume == full / 2, "Enter turns off the volume that is picked")
 	check(main.get_node("%Title")._sound.picture == "sound", "the speaker is not crossed out while there is music")
-	tap(KEY_UP)
+	tap(KEY_LEFT)
+	await process_frame
+	check(sound.sound_volume == full - 1, "moving the knob turns it on")
 	for i in full:
 		tap(KEY_LEFT)
 	await process_frame
-	check(sound.music_volume == 0 and main.get_node("%Title")._sound.picture == "quiet", "with both off, the speaker is crossed out")
-	tap(KEY_ESCAPE)
+	check(sound.sound_volume == 0 and not sound_bar.on, "all the way down is off")
+	tap(KEY_ENTER)
 	await process_frame
-	check(not main.get_node("%Help").visible and main._titled, "Esc goes back to the title screen")
-	var kept := ConfigFile.new()
-	kept.load(main.records)
-	check(kept.get_value("game", "music", -1) == 0 and kept.get_value("game", "sounds", -1) == 0, "the game remembers both")
-	music_bar.value = full
-	sound_bar.value = full
+	check(sound.sound_volume == full / 2 and sound_bar.on, "from there the switch goes to the middle")
+	tap(KEY_ENTER)
+	tap(KEY_UP)
+	tap(KEY_ENTER)
+	await process_frame
+	check(main.get_node("%Title")._sound.picture == "quiet", "with both off, the speaker is crossed out")
+	tap(KEY_DOWN)
+	tap(KEY_DOWN)
+	tap(KEY_ENTER)
+	await process_frame
+	check(not main.get_node("%Help").visible and main._titled, "Enter on Back goes back to the title screen")
+	for b: VolumeBar in [music_bar, sound_bar]:
+		b._slider.value = full
+	check(sound.music_volume == full and sound.sound_volume == full, "both are at full volume again")
 	main.open_stage(1)
 	main._show_help()
 	main.get_node("%SoundButton").pressed.emit()
-	tap(KEY_ENTER)
+	tap(KEY_ESCAPE)
 	await process_frame
 	check(main.get_node("%MenuBox").is_visible_in_tree(), "from the menu, the page of the volumes leads back to the menu")
 	main.get_node("%Help").hide()

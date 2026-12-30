@@ -368,13 +368,13 @@ visible = false
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="MusicVolume" type="HSlider" parent="Help/HelpMiddle/HelpPaper/HelpBox/HelpScroll/HelpList/SoundBox"]
+[node name="MusicVolume" type="Control" parent="Help/HelpMiddle/HelpPaper/HelpBox/HelpScroll/HelpList/SoundBox"]
 unique_name_in_owner = true
 layout_mode = 2
 script = ExtResource("34")
 words = "Music"
 
-[node name="SoundVolume" type="HSlider" parent="Help/HelpMiddle/HelpPaper/HelpBox/HelpScroll/HelpList/SoundBox"]
+[node name="SoundVolume" type="Control" parent="Help/HelpMiddle/HelpPaper/HelpBox/HelpScroll/HelpList/SoundBox"]
 unique_name_in_owner = true
 layout_mode = 2
 script = ExtResource("34")

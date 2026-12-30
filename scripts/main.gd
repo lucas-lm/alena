@@ -46,8 +46,8 @@ func _ready() -> void:
 		_play.restart())
 	%SoundButton.pressed.connect(_show_sound)
 	%Title.sound_pressed.connect(_show_sound)
-	%MusicVolume.value_changed.connect(_set_volume.bind("music"))
-	%SoundVolume.value_changed.connect(_set_volume.bind("sounds"))
+	%MusicVolume.changed.connect(_on_volume.bind(%MusicVolume, "music"))
+	%SoundVolume.changed.connect(_on_volume.bind(%SoundVolume, "sounds"))
 	%Title.play_pressed.connect(func() -> void: open_stage(_next_stage()))
 	%Title.stages_pressed.connect(show_stages)
 	%Title.home_pressed.connect(show_title)
@@ -200,25 +200,28 @@ func _next_stage() -> int:
 	return maxi(last, 0)
 
 
-## The music and the sounds are at full volume until the player changes them.
+## The music and the sounds are on and at full volume until the player changes them.
 func _load_volumes() -> void:
-	var usual := Sound.STEPS if _best.get_value("game", "sound", true) else 0      # there was one switch for both before 2026-12-30
-	_sound.music_volume = clampi(_best.get_value("game", "music", usual), 0, Sound.STEPS)
-	_sound.sound_volume = clampi(_best.get_value("game", "sounds", usual), 0, Sound.STEPS)
-	%MusicVolume.set_value_no_signal(_sound.music_volume)
-	%SoundVolume.set_value_no_signal(_sound.sound_volume)
+	var usual: bool = _best.get_value("game", "sound", true)      # there was one switch for both before 2026-12-30
+	for bar: Array in [[%MusicVolume, "music"], [%SoundVolume, "sounds"]]:
+		bar[0].put(clampi(_best.get_value("game", bar[1], Sound.STEPS), 0, Sound.STEPS), _best.get_value("game", bar[1] + "_on", usual))
+	_use_volumes()
+
+
+func _use_volumes() -> void:
+	_sound.music_volume = %MusicVolume.volume if %MusicVolume.on else 0
+	_sound.sound_volume = %SoundVolume.volume if %SoundVolume.on else 0
 	%Title.set_sound(_sound.music_volume + _sound.sound_volume > 0)
 
 
 ## what: "music" or "sounds", as in the records. A footstep tells how loud the sounds are now.
-func _set_volume(to: float, what: String) -> void:
-	if what == "music":
-		_sound.music_volume = int(to)
-	else:
-		_sound.sound_volume = int(to)
+func _on_volume(bar: VolumeBar, what: String) -> void:
+	var moved: bool = bar.volume != _best.get_value("game", what, Sound.STEPS)
+	_use_volumes()
+	if moved and bar == %SoundVolume:
 		_sound.step(Sound.KINDS[maxi(_sound.world, 0)])
-	%Title.set_sound(_sound.music_volume + _sound.sound_volume > 0)
-	_best.set_value("game", what, int(to))
+	_best.set_value("game", what, bar.volume)
+	_best.set_value("game", what + "_on", bar.on)
 	_best.save(records)
 
 
@@ -646,12 +649,16 @@ func _help_input(event: InputEvent) -> void:
 	var back := event.is_action_pressed("ui_cancel")
 	var way := int(event.is_action_pressed("walk_down", true)) - int(event.is_action_pressed("walk_up", true))
 	if %SoundBox.visible:
-		if yes or back:
-			_leave_page()
-		elif way != 0:
-			_pick_volume(way > 0)
+		var bar: VolumeBar = [%MusicVolume, %SoundVolume, null][_option]
 		var more := int(event.is_action_pressed("walk_right", true)) - int(event.is_action_pressed("walk_left", true))
-		(%SoundVolume if %SoundVolume.picked else %MusicVolume).value += more
+		if back or yes and bar == null:
+			_leave_page()
+		elif yes:
+			bar.flip()
+		elif more != 0 and bar:
+			bar.nudge(more)
+		elif way != 0:
+			_pick_volume(_option + way)
 	elif %HelpTiles.visible:
 		if yes or back:
 			_leave_page()
@@ -667,14 +674,16 @@ func _help_input(event: InputEvent) -> void:
 ## A page of the menu, which the title screen opens too: how loud the music and the sounds are.
 func _show_sound() -> void:
 	%HelpTitle.text = "Sound"
-	_pick_volume(false)
+	_pick_volume(0)
 	_open_sheet(%SoundBox)
 
 
-## The volume that the keys change. Fingers do not need to see which one it is.
-func _pick_volume(sounds: bool) -> void:
-	%MusicVolume.picked = not sounds and not touch
-	%SoundVolume.picked = sounds and not touch
+## What the keys change: the music, the sounds, or the button below them. Fingers do not need to see which one it is.
+func _pick_volume(n: int) -> void:
+	_option = clampi(n, 0, 2)
+	%MusicVolume.picked = _option == 0 and not touch
+	%SoundVolume.picked = _option == 1 and not touch
+	_on_paper(%ElementsBack, _option == 2 or touch)
 
 
 ## Back from a page to the menu, or to the title screen.
@@ -688,6 +697,7 @@ func _leave_page() -> void:
 ## Another page of the menu: the text about this stage, and what each tile in it does.
 func _show_elements() -> void:
 	%HelpTitle.text = "Guide"
+	_on_paper(%ElementsBack, true)
 	%AboutTitle.text = stages[stage].title
 	%AboutText.text = stages[stage].hint
 	for c in %HelpTiles.get_children():
