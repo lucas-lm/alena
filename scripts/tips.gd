@@ -37,7 +37,9 @@ const HAND: Array[String] = [      ## C is cream and P the plum line around it. 
 	"...PPPPPPPP.."]
 const HAND_TIP := Vector2(4, 1.5)
 const HAND_PIXEL := 2.0
-const ROUND := 3.6             ## seconds from one slide of the hand to the next
+const ROUND := 2.5             ## seconds from one slide of the hand to the next
+const BEAT := 1.5              ## seconds from one short shake of an arrow to the next
+const POP := 0.45              ## seconds in which a new card pops up and wobbles. After that it stands still, to be read
 const NOTHING := { "say": "", "more": "", "keys": "", "use": "", "goal": "" }
 
 var on := false                ## this stage has tips
@@ -62,6 +64,7 @@ var _trail: Array[Vector2i] = []       ## the way to go on, from the tile where 
 var _wait := 0.0
 var _lead := 0.0               ## how long the arrows still stay away
 var _clock := 0.0
+var _age := POP                ## how long the card has been there
 var _sliding := 0.0            ## how long the hand has been there
 var _wide := false
 var _top := 0.0                ## below the buttons at the top
@@ -72,6 +75,7 @@ var _push := Vector2.ZERO      ## where it drifts
 var _second: ImageTexture      ## the one to the goal, and where it is
 var _second_at := Rect2()
 var _second_push := Vector2.ZERO
+var _second_tip := Vector2.ZERO
 var _cross := Vector2.ZERO     ## where a skipped world is crossed out
 
 
@@ -143,18 +147,23 @@ func _process(delta: float) -> void:
 		if _wait <= 0.0:
 			_show()
 	# a note, such as why a shift is blocked, goes before the tip
-	modulate.a = move_toward(modulate.a, 1.0 if tip.say != "" and _play.note == "" else 0.0, delta * 4.0)
+	modulate.a = move_toward(modulate.a, 1.0 if tip.say != "" and _play.note == "" else 0.0, delta * 6.0)
+	if _age < POP:
+		_age = minf(_age + minf(delta, 0.1), POP)
+		queue_redraw()
 	if modulate.a > 0.0:
 		if tip.say != "":
 			_lead -= minf(delta, 0.1)
 			_sliding = 0.0 if _lead > 0.0 else _sliding + delta
-		_marks.modulate.a = 0.0 if _lead > 0.0 else move_toward(_marks.modulate.a, 1.0, delta * 3.0)
-		_glow.modulate.a = (0.7 + 0.2 * sin(_clock * 2.0)) * _marks.modulate.a
+		_marks.modulate.a = 0.0 if _lead > 0.0 else move_toward(_marks.modulate.a, 1.0, delta * 5.0)
+		_glow.modulate.a = (0.7 + 0.3 * sin(_clock * 4.2)) * _marks.modulate.a
 		_marks.queue_redraw()
 
 
 func _show() -> void:
 	_wait = 0.0
+	if tip != _next:
+		_age = 0.0
 	tip = _next
 	_sliding = 0.0
 	if tip.say != "":
@@ -302,6 +311,7 @@ func _place() -> void:
 		var at := _middle(_door()) + Vector2(0.1, -1.0) * _board.tile
 		var drawn := _draw_arrow(at + Vector2(1.15, -0.75) * _board.tile, at + Vector2(0.1, -0.8) * _board.tile, at)
 		_second_push = Vector2.DOWN
+		_second_tip = at
 		_second = drawn[0]
 		_second_at = drawn[1]
 	elif _shown.goal == "maps":      # the small maps, which stand like the worlds
@@ -310,6 +320,7 @@ func _place() -> void:
 		_second = drawn[0]
 		_second_at = drawn[1]
 		_second_push = Vector2.LEFT
+		_second_tip = at
 	elif _shown.goal == "skip":      # from the top world past the others to the bottom one
 		var x := _maps.position.x + _maps.size.x + 10
 		var chip := (_maps.get_child(0) as Control).size.y / 2
@@ -351,6 +362,11 @@ func _wide_as(font: Font, words: String, tall: int) -> float:
 func _draw() -> void:
 	if _shown.say == "":
 		return
+	# the pop is in the drawing: with the scale of this control above 1, Godot did not show the card at all
+	var rest := pow(1.0 - _age / POP, 2)
+	var middle := card.get_center()
+	var pop := Transform2D(0.035 * rest * sin(_age * 26.0), Vector2.ONE * (1.0 - 0.12 * rest * cos(_age * 16.0)), 0.0, middle)
+	draw_set_transform_matrix(pop * Transform2D(0.0, -middle))
 	var paper := StyleBoxFlat.new()
 	paper.bg_color = CREAM
 	paper.border_color = GOLD
@@ -406,22 +422,25 @@ func _light(around: Rect2, corner: int) -> void:
 
 
 func _draw_marks() -> void:
-	var nudge := sin(_clock * 2.4) * 2.5       # a calm push towards the control
+	var nudge := sin(_clock * 4.2) * 3.5       # a push towards the control
+	var beat := fmod(_clock, BEAT) / 0.5       # and a short shake now and then
+	var shake := sin(_clock * 30.0) * sin(minf(beat, 1.0) * PI)
 	if _pointer:
-		_marks.draw_texture_rect(_pointer, Rect2(arrow.position + _push * nudge, arrow.size), false)
+		_draw_shaken(_pointer, arrow, tip_of_arrow, _push * nudge, shake)
 	if _play.view != _play.now.pos.z or tip.say == "":      # what is on the ground belongs to her world
 		return
 	if _second:
-		_marks.draw_texture_rect(_second, Rect2(_second_at.position + _second_push * nudge, _second_at.size), false)
+		_draw_shaken(_second, _second_at, _second_tip, _second_push * nudge, 0.0 if _shown.goal == "skip" else shake)
 	if _shown.use == "swipe":
 		_draw_hand()
-	if _shown.goal == "skip":
+	if _shown.goal == "skip":      # here only the cross shakes, as if to say no
+		var at := _cross + Vector2(shake * 3.0, 0)
 		for line: Array in [[PLUM, 9.0, 10.5], [Color("e0301e"), 5.0, 9.0]]:      # the same cross as on a blocked shift button
 			for way: Vector2 in [Vector2(1, 1), Vector2(1, -1)]:
-				_marks.draw_line(_cross - way * line[2], _cross + way * line[2], line[0], line[1], true)
+				_marks.draw_line(at - way * line[2], at + way * line[2], line[0], line[1], true)
 	for i in range(1, _trail.size()):      # footprints, darker one after the other, as if somebody walked there
 		var way := Vector2(_trail[i] - _trail[i - 1])
-		var dark := 0.35 + 0.4 * pow(0.5 + 0.5 * cos(_clock * 2.6 - i * 0.9), 2)
+		var dark := 0.35 + 0.4 * pow(0.5 + 0.5 * cos(_clock * 4.2 - i * 0.9), 2)
 		for foot in 2:
 			var at := _middle(_trail[i]) + (way * (0.22 if foot == 0 else -0.22) + way.orthogonal() * (0.13 if foot == 0 else -0.13)) * _board.tile
 			_draw_foot(at, way, Color(VIOLET, dark))
@@ -433,14 +452,14 @@ func slide() -> Array[Vector2]:
 	return [_middle(Vector2i(start.x - 1, start.y + 1)), _middle(Vector2i(start.x + 1, start.y + 1))]
 
 
-## A hand comes, slides slowly to the side, leaves a soft trail and goes. Then there is a pause.
+## A hand comes, slides to the side, leaves a soft trail and goes. Then there is a pause.
 func _draw_hand() -> void:
 	var t := fmod(_sliding, ROUND)
-	var there := smoothstep(0.0, 0.35, t) * (1.0 - smoothstep(2.2, 2.7, t))
+	var there := smoothstep(0.0, 0.2, t) * (1.0 - smoothstep(1.5, 1.85, t))
 	if there <= 0.0:
 		return
 	var way := slide()
-	var at := way[0].lerp(way[1], smoothstep(0.5, 1.8, t))
+	var at := way[0].lerp(way[1], smoothstep(0.3, 1.1, t))
 	var side := (way[1] - way[0]).normalized().orthogonal()
 	for line: Array in [[Color(PLUM, 0.45 * there), 7.0], [Color(PINK, 0.95 * there), 4.5]]:      # the plum one is its edge, to see it on light ground
 		var none := Color(line[0], 0.0)
@@ -450,6 +469,13 @@ func _draw_hand() -> void:
 		for x in HAND[y].length():
 			if HAND[y][x] != ".":
 				_marks.draw_rect(Rect2(corner + Vector2(x, y) * HAND_PIXEL, Vector2.ONE * HAND_PIXEL), Color(CREAM if HAND[y][x] == "C" else PLUM, there))
+
+
+## An arrow turns a little around its tip when it shakes, so it still points at the same place.
+func _draw_shaken(picture: Texture2D, at: Rect2, around: Vector2, push: Vector2, shake: float) -> void:
+	_marks.draw_set_transform(around + push, shake * 0.09)
+	_marks.draw_texture_rect(picture, Rect2(at.position - around, at.size), false)
+	_marks.draw_set_transform(Vector2.ZERO)
 
 
 ## The print of a small shoe, in pixels. The tip of the shoe is the first row.
