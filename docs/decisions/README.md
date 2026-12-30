@@ -8,7 +8,7 @@ Each file here is one decision about Alena, whether about the game, its look or 
 | [0001](0001-the-world-shifts-not-alena.md) | The world shifts, not Alena | Accepted |
 | [0002](0002-big-maps-scroll.md) | Big maps scroll | Accepted |
 | [0003](0003-twelve-tiles-across.md) | Always 12 tiles across | Accepted |
-| [0004](0004-no-keys-and-doors-for-now.md) | No keys and doors for now | Accepted, for now |
+| [0004](0004-no-keys-and-doors-for-now.md) | No keys and doors for now | Replaced by 0030 |
 | [0005](0005-full-screen-world.md) | The world fills the screen, the controls float over it | Accepted |
 | [0006](0006-a-smooth-shift.md) | The shift is one smooth opening | Accepted |
 | [0007](0007-stages-in-a-photo-album.md) | The stages are photos in an album | Accepted |
@@ -34,6 +34,7 @@ Each file here is one decision about Alena, whether about the game, its look or 
 | [0027](0027-bridges-of-their-world.md) | Every world has its own kind of bridge | Accepted |
 | [0028](0028-one-song-for-all-worlds.md) | One song, and every world plays it in its own way | Accepted |
 | [0029](0029-credits-from-the-title-screen.md) | The credits open from the title screen | Accepted |
+| [0030](0030-no-keys-and-doors.md) | No keys and doors at all | Accepted |
 
 ## When to write one
 

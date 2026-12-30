@@ -39,13 +39,9 @@ A map is text, one letter per tile:
 | `~` | Poison | Six moves left to find a herb or the exit |
 | `+` | Herb | Cures poison, and can be used again |
 | `x` | Spikes | Down for two steps, up for one |
-| `k` | Key | Opens every door in the stage |
-| `D` | Door | A wall until she has the key |
 | `w` | Water | Blocks walking and shifting, but one can see across. At the edge of the map it flows on. A swamp in the marsh, lava in the cave |
 | `v` | Cliff | Like water, but a deep drop with rock on its sides |
 | `=` | Bridge | Safe, over water or a cliff. Next to them it ends broken, next to ground it reaches the bank. Every world has its own kind; in the cave it is a ridge of rock |
-
-Keys and doors still work in a map, but no stage uses them for now, and the builder does not offer them.
 
 Maps go from the top world to the bottom one, with a blank line between them. The first line names their worlds:
 `sky`, `frost`, `garden`, `marsh` or `cave`. Each side is 3 to 24 tiles.

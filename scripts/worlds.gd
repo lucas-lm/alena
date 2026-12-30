@@ -23,13 +23,11 @@ const TILES := {
 	"~": ["Poison", "You have 6 moves to find a herb or the exit."],
 	"+": ["Herb", "Cures poison. It grows back, so use it as often as you like."],
 	"x": ["Spikes", "Down for two steps, up for one. White tips mean they rise next. They stay down while you stand on them."],
-	"k": ["Key", "Opens every door in the stage."],
-	"D": ["Door", "A wall until you have the key."],
 	"w": ["Water", "A river, a swamp or lava. It blocks walking and shifting. Look for a bridge."],
 	"v": ["Cliff", "Too deep to climb down. It blocks walking and shifting. Look for a bridge."],
 	"=": ["Bridge", "Safe to walk on. Where it is broken, the world above or below may have the next piece. Over lava it is a ridge of rock."],
 }
-const ROWS := "S*~+kDdx"      ## rows of art/things.png; "d" is an open door. The exit is in art/doors.png, one for each world
+const ROWS := "S*~+x"         ## rows of art/things.png. The exit is in art/doors.png, one for each world
 const HOME := { "*": 1, "~": 3, "x": 4 }   ## the world a tile's icon is shown in
 const THINGS := preload("res://art/things.png")
 const DOORS := preload("res://art/doors.png")

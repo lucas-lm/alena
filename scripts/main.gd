@@ -532,7 +532,7 @@ func _refresh() -> void:
 		_toast("")
 		return
 
-	%Steps.text = "%d %s%s" % [now.steps, "step" if now.steps == 1 else "steps", ", has key" if now.key else ""]
+	%Steps.text = "%d %s" % [now.steps, "step" if now.steps == 1 else "steps"]
 	%Undo.disabled = _play.past.is_empty()
 	%Restart.disabled = now.steps == 0
 	var words := _play.note
@@ -716,7 +716,7 @@ func _show_elements() -> void:
 	%AboutText.text = "" if stage < 0 else stages[stage].hint
 	for c in %HelpTiles.get_children():
 		c.queue_free()
-	for tile in "E#wv=*~+x":   # k and D (key, door) are left out for now
+	for tile in "E#wv=*~+x":
 		if not _board.building and not _play.maze.holds(tile):
 			continue
 		var row := HBoxContainer.new()

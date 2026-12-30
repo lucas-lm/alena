@@ -41,7 +41,7 @@ This file has what the code does not show.
   are on until the player turns them off. ([0028](docs/decisions/0028-one-song-for-all-worlds.md))
 - The credits open from the title screen, with the licences behind them. Those have to stay in the game.
   ([0029](docs/decisions/0029-credits-from-the-title-screen.md))
-- No keys and doors for now. ([0004](docs/decisions/0004-no-keys-and-doors-for-now.md))
+- No keys and locked doors. ([0030](docs/decisions/0030-no-keys-and-doors.md))
 
 ## Decisions
 
@@ -92,7 +92,7 @@ Useful sizes: `780x1328` phone, `1400x660` with `touch` for a phone on its side,
 
 ## Add a new kind of tile
 
-Pick a free letter. Not `d`: the drawing code uses it for an open door.
+Pick a free letter.
 
 Every tile needs:
 
@@ -112,8 +112,8 @@ Only for some tiles:
 
 - **Safe to walk on:** add it to `_safe()` in `scripts/play.gd`. Otherwise holding a direction and tap-to-walk stop beside it,
   which is right for a hazard.
-- **Its look or effect changes during play,** like spikes or a door: `_draw_tile()` in `scripts/world_layer.gd`, `describe()` in
-  `scripts/play.gd`, and for tiles that open or disappear also `map_button.gd` and `shift_pad.gd`, which treat `k` and `D` specially.
+- **Its look or effect changes during play,** like spikes: `_draw_tile()` in `scripts/world_layer.gd`, `describe()` in
+  `scripts/play.gd`, and for tiles that open or disappear also `map_button.gd` and `shift_pad.gd`.
 - **It has to remember something,** like a switch that was pressed: add it to `State` in `scripts/rules.gd`, copy it in `step()`,
   **and include it in `_id()`**. If `_id()` misses it, nothing crashes, but the solver mixes up different situations and can
   give a wrong shortest solution or call a stage impossible. More to remember also makes the solver slower.
@@ -197,7 +197,7 @@ To open a web export at a certain stage, put `"args":["--","--stage=5"]` in `GOD
 - Stages 1 and 2 are drawn by hand, and a search made stages 3 to 5 and both banks of stage 6: it changed walls bit
   by bit and kept what was better, for a good length, one shortest way, few dead ends and no holes of one tile. The search tool is not in the project.
 - No stage has ice, poison, herbs or spikes now. The rules, the art, the guide and the builder still have them.
-- The art has 32 pixels per tile. Only the key and its doors (`k`, `D`) are still the old 16-pixel art, doubled.
+- The art has 32 pixels per tile.
 - The in-game builder does not scroll, so big maps are hard to edit in it.
 - The gamepad buttons are set up but were never tried on a real gamepad.
 - Only the web export is set up.

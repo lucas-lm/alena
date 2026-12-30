@@ -13,7 +13,6 @@ class State:
 	var pos: Vector3i
 	var steps := 0
 	var poison := 0       ## moves left, 0 when healthy
-	var key := false
 	var won := false
 	var dead := ""        ## "", "spikes" or "poison"
 
@@ -32,8 +31,8 @@ static func spikes_up(steps: int) -> bool:
 	return steps % 3 == 2
 
 
-static func solid(tile: String, key: bool) -> bool:
-	return tile in "#wv" or (tile == "D" and not key)
+static func solid(tile: String) -> bool:
+	return tile in "#wv"
 
 
 ## One move. Returns the next state, or null when the way is blocked.
@@ -41,17 +40,16 @@ static func step(maze: Maze, s: State, dir: String) -> State:
 	var d: Vector3i = DIRS[dir]
 	var p := s.pos + d
 	var c := maze.at(p)
-	if solid(c, s.key):
+	if solid(c):
 		return null
 	if d.z == 0:
-		while c == "*" and not solid(maze.at(p + d), s.key):   # slide
+		while c == "*" and not solid(maze.at(p + d)):   # slide
 			p += d
 			c = maze.at(p)
 	var t := State.new()
 	t.pos = p
 	t.steps = s.steps + 1
 	t.poison = s.poison
-	t.key = s.key or c == "k"
 	if c == "E":
 		t.won = true
 	elif c == "x" and spikes_up(s.steps):
@@ -99,4 +97,4 @@ static func solve(maze: Maze) -> String:
 
 static func _id(maze: Maze, s: State) -> int:
 	var cell := (s.pos.z * maze.height + s.pos.y) * maze.width + s.pos.x
-	return ((cell * 7 + s.poison) * 3 + s.steps % 3) * 2 + int(s.key)
+	return (cell * 7 + s.poison) * 3 + s.steps % 3

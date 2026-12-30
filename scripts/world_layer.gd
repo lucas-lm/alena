@@ -82,15 +82,10 @@ func _draw_tile(w: int, x: int, y: int) -> void:
 		draw_texture_rect_region(Worlds.DOORS, Rect2(Vector2(x * T + 8, y * T + 16) - Vector2(11, 27), Worlds.DOOR / 2), Worlds.door_region(w))
 		_draw_lamp(Vector2(x + 0.5, y + 0.6), 0.7, Color(1, 0.8, 0.4, 0.10 + 0.05 * sin(tick * 0.9)))
 		return
-	if not building and state.key:
-		if c == "k":
-			return
-		if c == "D":
-			c = "d"
 	if c == "x":
 		frame = 0 if building or state.pos == Vector3i(x, y, z) else state.steps % 3
 	# tiles stand 8 dots tall over the row behind, and a wall in front hides the lower part of what lies on the ground
-	var hidden := 0 if c in "SkDd" or maze.at(Vector3i(x, y + 1, z)) != "#" else Scenery.UP
+	var hidden := 0 if c == "S" or maze.at(Vector3i(x, y + 1, z)) != "#" else Scenery.UP
 	var from := Worlds.thing_region(c, frame)
 	from.size.y -= hidden
 	draw_texture_rect_region(Worlds.THINGS, Rect2(Vector2(x * T, y * T - (7 if c == "S" else 4)), from.size / 2), from)

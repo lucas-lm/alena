@@ -15,7 +15,7 @@ func check(ok: bool, what: String) -> void:
 		printerr("FAILED  ", what)
 
 
-func rule(what: String, map: String, moves: String, ends: Vector3i, poison := 0, has_key := false, end := "") -> void:
+func rule(what: String, map: String, moves: String, ends: Vector3i, poison := 0, end := "") -> void:
 	var maze := Maze.parse(map)
 	var s := Rules.begin(maze)
 	for m in moves:
@@ -23,8 +23,8 @@ func rule(what: String, map: String, moves: String, ends: Vector3i, poison := 0,
 		if next:
 			s = next
 	var how := "won" if s.won else s.dead
-	check(maze.error == "" and s.pos == ends and s.poison == poison and s.key == has_key and how == end,
-		"%s: ended at %s, poison %d, key %s, %s %s" % [what, s.pos, s.poison, s.key, how, maze.error])
+	check(maze.error == "" and s.pos == ends and s.poison == poison and how == end,
+		"%s: ended at %s, poison %d, %s %s" % [what, s.pos, s.poison, how, maze.error])
 
 
 func key(code: Key, down: bool) -> void:
@@ -146,7 +146,7 @@ func _holes(maze: Maze) -> int:
 			for x in maze.width:
 				var shut := maze.at(Vector3i(x, y, z)) not in "#wvS"
 				for d: String in ["l", "r", "u", "d"]:
-					shut = shut and Rules.solid(maze.at(Vector3i(x, y, z) + Rules.DIRS[d]), true)
+					shut = shut and Rules.solid(maze.at(Vector3i(x, y, z) + Rules.DIRS[d]))
 				count += int(shut)
 	return count
 
@@ -248,28 +248,26 @@ func _run() -> void:
 		check(Rules.solve(maze).length() == data.shortest, "%s has the right shortest" % data.title)
 		check(_holes(maze) == 0, "%s has %d holes of one tile, where she looks stuck in a wall" % [data.title, _holes(maze)])
 
-	# the rules, one by one: map, moves, then where she ends, poison left, key, how it ended
+	# the rules, one by one: map, moves, then where she ends, poison left, how it ended
 	rule("walls block", "#####\n#S#E#\n#####", "r", Vector3i(1, 1, 0))
 	rule("ice slides to the next floor", "#######\n#S**.E#\n#######", "r", Vector3i(4, 1, 0))
 	rule("ice stops at a wall", "######\n#S**##\n#E####\n######", "r", Vector3i(3, 1, 0))
 	rule("shifting onto ice does not slide", "####\n#*.#\n####\n\n####\n#SE#\n####", "U", Vector3i(1, 1, 0))
 	rule("walls block shifting", "####\n##.#\n####\n\n####\n#SE#\n####", "U", Vector3i(1, 1, 1))
 	rule("spikes are safe while down", "#####\n#SxE#\n#####", "r", Vector3i(2, 1, 0))
-	rule("spikes kill on every third step", "#######\n#S..xE#\n#######", "rrr", Vector3i(4, 1, 0), 0, false, "spikes")
+	rule("spikes kill on every third step", "#######\n#S..xE#\n#######", "rrr", Vector3i(4, 1, 0), 0, "spikes")
 	rule("poison starts the count", "#####\n#S~E#\n#####", "r", Vector3i(2, 1, 0), 6)
 	rule("poison counts down", "######\n#S~.E#\n######", "rrlr", Vector3i(3, 1, 0), 3)
-	rule("poison kills", "######\n#S~.E#\n######", "rrlrlrl", Vector3i(2, 1, 0), 0, false, "poison")
+	rule("poison kills", "######\n#S~.E#\n######", "rrlrlrl", Vector3i(2, 1, 0), 0, "poison")
 	rule("a herb cures", "######\n#S~+E#\n######", "rr", Vector3i(3, 1, 0))
-	rule("a door is a wall", "#####\n#SDE#\n#k..#\n#####", "r", Vector3i(1, 1, 0))
-	rule("a key opens it", "#####\n#SDE#\n#k..#\n#####", "dur", Vector3i(2, 1, 0), 0, true)
 	rule("water blocks walking", "#####\n#SwE#\n#####", "r", Vector3i(1, 1, 0))
 	rule("and shifting", "####\n#w.#\n####\n\n####\n#SE#\n####", "U", Vector3i(1, 1, 1))
 	rule("a cliff blocks walking", "#####\n#SvE#\n#####", "r", Vector3i(1, 1, 0))
 	rule("and shifting", "####\n#v.#\n####\n\n####\n#SE#\n####", "U", Vector3i(1, 1, 1))
-	rule("a bridge crosses a cliff too", "######\n#S==E#\n#vvvv#\n######", "rrr", Vector3i(4, 1, 0), 0, false, "won")
+	rule("a bridge crosses a cliff too", "######\n#S==E#\n#vvvv#\n######", "rrr", Vector3i(4, 1, 0), 0, "won")
 	rule("a bridge crosses it", "######\n#S==E#\n#wwww#\n######", "rr", Vector3i(3, 1, 0))
-	rule("and goes on in the next world", "######\n#ww=E#\n######\n\n######\n#S==w#\n######", "rrrUr", Vector3i(4, 1, 0), 0, false, "won")
-	rule("the exit wins", "####\n#SE#\n####", "r", Vector3i(2, 1, 0), 0, false, "won")
+	rule("and goes on in the next world", "######\n#ww=E#\n######\n\n######\n#S==w#\n######", "rrrUr", Vector3i(4, 1, 0), 0, "won")
+	rule("the exit wins", "####\n#SE#\n####", "r", Vector3i(2, 1, 0), 0, "won")
 
 	# play every stage with real key presses, quickly
 	var keys := { "l": KEY_LEFT, "r": KEY_RIGHT, "u": KEY_UP, "d": KEY_DOWN, "U": KEY_E, "D": KEY_Q }
