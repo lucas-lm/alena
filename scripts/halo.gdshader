@@ -21,5 +21,5 @@ void fragment() {
 			break;
 		}
 	}
-	COLOR = vec4(edge == 2 ? mix(tint, vec3(1.0), 0.4) : color.rgb, a * a * 0.8 * strong);
+	COLOR = vec4(color.rgb, a * a * 0.28 * strong);
 }

@@ -22,6 +22,7 @@ Use the words of `docs/glossary.md`, and add to it when something new gets a nam
 - A short press on a shift button shifts. Holding it only looks, and letting go never shifts then.
   ([0023](docs/decisions/0023-holding-only-looks.md))
 - The shift is one smooth opening: no pauses, shaking or flying bits. ([0006](docs/decisions/0006-a-smooth-shift.md))
+- The rift opens tile by tile, without a line around it, and with only a breath of air. ([0036](docs/decisions/0036-the-rift-opens-tile-by-tile.md))
 - Nothing changes with a jump, and nothing holds up the player: a rift also opens to look and between screens, and she walks into the door.
   Footprints only in the snow. ([0035](docs/decisions/0035-everything-moves-softly.md))
 - The world fills the whole screen and the controls float over it, never over a tile she can walk on in a 12 by 12 maze,

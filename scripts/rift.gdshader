@@ -10,11 +10,7 @@ void vertex() {
 
 void fragment() {
 	vec2 q = floor(spot * 2.0);
-	vec4 here = rift_at(q / 2.0 + 0.25 - center, q);
-	if (here.a == 0.0) {
+	if (!is_open(q / 2.0 + 0.25 - center, q)) {
 		discard;
-	}
-	if (here.a > 0.0) {
-		COLOR = here;
 	}
 }

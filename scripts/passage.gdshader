@@ -13,8 +13,7 @@ void vertex() {
 void fragment() {
 	vec2 q = floor(spot / grain * 2.0);
 	vec2 p = (q + 0.5) / 2.0 - center;
-	vec4 here = rift_at(p, q);
-	if (here.a < 0.0) {
+	if (is_open(p, q)) {
 		discard;
 	}
 	COLOR.rgb *= mix(vec3(1.0), vec3(0.55, 0.5, 0.62), dark);
@@ -23,9 +22,8 @@ void fragment() {
 	for (int i = 1; i <= 6; i++) {
 		if (inside(p, float(i * i) * 1.1 + 3.0 + off)) {
 			float a = 1.0 - float(i - 1) / 6.0;
-			COLOR.rgb = mix(COLOR.rgb, vec3(1.0, 0.85, 0.62), a * a * (edge >= 4 ? 0.25 : 0.7));
+			COLOR.rgb = mix(COLOR.rgb, vec3(1.0, 0.85, 0.62), a * a * 0.25);
 			break;
 		}
 	}
-	COLOR.rgb = mix(COLOR.rgb, here.rgb, here.a);
 }

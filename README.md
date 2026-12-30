@@ -2,7 +2,7 @@
 
 A cozy maze game: stand still while the world is swapped around you. Made with Godot 4.8 (standard version).
 
-![Alena in the middle of a shift: a rift opens around her and the snowy world replaces the garden](docs/rift.png)
+![Alena in the middle of a shift: a rift opens around her tile by tile, and the snowy world replaces the garden](docs/rift.png)
 
 ## Run it
 
@@ -107,9 +107,10 @@ GitHub Pages. It needs one setting, once: Settings > Pages > Source > **GitHub A
 | `scripts/rules.gd`, `maze.gd` | The rules, the solver and the map format. No drawing or input |
 | `scripts/play.gd` | One run: moving, shifting, undo, tap-to-walk |
 | `scripts/board.gd`, `world_layer.gd`, `rift.gdshader` | Drawing and animation of the maze |
-| `scripts/rift.gd`, `halo.gdshader` | How a rift opens, and the light that falls out of it |
+| `scripts/rift.gd`, `rift.gdshaderinc`, `halo.gdshader` | How a rift opens, what it looks like, and the light that falls out of it |
 | `scripts/passage.gd`, `passage.gdshader` | The rift from one screen to the next |
 | `scripts/living_light.gd`, `living_light.gdshader`, `door_light.gd` | Cloud shadows, northern lights and mist, and the light of the door |
+| `scripts/leaving.gd` | How she walks into the door |
 | `scripts/scenery.gd`, `scenery.gdshader` | Paints a map as one picture: paths, walls, what stands among them, and the light |
 | `scripts/air.gd` | What drifts and lives in the air of each world: snow, leaves, butterflies, fireflies |
 | `scripts/worlds.gd` | Names, colours and pictures of the worlds and tiles |

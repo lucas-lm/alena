@@ -1,6 +1,7 @@
 # 0028: One song, and every world plays it in its own way
 
-- Status: Accepted, but the one switch became two volumes and two switches with [0034](0034-music-and-sound-effects-apart.md)
+- Status: Accepted, but the one switch became two volumes and two switches with [0034](0034-music-and-sound-effects-apart.md),
+  and the three notes of a shift went with [0036](0036-the-rift-opens-tile-by-tile.md)
 - Date: 2026-12-29
 
 ## Why

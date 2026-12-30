@@ -10,8 +10,6 @@ const INK := Color("2b2233")
 var touch := DisplayServer.is_touchscreen_available()
 var stage := 0
 var _best := ConfigFile.new()
-var _trial := TrialSheet.new()     ## PROTOTYPE
-var _acting := false               ## PROTOTYPE: only showing the exit, so nothing is written down
 var _passage := Passage.new()      ## the rift from one screen to the next
 
 @onready var _play: Play = %Play
@@ -78,8 +76,6 @@ func _ready() -> void:
 			b.pressed.connect(_sound.say.bind("tap"))
 	%Title.entered.connect(_sound.music)
 	add_child(_passage)
-	add_child(_trial)
-	_trial.chosen.connect(_show_choice)
 	_load_volumes()
 	if _first_stage() < 0:
 		show_title()
@@ -123,7 +119,6 @@ func _change_screen(title: bool, album: bool, ending := false) -> void:
 	_titled = title
 	_ended = ending
 	_leaving = false
-	_trial.visible = Trial.sheet and not title and not album
 	%Title.visible = title
 	%Album.visible = album
 	%Hud.visible = not title and not album
@@ -140,7 +135,6 @@ func _pass_through() -> void:
 	if _board.still:
 		return
 	if Engine.get_frames_drawn() > 2:
-		_passage.world = %Title.world if _titled else (TitleScreen.START if %Album.visible else _play.maze.worlds[_play.now.pos.z])
 		_passage.open(_where_she_is)
 	else:        # the game has only just started, so there is no picture yet
 		_draw_curtain(1.0)
@@ -360,7 +354,7 @@ func _on_move(_from: Rules.State, dir: String, kind: String) -> void:
 	var world: int = _play.maze.worlds[pos.z]
 	var ground := Sound.KINDS[world]
 	if kind == "shift":
-		_sound.shift(world, dir == "U")
+		_sound.shift(dir == "U")
 	elif kind == "walk":
 		_sound.step("wood" if _play.maze.at(pos) == "=" and ground != "cave" else ground)      # in the cave it is a ridge of rock
 	elif dir in "UD":
@@ -369,62 +363,11 @@ func _on_move(_from: Rules.State, dir: String, kind: String) -> void:
 		_sound.bump("water" if _play.maze.at(pos + Rules.DIRS[dir]) == "w" and ground != "sky" else ground)
 
 
-## PROTOTYPE: shows what was just chosen on the sheet, and then everything is as before.
-func _show_choice(what: String) -> void:
-	if _play.busy or _play.now.over() or _acting:
-		return
-	_play.calm()
-	var here := _play.now.pos
-	if what != "exit":
-		_trial_way = -_trial_way
-		if here.z + _trial_way < 0 or here.z + _trial_way >= _play.maze.maps.size():
-			_trial_way = -_trial_way
-		_trial.step_aside(Trial.time() * 1.8 + 0.7)
-		_sound.shift(_play.maze.worlds[here.z + _trial_way], _trial_way < 0)
-		_board.show_rift(here.z + _trial_way)
-		return
-	var maze := _play.maze
-	for z in maze.maps.size():
-		for y in maze.height:
-			for x in maze.width:
-				for dir: String in "lrud":
-					var beside: Vector3i = Vector3i(x, y, z) - Rules.DIRS[dir]
-					if maze.at(Vector3i(x, y, z)) == "E" and not _acting and maze.at(beside) in ".S=":
-						_acting = true
-						_trial.step_aside(Leaving.time() + 2.0)
-						var before := [_play.now, _play.past.duplicate(), _play.face]
-						_play.now = Rules.begin(maze)
-						_play.now.pos = beside
-						_play.view = z
-						_play.past.clear()
-						_play.changed.emit()
-						_pass_through()
-						await get_tree().create_timer(0.9).timeout
-						_play.move(dir)
-						var there := _play.now
-						await get_tree().create_timer(Leaving.time() + 1.5).timeout
-						_acting = false
-						if _play.now == there and _play.maze == maze:      # nobody pressed anything meanwhile
-							_pass_through()
-							_play.past.assign(before[1])
-							_play.now = before[0]
-							_play.face = before[2]
-							_play.busy = false
-							_play.view = _play.now.pos.z
-							_play.changed.emit()
-						return
-
-
-var _trial_way := 1
-
 func _on_ended() -> void:
 	if _play.now.dead != "":
 		_sound.say("lost")
 		return
 	_sound.done()
-	_sound.leave()
-	if _acting:
-		return
 	if _play.now.steps < _best.get_value("steps", _key(stage), 100000):
 		_best.set_value("steps", _key(stage), _play.now.steps)
 		_best.save(records)
@@ -656,7 +599,7 @@ func _show_say() -> void:
 		_say_button("Restart", _ask_restart)
 	_place_say()
 	if not was:
-		_arrive(%Say, Leaving.time() * 0.8 if now.won else 0.0)
+		_arrive(%Say, Leaving.TIME * 0.8 if now.won else 0.0)
 
 
 var _arriving: Tween

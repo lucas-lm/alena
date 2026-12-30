@@ -476,8 +476,8 @@ func _run() -> void:
 	press(JOY_BUTTON_RIGHT_SHOULDER)
 	await process_frame
 	check(play.now.pos.z != z, "RB on a gamepad shifts")
-	var opening: Vector2 = board._rift.material.get_shader_parameter("opening")
-	check(opening.x < 10.0 and board._world.modulate == Color.WHITE, "a second shift starts closed and without a jump, got %s" % opening)
+	var opening: float = board._rift.material.get_shader_parameter("opening")
+	check(opening < 10.0 and board._world.modulate == Color.WHITE, "a second shift starts closed and without a jump, got %s" % opening)
 	await create_timer(0.5).timeout
 	play.undo()
 	check(play.now.pos.z == z, "undo takes the shift back")
@@ -725,7 +725,6 @@ func _run() -> void:
 		board.still = false
 
 	await _check_motion(main)
-	await _check_choices(main)
 	await _check_tips(main)
 	_check_sceneries(main)
 	_check_bridges()
@@ -746,8 +745,9 @@ func _check_motion(main: Control) -> void:
 		for at: Vector2 in [Vector2(8, 8), room / 2, Vector2(room.x - 8, 60)]:
 			var open := Rift.opening(1.0, Rift.reach(at, room))
 			for corner: Vector2 in [Vector2.ZERO, Vector2(room.x, 0), Vector2(0, room.y), room]:
-				var d := (corner - at).abs()
-				check(d.x < open.x and d.y <= open.y * (1.0 - pow(d.x / open.x, 2)), "an open rift covers the corner %s from %s" % [corner, at])
+				check(corner.distance_to(at) + 8.0 * sqrt(2.0) + Rift.LATE + Rift.GROW < open, "an open rift covers the corner %s from %s" % [corner, at])
+	var inc := FileAccess.get_file_as_string("res://scripts/rift.gdshaderinc")
+	check(inc.contains("* %.1f;" % Rift.LATE) and inc.contains("far / %.1f," % Rift.GROW), "the picture of a rift and its size go by the same numbers")
 	board.still = false
 	main.open_stage(2)
 	await _wait(1.2)
@@ -783,48 +783,18 @@ func _check_motion(main: Control) -> void:
 		play.move(m)
 		await _wait(0.45)
 	check(play.now.won and main.get_node("%Say").visible, "the panel can be used while she walks into the door")
-	await _wait(Leaving.time() + 0.4)
+	await _wait(Leaving.TIME + 0.4)
 	check(main.get_node("%Say").modulate.a == 1.0, "the panel is there when she is gone")
 	var gone := true
 	for i in 45:      # the picture is drawn afresh every now and then, and she must not come back with it
 		await _wait(0.05)
-		gone = gone and board._world.leaving > Leaving.time()
+		gone = gone and board._world.leaving > Leaving.TIME
 	check(gone, "she stays gone")
 	play.undo()
 	await _wait(0.4)
 	check(board._world.leaving == -1.0 and board._world.hero, "Undo brings her back out")
 	check(Leaving._tops.size() == Leaving.HOLE.size.x and Leaving._tops.max() < 28 and Leaving._tops.min() >= Leaving.HOLE.position.y, "the opening of the door is found in its picture")
 	# off the screen between two pictures, so the next checks do not see it
-	main._passage.stop()
-
-
-## PROTOTYPE: every choice for the rift and the exit plays a stage to its end. Each round takes the next choice in every row.
-func _check_choices(main: Control) -> void:
-	var play: Play = main.get_node("%Play")
-	var board: Board = main.get_node("%Board")
-	board.still = false
-	check(Trial.pick.size() == Trial.ROWS.size() and Trial.SOUNDS.size() == Trial.ROWS[3][2].size() and Trial.TIMES.size() == Trial.ROWS[2][2].size()
-		and Leaving.TIMES.size() == Trial.ROWS[4][2].size(), "every choice is there")
-	main.get_node("%Sound").sound_volume = 5
-	for i in 6:
-		for row in Trial.ROWS:
-			Trial.pick[row[0]] = i % row[2].size()
-		main.open_stage(0)
-		for m in Rules.solve(play.maze):
-			play.move(m)
-			await _wait(Trial.time() + 0.12)
-		check(play.now.won and board._world.leaving >= 0.0 and not board._rift.visible and board._world.scale == Vector2.ONE, "the stage ends with choice %d of each row" % (i + 1))
-	main.get_node("%Sound").sound_volume = 0
-	for what: String in Trial.pick:
-		Trial.pick[what] = 0
-	main.open_stage(2)
-	var before := play.now
-	main._show_choice("shape")
-	await _wait(1.6)
-	check(play.now == before and not board._rift.visible, "showing a rift changes nothing")
-	main._show_choice("exit")
-	await _wait(0.9 + 0.2 + Leaving.time() + 1.5 + 0.3)
-	check(play.now == before and play.past.is_empty() and not board._rift.visible, "showing the exit changes nothing")
 	main._passage.stop()
 
 
@@ -979,9 +949,8 @@ func _check_sounds(main: Control) -> void:
 			check(ResourceLoader.exists("res://audio/step_%s_%d.wav" % [ground, i + 1]), "a step on %s" % ground)
 	for wall: String in Sound.KINDS + ["water"]:
 		check(ResourceLoader.exists("res://audio/bump_%s.wav" % wall), "a bump into %s" % wall)
-	for kind: String in Sound.KINDS:
-		for way: String in ["up", "down"]:
-			check(ResourceLoader.exists("res://audio/shift_%s_%s.wav" % [kind, way]), "a shift %s to %s" % [way, kind])
+	for way: String in ["up", "down"]:
+		check(ResourceLoader.exists("res://audio/shift_%s.wav" % way), "a shift %s" % way)
 	for what: String in ["blocked", "look", "tap", "undo", "done", "lost"]:
 		check(ResourceLoader.exists("res://audio/%s.wav" % what) and Sound.LOUD.has(what), "the sound \"%s\"" % what)
 

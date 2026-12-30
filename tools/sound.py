@@ -290,28 +290,18 @@ def bump(kind):
         s = times(.09); f = r.uniform(420, 900) * (1 + s * 6); v = add(v, np.sin(2 * np.pi * np.cumsum(f) / RATE) * np.exp(-s * 45) * r.uniform(.2, .5), .03 + k * .035)
     return add(v, band(n, 700, 3200) * np.exp(-t * 19) * np.minimum(t * 80, 1) * .35)
 
-def shift(kind, up):
-    """The rift opens like a breath, and the world she lands in answers with three notes of its own: rising when she shifts up."""
-    r = np.random.default_rng(70); t = times(.62); q = t / .62; n = r.standard_normal(len(t)); air = np.zeros(len(t))
-    low, high = dict(sky=(500, 2600), frost=(900, 4200), garden=(350, 2000), marsh=(220, 1100), cave=(130, 700))[kind]
-    for k in range(6):                  # the breath goes up or down with her
-        at = k / 5; f = low * (high / low) ** (at if up else 1 - at); air += band(n, f * .75, f * 1.33) / np.sqrt(f / low) * np.exp(-((q - .08 - at * .5) / .16) ** 2)
-    air *= np.sin(np.pi * np.clip(q * 1.02, 0, 1)) ** .6; air /= abs(air).max()
-    who, notes, wet, long = dict(sky=(harp, (74, 81, 86), .4, 1.3), frost=(celesta, (81, 86, 93), .45, 1.6), garden=(musicbox, (74, 81, 86), .28, .9),
-        marsh=(marimba, (57, 62, 69), .35, .9), cave=(chime, (50, 57, 62), .5, 1.7))[kind]
-    v = air * .5
-    for k, note in enumerate(notes if up else notes[::-1]):
-        w = who(note, .4, r) * (.62, .55, .7)[k]
-        if kind == "marsh": w += .3 * modes([(hertz(note), 1, .3), (hertz(note) * 1.012, 1, .3)], len(w) / RATE)[:len(w)]
-        v = add(v, w[:int(1.3 * RATE)], .10 + k * .085)
-    return room(v, long, wet)[:int(1.75 * RATE)]
+def shift(up):
+    """The rift opens with a breath of air, and nothing else: rising when she shifts up."""
+    r = np.random.default_rng(90); t = times(.6); q = t / .6; n = r.standard_normal(len(t)); v = np.zeros(len(t))
+    for k in range(7):                  # the breath goes up or down with her
+        at = k / 6; f = 300 * (1900 / 300) ** (at if up else 1 - at); v += band(n, f * .72, f * 1.38) / np.sqrt(f / 300) * np.exp(-((q - .1 - at * .6) / .2) ** 2)
+    v *= np.sin(np.pi * q) ** .8; return room(v / abs(v).max(), .7, .25)
 
 def effects():
     for kind in ("sky", "frost", "garden", "marsh", "cave", "wood"):
         for i in range(3): save(f"step_{kind}_{i + 1}", step(kind, i), -22)
     for kind in ("sky", "frost", "garden", "marsh", "cave", "water"): save(f"bump_{kind}", bump(kind), -21)
-    for kind in WORLDS:
-        for up in (True, False): save(f"shift_{kind}_{'up' if up else 'down'}", shift(kind, up), -15)
+    for up in (True, False): save(f"shift_{'up' if up else 'down'}", shift(up), -21)
     r = np.random.default_rng(80)
     save("blocked", add(modes([(220, 1, .12), (233, .7, .10), (110, .8, .16)], .25), modes([(196, 1, .16), (98, .9, .2)], .3), .09), -20)     # the other world does not open
     save("tap", modes([(880, .7, .05), (1760, .25, .025), (440, .6, .05)], .09), -22)

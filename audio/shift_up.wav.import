@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://drexo0itahs3q"
-path="res://.godot/imported/try_air_up.wav-7781064d567ff790425daa2f33efdc36.sample"
+uid="uid://bsddkpmmgukas"
+path="res://.godot/imported/shift_up.wav-52d092f3b54405e7d05d985156b00e0f.sample"
 
 [deps]
 
-source_file="res://audio/try_air_up.wav"
-dest_files=["res://.godot/imported/try_air_up.wav-7781064d567ff790425daa2f33efdc36.sample"]
+source_file="res://audio/shift_up.wav"
+dest_files=["res://.godot/imported/shift_up.wav-52d092f3b54405e7d05d985156b00e0f.sample"]
 
 [params]
 
