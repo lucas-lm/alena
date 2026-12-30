@@ -3,15 +3,15 @@ extends Control
 ## The guided tour: a few big words on a card, a curved arrow to the control to use, and footprints where she should go.
 ## A tip follows from where she is, not from a list of steps, so it is still right after a detour or Undo. It never blocks anything.
 
-const TOURS := ["behind_the_hedge", "one_by_one"]     ## the stages with tips, by file name without the number. The others show their hint
+const TOURS := ["behind_the_hedge", "one_by_one", "the_long_way"]     ## the stages with tips, by file name without the number. The others show their hint
 const CREAM := IconButton.CREAM
 const PLUM := IconButton.PLUM
 const TAN := Color("cdb08c")
 const START := 1.2             ## seconds to look around in a new stage before the first tip comes
 const LEAD := 0.6              ## seconds to read that one before its arrows come
 const CALM := 0.45             ## seconds she has to stand still before the next tip comes, so that it does not flicker while she walks
-const BIG := 28                ## the size of the words on the first line of a card, and of those below
-const SMALL := 17
+const BIG := [28, 22]          ## the size of the words on the first line of a card, and of those below; the second is for a tight place
+const SMALL := [17, 15]
 const CAP := 30.0              ## a key on the card
 const PIXEL := 1.0             ## screen units for each pixel of an arrow
 const SHOE: Array[String] = [".##.", "####", "####", "####", ".##.", "....", ".##.", ".##."]
@@ -40,6 +40,7 @@ var _wait := 0.0
 var _lead := 0.0               ## how long the arrows still stay away
 var _clock := 0.0
 var _wide := false
+var _tight := 0                ## 1 where the maze leaves only a little room, so the card is small
 var _top := 0.0                ## below the buttons at the top
 var _glow := Control.new()     ## the light around the control. Only its strength changes, so it is drawn once
 var _marks := Control.new()    ## what moves: the arrows and the footprints
@@ -68,8 +69,10 @@ func setup(play: Play, board: Board, dpad: DPad, shift_pad: ShiftPad, maps: Cont
 	_maps = maps
 	play.changed.connect(follow)
 	shift_pad.peeked.connect(func(z: int) -> void:
-		if z >= 0 and not _done.has("shift"):
-			_done["look"] = true)
+		if z >= 0:
+			_done["looked"] = true
+			if not _done.has("shift"):
+				_done["look"] = true)
 
 
 ## The first tip of a stage comes after a moment. Whoever walks on before that does not get to see it.
@@ -148,6 +151,8 @@ func _find() -> Dictionary:
 				return _behind_the_hedge()
 			"one_by_one":
 				return _one_by_one()
+			"the_long_way":
+				return _the_long_way()
 	return NOTHING
 
 
@@ -194,6 +199,14 @@ func _one_by_one() -> Dictionary:
 	return _say("A stack of worlds", "No way out here. Tap to go one down." if touch else "No way out here. Go one down.", "D", "Q", "maps")
 
 
+## Stage 3: look before a shift. The card stays until she has done it once; the way is up to the player.
+func _the_long_way() -> Dictionary:
+	if _done.has("looked"):
+		return NOTHING
+	return _say("Hold to look", "Keep a round button pressed to see that world." if touch else "Hold the mouse on a round button.",
+		"D" if _play.now.pos.z < _play.maze.maps.size() - 1 else "U")
+
+
 func _only_looked(dir: String) -> Dictionary:
 	return _say("Just a short tap" if touch else "Just a short click", "Holding the button only looks.", dir, ShiftPad.KEYS[dir])
 
@@ -234,15 +247,34 @@ func _middle(cell: Vector2i) -> Vector2:
 	return inside().position + (Vector2(cell) - Vector2(0.5, 0.5)) * _board.tile
 
 
-## The card is near the maze: below it on an upright screen, above it on a wide one.
+## The card is near the maze: below it on an upright screen, above it on a wide one. Where the maze fills the screen it is small,
+## and on a wide screen it is at the right then, below the buttons.
 ## The arrow comes from the card and ends beside its control. It ends above it on a wide screen, where the card is further away,
 ## and where there are two shift buttons side by side. Then the card leaves more room below.
 func _place() -> void:
+	_tight = int(_play.maze.height > 8)
+	var screen := (get_parent() as Control).size
+	var maze := inside()
+	var two := _play.maze.maps.size() > 2
+	var edge: float = [32.0, 24.0][_tight]
+	var room := minf(screen.x - 20, 420)
+	if _tight and _wide:
+		room = minf(screen.x - maze.end.x - 18, 260)
+	var box := Vector2(maxf(_wide_as(_big(), _shown.say, BIG[_tight]), minf(_wide_as(_small(), _shown.more, SMALL[_tight]), room - edge)) + edge, 0)
+	box.y = [60.0, 48.0][_tight] + _small().get_multiline_string_size(_shown.more, HORIZONTAL_ALIGNMENT_CENTER, box.x - edge, SMALL[_tight]).y
+	if _shown.keys != "":
+		box.y += CAP + 10
+	var gap := 46.0 if not two else 88.0       # between the card and the controls
+	if _tight:
+		gap = clampf(_shift_pad.position.y - maze.end.y - 6 - box.y, 10, 60)
+	if _tight and _wide:
+		card = Rect2(Vector2(screen.x - 10 - box.x, _top + 4).round(), box.round())
+	else:
+		var bottom := maze.position.y - 12 - _board.tile * 0.6 if _wide else _shift_pad.position.y - gap
+		card = Rect2(Vector2(_board.clear.get_center().x - box.x / 2, maxf(bottom - box.y, _top)).round(), box.round())
 	arrow = Rect2()
 	_pointer = null
 	var button := Rect2()
-	var two := _play.maze.maps.size() > 2
-	var gap := 46.0 if not two else 88.0       # between the card and the controls
 	var shift: bool = _shown.use in ["U", "D"]
 	if shift:
 		var s := _shift_pad.spot(_shown.use)
@@ -255,7 +287,7 @@ func _place() -> void:
 		var bend := Vector2.ZERO
 		if _wide:
 			tip_of_arrow = Vector2(button.get_center().x, button.position.y - 18)
-			from = tip_of_arrow + Vector2(side * 66, -56)
+			from = tip_of_arrow + Vector2(side * (52 if _tight else 66), -56)
 			bend = Vector2(tip_of_arrow.x, from.y)
 		elif two and shift:
 			tip_of_arrow = Vector2(button.get_center().x, button.position.y - 16)
@@ -265,10 +297,11 @@ func _place() -> void:
 			tip_of_arrow = Vector2(button.position.x if side < 0 else button.end.x, button.get_center().y - 6) + Vector2(side * 14, 0)
 			from = Vector2(tip_of_arrow.x + side * 50, _shift_pad.position.y - gap + 14)
 			bend = Vector2(from.x, tip_of_arrow.y)
-		var drawn := _draw_arrow(from, bend, tip_of_arrow)
-		_pointer = drawn[0]
-		arrow = drawn[1]
-		_push = (tip_of_arrow - bend).normalized()
+		if not _tight or tip_of_arrow.y - from.y > 24:      # with less room than that, the glow has to do
+			var drawn := _draw_arrow(from, bend, tip_of_arrow)
+			_pointer = drawn[0]
+			arrow = drawn[1]
+			_push = (tip_of_arrow - bend).normalized()
 	_second = null
 	if _shown.goal == "door":
 		var at := _middle(_door()) + Vector2(0.1, -1.0) * _board.tile
@@ -293,17 +326,6 @@ func _place() -> void:
 		_second_at = drawn[1]
 		_second_push = Vector2.ZERO
 		_cross = Vector2(x + 38, bend.y)
-	var room := minf(size_of_screen().x - 20, 420)
-	var box := Vector2(maxf(_wide_as(_big(), _shown.say, BIG), minf(_wide_as(_small(), _shown.more, SMALL), room - 32)) + 32, 0)
-	box.y = 12 + 36 + _small().get_multiline_string_size(_shown.more, HORIZONTAL_ALIGNMENT_CENTER, box.x - 32, SMALL).y + 12
-	if _shown.keys != "":
-		box.y += CAP + 10
-	var bottom := inside().position.y - 12 - _board.tile * 0.6 if _wide else _shift_pad.position.y - gap
-	card = Rect2((Vector2(_board.clear.get_center().x - box.x / 2, maxf(bottom - box.y, _top))).round(), box.round())
-
-
-func size_of_screen() -> Vector2:
-	return (get_parent() as Control).size
 
 
 func _big() -> Font:
@@ -332,10 +354,12 @@ func _draw() -> void:
 	paper.shadow_size = 8
 	paper.shadow_offset = Vector2(0, 3)
 	draw_style_box(paper, card)
-	var y := card.position.y + 12
-	draw_string(_big(), Vector2(card.position.x, y + 26), _shown.say, HORIZONTAL_ALIGNMENT_CENTER, card.size.x, BIG, PLUM)
-	y += 36
-	draw_multiline_string(_small(), Vector2(card.position.x + 16, y + _small().get_ascent(SMALL)), _shown.more, HORIZONTAL_ALIGNMENT_CENTER, card.size.x - 32, SMALL, -1, PLUM)
+	var small: int = SMALL[_tight]
+	var edge: float = [16.0, 12.0][_tight]
+	var y: float = card.position.y + [12.0, 10.0][_tight]
+	draw_string(_big(), Vector2(card.position.x, y + [26.0, 21.0][_tight]), _shown.say, HORIZONTAL_ALIGNMENT_CENTER, card.size.x, BIG[_tight], PLUM)
+	y += [36.0, 28.0][_tight]
+	draw_multiline_string(_small(), Vector2(card.position.x + edge, y + _small().get_ascent(small)), _shown.more, HORIZONTAL_ALIGNMENT_CENTER, card.size.x - edge * 2, small, -1, PLUM)
 	var keys: String = _shown.keys
 	var x := card.get_center().x - (keys.length() * (CAP + 6) - 6) / 2
 	for k in keys:

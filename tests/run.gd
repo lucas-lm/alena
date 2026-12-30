@@ -764,13 +764,14 @@ func _check_tips(main: Control) -> void:
 	var ways := [
 		[["", "Reach the door", "walk", 0], ["l", "Swap the world", "U", 0], ["lu", "Blocked here", "walk", 2], ["U", "Walk past the hedge", "walk", 4],
 			["Urr", "Walk past the hedge", "walk", 2], ["Urrr", "Now shift back", "D", 0], ["UrrrD", "", "", 0], ["lUD", "Swap the world", "U", 0], ["UrrrrD", "", "", 0]],
-		[["", "A stack of worlds", "D", 0], ["D", "No skipping worlds", "", 0], ["Drr", "No skipping worlds", "", 0], ["DU", "", "", 0], ["DrD", "", "", 0], ["DrDrU", "", "", 0]]]
+		[["", "A stack of worlds", "D", 0], ["D", "No skipping worlds", "", 0], ["Drr", "No skipping worlds", "", 0], ["DU", "", "", 0], ["DrD", "", "", 0], ["DrDrU", "", "", 0]],
+		[["", "Hold to look", "D", 0], ["lr", "Hold to look", "D", 0], ["U", "Hold to look", "D", 0], ["D", "Hold to look", "U", 0]]]
 	for screen: Vector2i in [Vector2i(360, 640), Vector2i(390, 664), Vector2i(1080, 2340), Vector2i(844, 390), Vector2i(667, 375), Vector2i(768, 1024), Vector2i(800, 800), Vector2i(1000, 760)]:
 		main.touch = screen != Vector2i(1000, 760)
 		root.size = screen
 		await _wait(0.05)
 		main._arrange()
-		for way: Array in ways[0].map(func(w: Array) -> Array: return w + [0]) + ways[1].map(func(w: Array) -> Array: return w + [1]):
+		for way: Array in ways[0].map(func(w: Array) -> Array: return w + [0]) + ways[1].map(func(w: Array) -> Array: return w + [1]) + ways[2].map(func(w: Array) -> Array: return w + [2]):
 			main.open_stage(way[4])
 			for m: String in way[0]:
 				play.move(m)
@@ -783,8 +784,8 @@ func _check_tips(main: Control) -> void:
 				continue
 			var inside := board.maze_rect().grow(-board.tile - 0.1)
 			check((tips.inside().get_center() - inside.get_center()).length() < 1.0 and absf(tips.inside().size.x - inside.size.x) < 1.0, "%s the trail lies on the tiles: %s, %s" % [what, tips.inside(), inside])
-			check(tips.arrow.has_area() == (way[2] in ["U", "D"] or (way[4] == 0 and way[0] in ["", "U"] and main.get_node("%DPad").visible)), "%s an arrow points at the control" % what)
-			check((tips.tip.keys == "") == (main.touch or way[0] == "lu" or way[2] == ""), "%s keys are shown on computers only: %s" % [what, tips.tip.keys])
+			check(way[4] == 2 or tips.arrow.has_area() == (way[2] in ["U", "D"] or (way[4] == 0 and way[0] in ["", "U"] and main.get_node("%DPad").visible)), "%s an arrow points at the control" % what)
+			check((tips.tip.keys == "") == (main.touch or way[0] == "lu" or way[2] == "" or way[4] == 2), "%s keys are shown on computers only: %s" % [what, tips.tip.keys])
 			for box: Rect2 in [tips.card.grow(3), tips.arrow]:
 				if not box.has_area():
 					continue
@@ -848,8 +849,22 @@ func _check_tips(main: Control) -> void:
 	play.restart()
 	_pause(tips)
 	check(tips.tip.say == "", "a restart does not start the tour again: %s" % tips.tip)
+	# stage 3: the card stays until she has looked once, with a real finger, and does not come back
+	main.touch = true
+	main._arrange()
 	main.open_stage(2)
-	check(main._said == main.stages[2].hint and tips.tip.say == "", "the other stages still show their hint")
+	_pause(tips)
+	var round: ShiftPad = main.get_node("%ShiftPad")
+	var down := round.global_position + Vector2(round.spot("D").x, round.spot("D").y)
+	touch(0, down, true)
+	await _wait(0.45)
+	check(play.view == 2 and tips.tip.say == "", "looking is what the card asks for: %s" % tips.tip)
+	touch(0, down, false)
+	await _wait(0.1)
+	_pause(tips)
+	check(tips.tip.say == "" and play.now.steps == 0, "and after that it is gone: %s" % tips.tip)
+	main.open_stage(3)
+	check(main._said == main.stages[3].hint and tips.tip.say == "", "the other stages still show their hint")
 	main.touch = false
 	root.size = Vector2i(1000, 760)
 	await _wait(0.05)
