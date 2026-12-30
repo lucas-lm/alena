@@ -1,5 +1,5 @@
 shader_type canvas_item;
-// PROTOTYPE: the light that falls out of the rift onto the old world, in bands like the rest of the art.
+// The light that falls out of the rift onto the old world, in bands like the rest of the art.
 
 uniform vec2 center;
 uniform vec2 opening;

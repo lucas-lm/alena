@@ -1,6 +1,6 @@
 class_name DoorLight
 extends Node2D
-## PROTOTYPE: the light of the door. It breathes smoothly, small motes rise from it, and it grows when she comes home.
+## The light of the door. It breathes smoothly, small motes rise from it, and it grows when she comes home.
 
 const T := WorldLayer.T
 const TIME := 0.9              ## how long it takes her to go into the light

@@ -1,6 +1,6 @@
 class_name Passage
 extends TextureRect
-## PROTOTYPE: goes from one screen to the next through a rift. It takes a picture of the old screen and opens a rift in it.
+## Goes from one screen to the next through a rift. It takes a picture of the old screen and opens a rift in it.
 ## The new screen is there at once below it, so nothing has to wait.
 
 const TIME := 0.55
@@ -72,5 +72,5 @@ func _show() -> void:
 	var at: Vector2 = _center.call()
 	var p := smoothstep(0.0, 1.0, _part) * 0.5 + _part * 0.5
 	mat.set_shader_parameter("center", at)
-	mat.set_shader_parameter("opening", Look.opening(p, Look.reach(at, size)) if _wait == 0 else Vector2(0.01, 0.01))
+	mat.set_shader_parameter("opening", Rift.opening(p, Rift.reach(at, size)) if _wait == 0 else Vector2(0.01, 0.01))
 	mat.set_shader_parameter("dark", smoothstep(0.0, 0.5, p))

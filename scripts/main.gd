@@ -10,8 +10,7 @@ const INK := Color("2b2233")
 var touch := DisplayServer.is_touchscreen_available()
 var stage := 0
 var _best := ConfigFile.new()
-var _passage := Passage.new()      ## PROTOTYPE, see look.gd
-var _looks := LookSheet.new()
+var _passage := Passage.new()      ## the rift from one screen to the next
 
 @onready var _play: Play = %Play
 @onready var _board: Board = %Board
@@ -75,10 +74,6 @@ func _ready() -> void:
 			b.pressed.connect(_sound.say.bind("tap"))
 	%Title.entered.connect(_sound.music)
 	add_child(_passage)
-	add_child(_looks)
-	_looks.turned.connect(func() -> void:
-		_board.refresh()
-		%Album.renew())
 	_set_sound(false)
 	if _first_stage() < 0:
 		show_title()
@@ -114,7 +109,7 @@ var _ended := false        ## it shows the ending
 var _leaving := false      ## the last stage is finished, and the curtain falls before the ending
 var _fall: Tween           ## the curtain
 
-## Hides the other screens and lifts a dark curtain, so nothing changes with a jump.
+## Hides the other screens and opens a rift into the new one, so nothing changes with a jump.
 func _change_screen(title: bool, album: bool, ending := false) -> void:
 	var stays: bool = title == _titled and album == %Album.visible and ending == _ended and not _leaving and not %Credits.visible
 	%Help.hide()
@@ -124,20 +119,28 @@ func _change_screen(title: bool, album: bool, ending := false) -> void:
 	_leaving = false
 	%Title.visible = title
 	%Album.visible = album
-	_looks.low = album
 	%Hud.visible = not title and not album
 	_board.visible = not title and not album
-	if not stays or not title and not album:
-		_lift_curtain(stays)
+	if not stays or not title and not album:      # from one stage to the next, only the stage changes
+		_pass_through()
 
 
-## PROTOTYPE: opens a rift in a picture of the screen as it is now.
+## Opens a rift in a picture of the screen as it is now. Call it before or right after changing something: the picture is from the last frame.
 func _pass_through() -> void:
-	if Look.screens and not _board.still and is_inside_tree() and Engine.get_frames_drawn() > 2:
+	if _fall:
+		_fall.kill()
+	%Curtain.hide()
+	if _board.still:
+		return
+	if Engine.get_frames_drawn() > 2:
 		_passage.open(_where_she_is)
+	else:        # the game has only just started, so there is no picture yet
+		_draw_curtain(1.0)
+		_fall.tween_property(%Curtain, "modulate:a", 0.0, 0.3)
+		_fall.tween_callback(%Curtain.hide)
 
 
-## On the screen that shows now, in our own units.
+## Where the rift opens on the screen that shows now, in our own units.
 func _where_she_is() -> Vector2:
 	if %Credits.visible:
 		return %Title._about.get_global_rect().get_center()
@@ -146,21 +149,6 @@ func _where_she_is() -> Vector2:
 	if %Album.visible:
 		return %Album.middle()
 	return _board.maze_rect().position + (Vector2(_play.now.pos.x, _play.now.pos.y) + Vector2(0.5, 0.4)) * _board.tile
-
-
-## stays: only the stage changes, which had no curtain before.
-func _lift_curtain(stays := false) -> void:
-	if Look.screens and not _board.still and Engine.get_frames_drawn() > 2:
-		if _fall:
-			_fall.kill()
-		%Curtain.hide()
-		_pass_through()
-		return
-	if stays:
-		return
-	_draw_curtain(1.0)
-	_fall.tween_property(%Curtain, "modulate:a", 0.0, 0.3)
-	_fall.tween_callback(%Curtain.hide)
 
 
 func _draw_curtain(dark: float) -> void:
@@ -211,7 +199,7 @@ func show_stages() -> void:
 func show_credits() -> void:
 	%Credits.open()
 	%Title.hide()
-	_lift_curtain()
+	_pass_through()
 
 
 func _all_done() -> bool:
@@ -594,18 +582,18 @@ func _show_say() -> void:
 		_say_button("Restart", _ask_restart)
 	_place_say()
 	if not was:
-		_arrive(%Say, 0.55 if now.won and Look.door else 0.0)
+		_arrive(%Say, 0.55 if now.won else 0.0)
 
 
 var _arriving: Tween
 
-## PROTOTYPE: a sheet or a panel comes softly: it fades in and grows the last bit. It can be used at once.
+## A sheet or a panel comes softly: it fades in and grows the last bit. It can be used at once.
 func _arrive(what: Control, wait := 0.0) -> void:
 	if _arriving:
 		_arriving.kill()
 	what.scale = Vector2.ONE
 	what.modulate.a = 1.0
-	if not Look.paper or _board.still:
+	if _board.still:
 		return
 	var grow := func(p: float) -> void:
 		what.pivot_offset = what.size / 2
@@ -745,7 +733,7 @@ func _open_sheet(elements: bool) -> void:
 	if not elements:
 		_fit_help()
 		_arrive(%HelpPaper)
-		if not was and Look.paper:
+		if not was and not _board.still:
 			%Help.self_modulate.a = 0.0
 			create_tween().tween_property(%Help, "self_modulate:a", 1.0, 0.18)
 		else:

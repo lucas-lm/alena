@@ -17,6 +17,7 @@ const HEAD := 64.0             ## the bar at the top
 const GAP := 14.0
 const RIM := 5.0               ## the white edge of a photo
 const UNDER := 27.0            ## for the name
+const TAPE: Array[Color] = [Color("8fc4a4"), Color("9fc3e6"), Color("e8a7a0"), Color("bfa3dc"), Color("f0cf7a"), Color("e8b48a")]
 
 var _names: Array[String] = []
 var _done: Array[bool] = []
@@ -31,9 +32,7 @@ var _scroll := ScrollContainer.new()
 var _page := Control.new()
 var _bar := Control.new()
 var _back := IconButton.new()
-var _since := 0.0                    ## PROTOTYPE: seconds since the album opened. The photos are laid down one after the other
-
-const TAPE: Array[Color] = [Color("8fc4a4"), Color("9fc3e6"), Color("e8a7a0"), Color("bfa3dc"), Color("f0cf7a"), Color("e8b48a")]
+var _since := 0.0                    ## seconds since the album opened. The photos are laid down one after the other
 
 
 func _ready() -> void:
@@ -71,13 +70,6 @@ func open(stages: Array[StageData], done: Array[bool], at: int) -> void:
 	_pick(at)
 
 
-## PROTOTYPE
-func renew() -> void:
-	_since = 9.0
-	_lay()
-	_redraw()
-
-
 ## The middle of the photo where she is.
 func middle() -> Vector2:
 	return _cards[_at].get_global_transform() * (Vector2(_cards[_at].size.x, _cards[_at].size.x) / 2) if _at < _cards.size() else size / 2
@@ -89,15 +81,16 @@ func _process(delta: float) -> void:
 		_lay()
 
 
+## Puts every photo where it is by now: it comes down on the page, turns straight and stays.
 func _lay() -> void:
 	for i in _cards.size():
 		var b := _cards[i]
-		var p := clampf((_since - 0.12 - i * 0.055) / 0.3, 0.0, 1.0) if Look.paper else 1.0
+		var p := clampf((_since - 0.12 - i * 0.055) / 0.3, 0.0, 1.0)
 		var down := 1.0 - pow(1.0 - p, 3)
 		b.pivot_offset = Vector2(b.size.x, b.size.x) / 2
 		b.modulate.a = minf(p * 2.0, 1.0)
 		b.scale = Vector2.ONE * lerpf(1.14, 1.0, down)
-		b.rotation_degrees = (1.0 - down) * 5.0 * (1 if i % 2 else -1) if Look.paper else 0.0
+		b.rotation_degrees = (1.0 - down) * 5.0 * (1 if i % 2 else -1)
 
 
 func _add_card(i: int) -> void:
@@ -227,8 +220,6 @@ func _layout() -> void:
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), PAGE)
-	if not Look.paper:
-		return
 	# the garden in brown ink along the foot of the page, and a faint grid of dots
 	for y in range(int(HEAD) + 12, int(size.y), 18):
 		for x in range(9, int(size.x), 18):
@@ -261,12 +252,12 @@ func _draw_card(n: int) -> void:
 	if here:
 		b.draw_rect(paper.grow(3), GOLD)
 	b.draw_rect(paper, PAPER)
-	if Look.paper:       # a strip of tape holds it
-		var tape := Rect2(paper.size.x / 2 - 19, -8, 38, 14)
-		b.draw_rect(tape, Color(TAPE[n % TAPE.size()], 0.92))
-		for k in 7:
-			b.draw_rect(Rect2(tape.position + Vector2(-1 if k % 2 else 0, k * 2), Vector2(1, 2)), Color(TAPE[n % TAPE.size()], 0.92))
-			b.draw_rect(Rect2(tape.position + Vector2(38, k * 2), Vector2(1 if k % 2 else 0, 2)), Color(TAPE[n % TAPE.size()], 0.92))
+	# a strip of tape holds it
+	var tape := Rect2(paper.size.x / 2 - 19, -8, 38, 14)
+	b.draw_rect(tape, Color(TAPE[n % TAPE.size()], 0.92))
+	for k in 7:
+		b.draw_rect(Rect2(tape.position + Vector2(-1 if k % 2 else 0, k * 2), Vector2(1, 2)), Color(TAPE[n % TAPE.size()], 0.92))
+		b.draw_rect(Rect2(tape.position + Vector2(38, k * 2), Vector2(1 if k % 2 else 0, 2)), Color(TAPE[n % TAPE.size()], 0.92))
 	b.draw_string(font, name_at, _names[n], HORIZONTAL_ALIGNMENT_CENTER, b.size.x + GAP, small, INK)
 
 

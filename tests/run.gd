@@ -724,6 +724,7 @@ func _run() -> void:
 		main._arrange()
 		board.still = false
 
+	await _check_motion(main)
 	await _check_tips(main)
 	_check_sceneries(main)
 	_check_bridges()
@@ -734,6 +735,62 @@ func _run() -> void:
 
 
 ## Two seconds in which she stands still.
+## What moves between two pictures: it never holds up the player, and it always ends where it should.
+func _check_motion(main: Control) -> void:
+	var play: Play = main.get_node("%Play")
+	var board: Board = main.get_node("%Board")
+	var rests := func() -> bool: return board._world.z == play.now.pos.z and not board._rift.visible and not board._halo.visible and board._world.scale == Vector2.ONE and board._world.modulate == Color.WHITE
+	check(LivingLight.KINDS.size() == Worlds.ALL.size() and WorldLayer.DUST.size() == Worlds.ALL.size(), "every world has its living light and its dust")
+	for room: Vector2 in [Vector2(192, 416), Vector2(400, 192)]:
+		for at: Vector2 in [Vector2(8, 8), room / 2, Vector2(room.x - 8, 60)]:
+			var open := Rift.opening(1.0, Rift.reach(at, room))
+			for corner: Vector2 in [Vector2.ZERO, Vector2(room.x, 0), Vector2(0, room.y), room]:
+				var d := (corner - at).abs()
+				check(d.x < open.x and d.y <= open.y * (1.0 - pow(d.x / open.x, 2)), "an open rift covers the corner %s from %s" % [corner, at])
+	board.still = false
+	main.open_stage(2)
+	await _wait(1.2)
+	check(not main._passage.visible, "the rift between two stages closes by itself")
+	check(rests.call() and not board.guided, "a stage starts at rest")
+	play.peek(2)
+	check(board._rift.visible and not play.busy, "looking opens a rift, and nothing has to wait")
+	await _wait(0.5)
+	check(board._world.z == 2 and not board._rift.visible, "then the other world fills the screen")
+	play.peek(-1)
+	check(board._rift.visible, "and letting go closes it again")
+	await _wait(0.4)
+	check(rests.call(), "until only her own world is left")
+	play.move("U")
+	await _wait(0.6)
+	check(play.now.pos.z == 0 and rests.call(), "a shift ends at rest")
+	play.undo()
+	check(play.now.pos.z == 1 and board._rift.visible and not play.busy, "Undo closes the rift, and nothing has to wait")
+	play.move("U")
+	await _wait(0.6)
+	check(play.now.pos.z == 0 and rests.call(), "a shift in the middle of that ends at rest too")
+	play.undo()
+	await _wait(0.4)
+	play.move("l")
+	await _wait(0.8)
+	check(board._world.past.size() == 1 and board._puffs.is_empty(), "her steps are remembered for the footprints, and the dust settles")
+	play.undo()
+	await _wait(0.4)
+	check(board._world.past.is_empty() and board._world.hero_at == Vector2(play.now.pos.x, play.now.pos.y), "Undo takes the footprints back, and she is where she was")
+	main.open_stage(0)
+	check(board.guided, "the guided tour has the footprints to itself")
+	for m in Rules.solve(play.maze):
+		play.move(m)
+		await _wait(0.45)
+	check(play.now.won and main.get_node("%Say").visible, "the panel can be used while she walks into the door")
+	await _wait(1.0)
+	check(board._world.hero_alpha == 0.0 and main.get_node("%Say").modulate.a == 1.0, "she is in the light, and the panel is there")
+	play.undo()
+	await _wait(0.4)
+	check(board._world.hero_alpha == 1.0, "Undo brings her back out")
+	# off the screen between two pictures, so the next checks do not see it
+	main._passage.stop()
+
+
 func _pause(tips: Tips) -> void:
 	for i in 20:
 		tips._process(0.1)

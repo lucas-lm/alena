@@ -1,6 +1,6 @@
 shader_type canvas_item;
 render_mode blend_premul_alpha;
-// PROTOTYPE: light and shadow that move slowly over the painted world. One picture of noise, read a few times, so it is cheap on a phone.
+// Light and shadow that move slowly over the painted world. One picture of noise, read a few times, so it is cheap on a phone.
 // What it adds goes into rgb, and how much it darkens into alpha.
 
 uniform sampler2D noise : filter_linear, repeat_enable;

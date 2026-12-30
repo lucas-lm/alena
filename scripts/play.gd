@@ -5,7 +5,7 @@ extends Node
 signal changed                                             ## anything to show has changed
 signal animate(from: Rules.State, dir: String, kind: String)   ## kind: "walk", "shift" or "bump"; the board calls settle() after
 signal ended
-signal went_back(from: Rules.State)                         ## PROTOTYPE: Undo was pressed; the board glides back from there
+signal went_back(from: Rules.State)                         ## Undo was pressed; the board glides back from there
 signal spotted                                             ## she has seen a new part of a big map
 
 ## Seconds per tile. Higher is slower.

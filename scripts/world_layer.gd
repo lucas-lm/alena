@@ -26,9 +26,9 @@ var face := "d"
 var flip := false
 var goal := Vector2i(-1, -1)
 var seen: Variant = null        ## the cells to show, or null for all of them
-var past: Array[Rules.State] = []   ## PROTOTYPE: her steps so far, for the footprints in the snow. Empty for none
-var own_light := false          ## PROTOTYPE: DoorLight draws the light of the door
-var puffs: Array[Dictionary] = []   ## PROTOTYPE: dust from her feet. Each: at in tiles, way, age from 0 to 1, seed
+var past: Array[Rules.State] = []   ## her steps so far, for the footprints in the snow. Empty for none
+var own_light := false          ## DoorLight draws the light of the door
+var puffs: Array[Dictionary] = []   ## dust from her feet. Each: at in tiles, way, age from 0 to 1, seed
 
 const DUST: Array[Color] = [Color("ffffff"), Color("ffffff"), Color("f3dcb0"), Color("cfd0a0"), Color("d9a88c")]
 const PRINT := Color(0.36, 0.50, 0.80)

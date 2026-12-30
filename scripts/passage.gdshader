@@ -1,5 +1,5 @@
 shader_type canvas_item;
-// PROTOTYPE: the picture of the old screen, with a rift in it through which the new one is seen.
+// The picture of the old screen, with a rift in it through which the new one is seen.
 
 uniform vec2 center;           // in our own units, like opening
 uniform vec2 opening;

@@ -30,7 +30,7 @@ The owner decides on them. ([0032](decisions/0032-one-word-for-each-thing.md))
 | **Bump** | Trying to go where it is blocked. Not a step |
 | **Swipe** | Slide a finger over the maze to walk. Keeping it down goes on, and changing its direction turns |
 | **Look** | See another world without shifting, by holding a shift button or tapping a minimap |
-| **Rift** | The opening through which another world appears |
+| **Rift** | The opening through which another world appears, and also the next screen |
 | **Open, blocked** | Whether she can be on a spot in a certain world |
 | **Lose** | What happens on spikes, or when the poison runs out. Not "die" |
 
@@ -98,6 +98,9 @@ The owner decides on them. ([0032](decisions/0032-one-word-for-each-thing.md))
 | **Landmark** | One large thing in a world, such as a pond or a cabin |
 | **Hour** | The fixed light of a world, such as dusk in the marsh |
 | **Air** | What drifts or flies: snow, leaves, butterflies, fireflies |
+| **Living light** | What drifts in the light of a world: cloud shadows, northern lights, mist, a glow. The hour stays the same |
+| **Footprints** | Her last steps in the snow. In the guided tour, the marks that lead on |
+| **Dust** | What her feet kick up |
 | **Fog** | Drifts over the swamp, only for the look |
 | **Mist** | Hides the sides of a big map on a wide screen |
 | **Arrangement** | How one world plays the song |

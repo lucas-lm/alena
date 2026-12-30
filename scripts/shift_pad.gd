@@ -22,7 +22,7 @@ var _held := 0.0
 var _peeking := false
 var _looked := false           ## this press has shown the other world, so it does not shift any more
 var _away := false
-var _world := -1               ## PROTOTYPE: her world when it was drawn last
+var _world := -1               ## her world when it was drawn last
 var _pop := 1.0                ## 0 to 1: the windows grow into place after a shift
 
 
@@ -37,7 +37,7 @@ func setup(play: Play) -> void:
 
 func _on_changed() -> void:
 	if _play.now.pos.z != _world:
-		_pop = 0.0 if Look.shift and _world >= 0 else 1.0
+		_pop = 0.0 if _world >= 0 else 1.0
 		_world = _play.now.pos.z
 	visible = _play.maze.maps.size() > 1
 	queue_redraw()

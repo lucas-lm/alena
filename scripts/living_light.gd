@@ -1,6 +1,6 @@
 class_name LivingLight
 extends ColorRect
-## PROTOTYPE: what moves in the light of a world. The hour stays the same, only clouds, northern lights, mist and glow drift.
+## What moves in the light of a world. The hour stays the same, only clouds, northern lights, mist and glow drift.
 
 const NONE := Color(0, 0, 0, 0)
 const KINDS: Array[Dictionary] = [

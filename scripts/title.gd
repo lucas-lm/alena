@@ -142,14 +142,14 @@ func _process(delta: float) -> void:
 	_front.queue_redraw()
 
 
-## The same opening as in Board._frame().
+## The same opening as in a stage.
 func _show_rift() -> void:
 	_new.visible = _opened < 1.0
 	_old.modulate = Color.WHITE.lerp(Color(0.55, 0.5, 0.62), smoothstep(0.0, 0.5, _opened)) if _new.visible else Color.WHITE
-	var reach := size.length() / ZOOM * Board.REACH
 	var rift: ShaderMaterial = _new.material
-	rift.set_shader_parameter("center", her_box().get_center() / ZOOM)
-	rift.set_shader_parameter("opening", Vector2(6.0 + reach * pow(_opened, 1.3), 1.0 + reach * pow(_opened, 2.4)))
+	var center := her_box().get_center() / ZOOM
+	rift.set_shader_parameter("center", center)
+	rift.set_shader_parameter("opening", Rift.opening(_opened, Rift.reach(center, size / ZOOM)))
 
 
 func _layout() -> void:
