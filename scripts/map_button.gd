@@ -1,6 +1,6 @@
 class_name MapButton
 extends Button
-## A small picture of one map. It floats over the maze.
+## A minimap: a small picture of one map that floats over the maze.
 
 const MARKS := { "*": Color("7cc8ee"), "~": Color("a03cb4"), "+": Color.WHITE, "x": Color("20141c"), "E": Color("ffd166") }
 

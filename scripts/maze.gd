@@ -89,7 +89,7 @@ func to_text() -> String:
 	return "@ %s\n%s" % [" ".join(names), "\n\n".join(blocks)]
 
 
-## Too large for one screen: the board follows Alena, and the small maps fill in as she looks around.
+## Too large for one screen: the board follows Alena, and the minimaps fill in as she looks around.
 func big() -> bool:
 	return maxi(width, height) > ONE_SCREEN
 

@@ -15,7 +15,7 @@ const LENS := Vector2(76, 60)   ## on a big map, looking into another world open
 
 var tile := 32.0           ## the size of a tile while playing, in our own units; main.gd picks it
 var clear := Rect2(0, 0, 390, 390)   ## the part of the screen that a map may fill; the controls float around it
-var corner := Rect2()      ## where the small maps float. On a big map they may lie over tiles, so the camera keeps her out from under them
+var corner := Rect2()      ## where the minimaps float. On a big map they may lie over tiles, so the camera keeps her out from under them
 var still := false         ## no animations
 
 var _play: Play
@@ -146,7 +146,7 @@ func _span(maze: Maze) -> Rect2:
 	var cells := Vector2(maze.width, maze.height) * WorldLayer.T
 	var least := -clear.position / _window.scale
 	var most := cells - clear.end / _window.scale
-	if maze.big():   # beside the small maps there is room for the first tile she can walk on
+	if maze.big():   # beside the minimaps there is room for the first tile she can walk on
 		least.x -= maxf(corner.end.x - clear.position.x - tile, 0) / _window.scale.x
 	var middle := (least + most) / 2
 	for i in 2:
@@ -245,7 +245,7 @@ func _fit(maze: Maze) -> void:
 	queue_redraw()
 
 
-## Where a whole map is shown large: beside the small maps or below them, whichever leaves it larger.
+## Where a whole map is shown large: beside the minimaps or below them, whichever leaves it larger.
 func _beside_corner(cells: Vector2) -> Rect2:
 	var room := clear.grow(-FRAME)
 	if not room.grow(FRAME).intersects(corner):

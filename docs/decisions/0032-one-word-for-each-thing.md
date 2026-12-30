@@ -20,6 +20,7 @@ the choices where words clashed:
 - The **introduction** is stages 1 to 5, and the **first part** is stages 1 to 6. This answers what
   [0015](0015-real-mazes-before-the-hazards.md) had left open.
 - **Shortest way**, not "shortest solution".
+- **Minimap**, not "small map". The first list had it the other way round, and the owner chose "minimap".
 
 ## Also considered
 

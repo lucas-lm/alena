@@ -47,7 +47,7 @@ Maps go from the top world to the bottom one, with a blank line between them. Th
 `sky`, `frost`, `garden`, `marsh` or `cave`. Each side is 3 to 24 tiles.
 The screen is 12 tiles across; around a smaller map its walls go on to the edges, so 12 by 12 looks best.
 With more than 12 the map scrolls: the screen follows Alena, holding a shift button opens only a small rift,
-and the small maps show just what she has seen. Tap one to see it large.
+and the minimaps show just what she has seen. Tap one to see it large.
 
 ```
 @ frost garden
@@ -113,7 +113,7 @@ GitHub Pages. It needs one setting, once: Settings > Pages > Source > **GitHub A
 | `scripts/title.gd`, `landscape.gd` | The title screen, the ending, and the worlds seen from the side behind it |
 | `scripts/stage_album.gd` | The album to pick a stage from |
 | `scripts/credits.gd` | The credits, and the licences that have to come with the game |
-| `scripts/dpad.gd`, `shift_pad.gd`, `map_button.gd`, `icon_button.gd` | The arrows, the round shift buttons, the small maps, the buttons with a pixel icon |
+| `scripts/dpad.gd`, `shift_pad.gd`, `map_button.gd`, `icon_button.gd` | The arrows, the round shift buttons, the minimaps, the buttons with a pixel icon |
 | `scripts/sound.gd`, `web_music.gd` | The music and the sounds, and how the music plays on the web |
 | `audio/` | One song in five arrangements, one for each world, and the sounds |
 | `addons/loading_screen/` | The page of the web export, which shows the loading screen, and the plugin that puts the pictures into it |

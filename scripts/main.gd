@@ -335,7 +335,7 @@ func _on_ended() -> void:
 
 const EDGE := 10.0         ## from the edge of the screen to a control, in our own units
 const BUTTON := 44.0
-const CHIP := 46.0         ## a small map, where there is room for it
+const CHIP := 46.0         ## a minimap, where there is room for it
 const LINE := 22.0         ## a line of the text above the controls
 const THUMB := 188.0       ## how far the arrows and shift buttons reach in from the side of a wide screen
 
@@ -381,7 +381,7 @@ func _layout() -> void:
 	_put(%DPad, Vector2(EDGE, bottom - %DPad.custom_minimum_size.y), %DPad.custom_minimum_size)
 	_put(%ShiftPad, Vector2(size.x - EDGE, bottom) - %ShiftPad.custom_minimum_size, %ShiftPad.custom_minimum_size)
 
-	# the small maps are a stack, like the worlds. On an upright phone it has to fit on the outer wall at the left
+	# the minimaps are a stack, like the worlds. On an upright phone it has to fit on the outer wall at the left
 	var maze := _play.maze
 	# on a big map they may lie over tiles, because the camera keeps her out from under them
 	var wall := (size.x - float(maze.width) * _board.tile) / 2 + _board.tile
@@ -426,7 +426,7 @@ func _make_maps() -> void:
 		%Maps.add_child(b)
 
 
-## The small maps hang on one cord, from the top world to the bottom one.
+## The minimaps hang on one cord, from the top world to the bottom one.
 func _draw_cord() -> void:
 	var x: float = roundf(%Maps.size.x / 2)
 	%Maps.draw_rect(Rect2(x - 3, 4, 6, %Maps.size.y - 8), IconButton.INK)
@@ -485,7 +485,7 @@ func _keys_text(maze: Maze) -> String:
 	if touch:
 		return "Tap a tile to walk there. Or swipe, or use the arrows, and hold to keep going." \
 			+ ("\nTap a round button to shift. Hold it to only look: let go, and you are back." if maze.maps.size() > 1 else "") \
-			+ ("\nTap a small map to see that world." if maze.maps.size() > 1 else "") \
+			+ ("\nTap a minimap to see that world." if maze.maps.size() > 1 else "") \
 			+ "\nAt the top right are Undo, one step at a time, and Restart."
 	return "Arrows or WASD walk, hold to keep going. " + ("E shifts to the world above, Q to the one below; hold a round button to only look. " if maze.maps.size() > 1 else "") \
 		+ "Z undoes, R restarts. Or click where to go."

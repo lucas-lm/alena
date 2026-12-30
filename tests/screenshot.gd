@@ -4,7 +4,7 @@ extends SceneTree
 ##   STAGE  a number, or "title", "stages", "credits" or "licences" for those screens
 ##   MOVES  l r u d walk, U D shift up or down; "-" for none. On the title, each letter is one shift
 ##   PART   0 to 1: stop that far into the last move, to look at an animation
-##   peek   hold the shift button to look into the next world;  map  tap the small map of her own world
+##   peek   hold the shift button to look into the next world;  map  tap the minimap of her own world
 ##   touch  lay the screen out as on a touch screen (only matters when it is wider than tall)
 
 

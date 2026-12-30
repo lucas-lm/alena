@@ -639,12 +639,12 @@ func _run() -> void:
 			_check_controls(main, "%s stage %d" % [screen, i + 1])
 			var chips := main.get_node("%Maps").get_children()
 			for n in range(1, chips.size()):
-				check(chips[n].position.y >= chips[n - 1].position.y + chips[n - 1].size.y, "%s stage %d: the small maps are a stack" % [screen, i + 1])
+				check(chips[n].position.y >= chips[n - 1].position.y + chips[n - 1].size.y, "%s stage %d: the minimaps are a stack" % [screen, i + 1])
 			if play.maze.big():
-				check(chips[0].size.x >= 44, "%s stage %d: the small maps are large enough to tap: %s" % [screen, i + 1, chips[0].size])
+				check(chips[0].size.x >= 44, "%s stage %d: the minimaps are large enough to tap: %s" % [screen, i + 1, chips[0].size])
 				play.look(play.now.pos.z)
-				check(not board.map_rect().grow(Board.FRAME - 1).intersects(main.get_node("%Maps").get_global_rect()), "%s: a map shown large is clear of the small ones" % screen)
-				# not only on the way to the door: she is never under a small map
+				check(not board.map_rect().grow(Board.FRAME - 1).intersects(main.get_node("%Maps").get_global_rect()), "%s: a map shown large is clear of the minimaps" % screen)
+				# not only on the way to the door: she is never under a minimap
 				board.still = true
 				for y in play.maze.height:
 					for x in play.maze.width:
@@ -699,7 +699,7 @@ func _run() -> void:
 		play.peek(-1)
 		check(not board._rift.visible, "letting go closes the rift")
 		play.look(1)
-		check(play.far and is_equal_approx(board._window.size.x, play.maze.width * 16.0), "a small map opens the whole map")
+		check(play.far and is_equal_approx(board._window.size.x, play.maze.width * 16.0), "a minimap opens the whole map")
 		play.walk_to(Vector2i(1, 1))
 		check(not play.far and play.now.steps == 0, "a tap goes back to her")
 		play.look(0)

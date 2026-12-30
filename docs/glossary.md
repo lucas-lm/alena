@@ -28,7 +28,7 @@ The owner decides on them. ([0032](decisions/0032-one-word-for-each-thing.md))
 | **Step** | One walk, one slide or one shift. The clock of the world counts steps. Not "move" |
 | **Slide** | Going over ice until something stops her. One step |
 | **Bump** | Trying to go where it is blocked. Not a step |
-| **Look** | See another world without shifting, by holding a shift button or tapping a small map |
+| **Look** | See another world without shifting, by holding a shift button or tapping a minimap |
 | **Rift** | The opening through which another world appears |
 | **Open, blocked** | Whether she can be on a spot in a certain world |
 | **Lose** | What happens on spikes, or when the poison runs out. Not "die" |
@@ -83,7 +83,7 @@ The owner decides on them. ([0032](decisions/0032-one-word-for-each-thing.md))
 | **Panel** | What appears when a run is won or lost |
 | **Ending** | The screen after all stages are finished |
 | **Shift button** | The round button that shifts. Texts for players say "round button". Its window is only how it looks |
-| **Small map** | One of the little pictures under the menu button, one for each world, from top to bottom. It shows that world's paths and her spot. A tap on it looks at that world. Not "minimap" |
+| **Minimap** | One of the little pictures under the menu button, one for each world, from top to bottom. It shows that world's paths and her spot. A tap on it looks at that world |
 
 ## Look and sound
 
