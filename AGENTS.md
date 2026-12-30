@@ -2,13 +2,14 @@
 
 Read `README.md` first: it has the rules of the game, the map letters and where things are.
 This file has what the code does not show.
+Use the words of `docs/glossary.md`, and add to it when something new gets a name. ([0032](docs/decisions/0032-one-word-for-each-thing.md))
 
 ## Direction
 
 - Cozy 2D pixel art puzzle game. No story and no enemies for now, only mechanics.
 - It must stay easy to create stages and to grow the game.
-- The first stage is about the shift, and the basics take five stages at most. Later ones get harder through more worlds,
-  more kinds of obstacles and bigger maps. ([0013](docs/decisions/0013-the-first-stage-is-about-the-shift.md))
+- The first stage is about the shift, and stages 1 to 5 are the introduction. Later ones get harder through more worlds,
+  more kinds of hazards and obstacles, and bigger maps. ([0013](docs/decisions/0013-the-first-stage-is-about-the-shift.md))
 - Before the first hazard come three real mazes without any, the last one bigger than the screen. ([0015](docs/decisions/0015-real-mazes-before-the-hazards.md))
 - The world moves on with her steps, not with time. ([0012](docs/decisions/0012-steps-are-the-clock.md))
 - The screen is always 12 tiles across, on an upright phone the full width. Bigger maps scroll. ([0002](docs/decisions/0002-big-maps-scroll.md), [0003](docs/decisions/0003-twelve-tiles-across.md))
@@ -116,8 +117,8 @@ Only for some tiles:
   `scripts/play.gd`, and for tiles that open or disappear also `map_button.gd` and `shift_pad.gd`.
 - **It has to remember something,** like a switch that was pressed: add it to `State` in `scripts/rules.gd`, copy it in `step()`,
   **and include it in `_id()`**. If `_id()` misses it, nothing crashes, but the solver mixes up different situations and can
-  give a wrong shortest solution or call a stage impossible. More to remember also makes the solver slower.
-- **It costs more than one step:** `solve()` finds the fewest moves and assumes that each move is one step, so it needs changing too.
+  give a wrong shortest way or call a stage impossible. More to remember also makes the solver slower.
+- **It costs more than one step:** `solve()` assumes that everything she does is one step, so it needs changing too.
 
 Try a new tile in its own stage.
 

@@ -36,6 +36,7 @@ Each file here is one decision about Alena, whether about the game, its look or 
 | [0029](0029-credits-from-the-title-screen.md) | The credits open from the title screen | Accepted |
 | [0030](0030-no-keys-and-doors.md) | No keys and doors at all | Accepted |
 | [0031](0031-no-stage-builder-in-the-game.md) | No stage builder in the game | Accepted |
+| [0032](0032-one-word-for-each-thing.md) | One word for each thing | Accepted |
 
 ## When to write one
 

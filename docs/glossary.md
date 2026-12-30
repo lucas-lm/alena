@@ -1,0 +1,110 @@
+# Glossary
+
+The words we use for Alena, in the docs, in the code and in the game. One word for each thing, and one thing for each word.
+The owner decides on them. ([0032](decisions/0032-one-word-for-each-thing.md))
+
+## The structure
+
+| Term | Meaning |
+|---|---|
+| **Stage** | One puzzle to finish, with a title, a hint and a maze. Not "level" |
+| **Maze** | Everything she can move through in a stage: all its worlds together |
+| **World** | One layer of the maze, with its own look: sky, frost, garden, marsh or cave |
+| **Map** | The tiles of one world, written as text |
+| **Stack** | The worlds of a stage in their fixed order, from top to bottom |
+| **Neighbouring world** | The world right above or below hers |
+| **Tile** | One square of a map, and what is on it |
+| **Spot** | Her place on the map, which stays the same in every world |
+| **Big map** | More than 12 tiles on a side, so it scrolls |
+| **Introduction** | Stages 1 to 5 |
+| **First part** | Stages 1 to 6 |
+
+## What she does
+
+| Term | Meaning |
+|---|---|
+| **Walk** | Go to the next tile in one of four directions |
+| **Shift** | A neighbouring world replaces the one around her |
+| **Step** | One walk, one slide or one shift. The clock of the world counts steps. Not "move" |
+| **Slide** | Going over ice until something stops her. One step |
+| **Bump** | Trying to go where it is blocked. Not a step |
+| **Look** | See another world without shifting, by holding a shift button or tapping a small map |
+| **Rift** | The opening through which another world appears |
+| **Open, blocked** | Whether she can be on a spot in a certain world |
+| **Lose** | What happens on spikes, or when the poison runs out. Not "die" |
+
+## Tiles
+
+| Term | Meaning |
+|---|---|
+| **Hazard** | A tile that can hurt her or take control away: ice, poison and spikes |
+| **Obstacle** | A tile that only blocks her: a wall, water or a cliff |
+| **Floor** | Safe ground |
+| **Wall** | Blocks her. Looks like clouds, pines, a hedge, mushrooms or rock |
+| **Start** | Where she wakes up |
+| **Exit** | The goal of the stage. It looks like a glowing door, and hints call it that |
+| **Water** | Blocks her, but she can see across. A swamp in the marsh, lava in the cave |
+| **Cliff** | Blocks her like water. She cannot fall in |
+| **Bridge** | Safe tiles over water or a cliff |
+| **Broken bridge** | A bridge that stops partway. The next piece may be in a neighbouring world |
+| **Ridge** | The cave's kind of bridge, made of rock |
+| **Ice** | A hazard: she slides on it |
+| **Poison** | A hazard: six steps to reach a herb or the exit |
+| **Herb** | Cures poison, and can be used again |
+| **Spikes** | A hazard: down for two steps, up for one |
+
+## Making stages
+
+| Term | Meaning |
+|---|---|
+| **Path** | Connected tiles that she can walk on |
+| **Dead end** | A path that leads nowhere |
+| **Segment** | A short line of tiles, cut off from the rest of its world |
+| **Hole** | One open tile with walls all around |
+| **River** | Water that runs through a stage and divides it |
+| **Bank** | The ground on one side of a river or cliff |
+| **Crossing** | A place to get over a river or cliff |
+| **Shortest way** | The solution with the fewest steps |
+
+## Playing and screens
+
+| Term | Meaning |
+|---|---|
+| **Run** | One try at a stage, from the start to the exit or a restart |
+| **Undo** | Take back one step |
+| **Restart** | Begin again during a run. It asks first |
+| **Replay** | Play a finished stage again |
+| **Title screen** | The first screen, with the landscapes |
+| **Album** | Where stages are picked. Each one is a photo |
+| **Pause menu** | Resume, Guide, Sound, Quit |
+| **Guide** | The explanations: the hint, the tiles and the controls |
+| **Hint** | The short text of a stage, shown before her first step |
+| **Note** | A short message during play, such as "Blocked by a hedge" |
+| **Panel** | What appears when a run is won or lost |
+| **Ending** | The screen after all stages are finished |
+| **Shift button** | The round button that shifts. Texts for players say "round button". Its window is only how it looks |
+| **Small map** | One of the little pictures under the menu button, one for each world, from top to bottom. It shows that world's paths and her spot. A tap on it looks at that world. Not "minimap" |
+
+## Look and sound
+
+| Term | Meaning |
+|---|---|
+| **Scenery** | The painted picture of a map: paths, walls and what stands among them |
+| **Landscape** | A world seen from the side, on the title screen and in the ending |
+| **Landmark** | One large thing in a world, such as a pond or a cabin |
+| **Hour** | The fixed light of a world, such as dusk in the marsh |
+| **Air** | What drifts or flies: snow, leaves, butterflies, fireflies |
+| **Fog** | Drifts over the swamp, only for the look |
+| **Mist** | Hides the sides of a big map on a wide screen |
+| **Arrangement** | How one world plays the song |
+
+## How we work
+
+| Term | Meaning |
+|---|---|
+| **Owner** | The one who decides |
+| **Player** | Whoever plays. "She" is always Alena |
+| **Prototype** | Something to try before it is accepted |
+| **Decision** | A numbered record of what was decided and why |
+| **Playable page** | The owner's private page for trying prototypes |
+| **Public page** | The game on GitHub Pages, always the same as `main` |

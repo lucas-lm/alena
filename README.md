@@ -36,7 +36,7 @@ A map is text, one letter per tile:
 | `S` | Start | Exactly one per stage |
 | `E` | Exit | Exactly one per stage |
 | `*` | Ice | She slides until something stops her. Shifting onto it is safe |
-| `~` | Poison | Six moves left to find a herb or the exit |
+| `~` | Poison | Six steps left to find a herb or the exit |
 | `+` | Herb | Cures poison, and can be used again |
 | `x` | Spikes | Down for two steps, up for one |
 | `w` | Water | Blocks walking and shifting, but one can see across. At the edge of the map it flows on. A swamp in the marsh, lava in the cave |
@@ -61,7 +61,7 @@ and the small maps show just what she has seen. Tap one to see it large.
 ```
 
 1. Right-click `stages/` > Create New > Resource > `StageData`, and fill in the map in the inspector.
-2. Press **Check stage**. It says whether the stage can be solved, and fills in the shortest solution.
+2. Press **Check stage**. It says whether the stage can be solved, and fills in the steps of the shortest way.
 3. Open `main.tscn`, select `Main`, and drag the file into **Stages**. It gets its photo in the album by itself.
 
 ## Change things
@@ -121,6 +121,7 @@ GitHub Pages. It needs one setting, once: Settings > Pages > Source > **GitHub A
 | `tools/sound.py` | Composes the music and makes all the sounds |
 | `tests/` | The tests, and a script that takes screenshots |
 | `.github/workflows/web.yml` | Tests every pull request and publishes `main` on GitHub Pages |
+| `docs/glossary.md` | The words we use, and what they mean |
 | `docs/decisions/` | What was decided about the game, and why |
 
 Fonts: Pixelify Sans and Atkinson Hyperlegible, both under the SIL Open Font License (see `fonts/`).
