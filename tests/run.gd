@@ -764,7 +764,7 @@ func _check_tips(main: Control) -> void:
 	var ways := [
 		[["", "Reach the door", "walk", 0], ["l", "Swap the world", "U", 0], ["lu", "Blocked here", "walk", 2], ["U", "Walk past the hedge", "walk", 4],
 			["Urr", "Walk past the hedge", "walk", 2], ["Urrr", "Now shift back", "D", 0], ["UrrrD", "", "", 0], ["lUD", "Swap the world", "U", 0], ["UrrrrD", "", "", 0]],
-		[["", "A stack of worlds", "D", 0], ["D", "One by one", "", 0], ["Drr", "One by one", "", 0], ["DU", "", "", 0], ["DrD", "", "", 0], ["DrDrU", "", "", 0]]]
+		[["", "A stack of worlds", "D", 0], ["D", "No skipping worlds", "", 0], ["Drr", "No skipping worlds", "", 0], ["DU", "", "", 0], ["DrD", "", "", 0], ["DrDrU", "", "", 0]]]
 	for screen: Vector2i in [Vector2i(360, 640), Vector2i(390, 664), Vector2i(1080, 2340), Vector2i(844, 390), Vector2i(667, 375), Vector2i(768, 1024), Vector2i(800, 800), Vector2i(1000, 760)]:
 		main.touch = screen != Vector2i(1000, 760)
 		root.size = screen
@@ -792,6 +792,9 @@ func _check_tips(main: Control) -> void:
 				for c in _controls(main):
 					if box != tips.arrow or c.name not in ["DPad", "ShiftPad"]:
 						check(not box.intersects(c.get_global_rect()), "%s %s is not covered: %s" % [what, c.name, box])
+			if tips.tip.goal in ["maps", "skip"]:
+				for box: Rect2 in [inside, main.get_node("%Maps").get_global_rect(), tips.card]:
+					check(tips._second != null and not tips._second_at.intersects(box), "%s the arrow beside the small maps has room: %s, %s" % [what, tips._second_at, box])
 			# the arrow may use the empty corners of the controls, but not lie on a button
 			var arrows: DPad = main.get_node("%DPad")
 			var pad: ShiftPad = main.get_node("%ShiftPad")

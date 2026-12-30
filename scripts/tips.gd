@@ -20,7 +20,8 @@ const NOTHING := { "say": "", "more": "", "keys": "", "use": "", "goal": "" }
 var on := false                ## this stage has tips
 var touch := false             ## speak of fingers, not of keys
 var tip := NOTHING             ## what to show now: "say" and "more" are the words, "keys" are drawn as keys
-                               ## "use" is the control: "walk", or "U" or "D" for a shift button. "goal" is a second thing to point at: "door" or "maps"
+                               ## "use" is the control: "walk", or "U" or "D" for a shift button. "goal" is a second thing to show: an arrow at the "door"
+                               ## or at the small "maps", or a crossed out one that would "skip" a world
 var card := Rect2()            ## where the words are
 var arrow := Rect2()           ## where the arrow to the control is; empty without one
 var tip_of_arrow := Vector2.ZERO
@@ -47,6 +48,7 @@ var _push := Vector2.ZERO      ## where it drifts
 var _second: ImageTexture      ## the one to the goal, and where it is
 var _second_at := Rect2()
 var _second_push := Vector2.ZERO
+var _cross := Vector2.ZERO     ## where a skipped world is crossed out
 
 
 func _init() -> void:
@@ -184,7 +186,7 @@ func _one_by_one() -> Dictionary:
 	if _done.has("passed"):
 		return NOTHING
 	if deep > 0:
-		return _say("One by one", "She can only go one world up or down.", "")
+		return _say("No skipping worlds", "She goes one up or one down at a time.", "", "", "skip")
 	if _done.has("shift"):
 		return NOTHING
 	if _done.has("look"):
@@ -277,9 +279,20 @@ func _place() -> void:
 	elif _shown.goal == "maps":      # the small maps, which stand like the worlds
 		var at := Vector2(_maps.position.x + _maps.size.x + 10, _maps.position.y + _maps.size.y / 2)
 		var drawn := _draw_arrow(at + Vector2(54, -38), at + Vector2(48, 0), at)
-		_second_push = Vector2.LEFT
 		_second = drawn[0]
 		_second_at = drawn[1]
+		_second_push = Vector2.LEFT
+	elif _shown.goal == "skip":      # from the top world past the others to the bottom one
+		var x := _maps.position.x + _maps.size.x + 10
+		var chip := (_maps.get_child(0) as Control).size.y / 2
+		var from := Vector2(x, _maps.position.y + chip)
+		var to := Vector2(x, _maps.position.y + _maps.size.y - chip)
+		var bend := Vector2(x + 76, (from.y + to.y) / 2)
+		var drawn := _draw_arrow(from, bend, to)
+		_second = drawn[0]
+		_second_at = drawn[1]
+		_second_push = Vector2.ZERO
+		_cross = Vector2(x + 38, bend.y)
 	var room := minf(size_of_screen().x - 20, 420)
 	var box := Vector2(maxf(_wide_as(_big(), _shown.say, BIG), minf(_wide_as(_small(), _shown.more, SMALL), room - 32)) + 32, 0)
 	box.y = 12 + 36 + _small().get_multiline_string_size(_shown.more, HORIZONTAL_ALIGNMENT_CENTER, box.x - 32, SMALL).y + 12
@@ -372,6 +385,10 @@ func _draw_marks() -> void:
 		return
 	if _second:
 		_marks.draw_texture_rect(_second, Rect2(_second_at.position + _second_push * nudge, _second_at.size), false)
+	if _shown.goal == "skip":
+		for line: Array in [[PLUM, 9.0, 10.5], [Color("e0301e"), 5.0, 9.0]]:      # the same cross as on a blocked shift button
+			for way: Vector2 in [Vector2(1, 1), Vector2(1, -1)]:
+				_marks.draw_line(_cross - way * line[2], _cross + way * line[2], line[0], line[1], true)
 	for i in range(1, _trail.size()):      # footprints, darker one after the other, as if somebody walked there
 		var way := Vector2(_trail[i] - _trail[i - 1])
 		var dark := 0.35 + 0.4 * pow(0.5 + 0.5 * cos(_clock * 2.6 - i * 0.9), 2)
