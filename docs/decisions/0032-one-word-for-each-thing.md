@@ -24,7 +24,8 @@ the choices where words clashed:
 
 ## Also considered
 
-"Real maze" as a term of its own. The owner took it out; the reason was not given.
+- "Real maze" as a term of its own. The owner took it out; the reason was not given.
+- Another word for "stage": maze, trail, outing, puzzle, level or chapter. The owner looked at them and kept "stage"; the reason was not given.
 
 ## What follows
 
