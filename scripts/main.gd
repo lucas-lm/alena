@@ -44,8 +44,10 @@ func _ready() -> void:
 	%AskYes.pressed.connect(func() -> void:
 		%Help.hide()
 		_play.restart())
-	%SoundButton.pressed.connect(_set_sound.bind(true))
-	%Title.sound_pressed.connect(_set_sound.bind(true))
+	%AudioButton.pressed.connect(_show_audio)
+	%Title.sound_pressed.connect(_show_audio)
+	%MusicVolume.changed.connect(_on_volume.bind(%MusicVolume, "music"))
+	%SoundVolume.changed.connect(_on_volume.bind(%SoundVolume, "sounds"))
 	%Title.play_pressed.connect(func() -> void: open_stage(_next_stage()))
 	%Title.stages_pressed.connect(show_stages)
 	%Title.home_pressed.connect(show_title)
@@ -55,7 +57,7 @@ func _ready() -> void:
 	%Album.closed.connect(show_title)
 	_on_paper(%ElementsBack, true)
 	%ToElements.pressed.connect(_show_elements)
-	%ElementsBack.pressed.connect(_show_help)
+	%ElementsBack.pressed.connect(_leave_page)
 	%ToTitle.pressed.connect(show_title)
 	%Menu.pressed.connect(_show_help)
 	%CloseHelp.pressed.connect(%Help.hide)
@@ -71,7 +73,7 @@ func _ready() -> void:
 		if b != %Undo:
 			b.pressed.connect(_sound.say.bind("tap"))
 	%Title.entered.connect(_sound.music)
-	_set_sound(false)
+	_load_volumes()
 	if _first_stage() < 0:
 		show_title()
 	else:
@@ -159,7 +161,7 @@ func show_title() -> void:
 	_make_maps()
 	_layout()
 	_refresh()
-	%Title.open(not _best.has_section("steps") and not _best.has_section_key("game", "last"), "%d  %s" % [stage + 1, stages[stage].title], _sound.on)
+	%Title.open(not _best.has_section("steps") and not _best.has_section_key("game", "last"), "%d  %s" % [stage + 1, stages[stage].title])
 
 
 ## Opened from the title screen only: in a stage, the way on is the next stage.
@@ -198,14 +200,29 @@ func _next_stage() -> int:
 	return maxi(last, 0)
 
 
-## Remembers the choice. It is for the music and the sounds, and they are on until the player turns them off.
-func _set_sound(turn: bool) -> void:
-	_sound.on = _best.get_value("game", "sound", true) != turn
-	%SoundButton.text = "Sound: on" if _sound.on else "Sound: off"
-	%Title.set_sound(_sound.on)
-	if turn:
-		_best.set_value("game", "sound", _sound.on)
-		_best.save(records)
+## The music and the sounds are on and at full volume until the player changes them.
+func _load_volumes() -> void:
+	var usual: bool = _best.get_value("game", "sound", true)      # there was one switch for both before 2026-12-30
+	for bar: Array in [[%MusicVolume, "music"], [%SoundVolume, "sounds"]]:
+		bar[0].put(clampi(_best.get_value("game", bar[1], Sound.STEPS), 0, Sound.STEPS), _best.get_value("game", bar[1] + "_on", usual))
+	_use_volumes()
+
+
+func _use_volumes() -> void:
+	_sound.music_volume = %MusicVolume.volume if %MusicVolume.on else 0
+	_sound.sound_volume = %SoundVolume.volume if %SoundVolume.on else 0
+	%Title.set_sound(_sound.music_volume + _sound.sound_volume > 0)
+
+
+## what: "music" or "sounds", as in the records. A footstep tells how loud the sounds are now.
+func _on_volume(bar: VolumeBar, what: String) -> void:
+	var moved: bool = bar.volume != _best.get_value("game", what, Sound.STEPS)
+	_use_volumes()
+	if moved and bar == %SoundVolume:
+		_sound.step(Sound.KINDS[maxi(_sound.world, 0)])
+	_best.set_value("game", what, bar.volume)
+	_best.set_value("game", what + "_on", bar.on)
+	_best.save(records)
 
 
 func open_stage(n: int) -> void:
@@ -603,7 +620,7 @@ func _show_help() -> void:
 	%HelpTitle.text = "Paused"
 	_options = %MenuBox
 	_pick_option(0)
-	_open_sheet(false)
+	_open_sheet(_options)
 
 
 ## Restarting loses the steps for good, so it asks first, unless there is nothing to lose.
@@ -618,7 +635,7 @@ func _ask_restart() -> void:
 	%AskText.text = "You will lose your progress in this stage.\nAre you sure?"
 	_options = %AskBox
 	_pick_option(0)
-	_open_sheet(false)
+	_open_sheet(_options)
 
 
 func _pick_option(n: int) -> void:
@@ -631,9 +648,20 @@ func _help_input(event: InputEvent) -> void:
 	var yes := event.is_action_pressed("ui_accept")
 	var back := event.is_action_pressed("ui_cancel")
 	var way := int(event.is_action_pressed("walk_down", true)) - int(event.is_action_pressed("walk_up", true))
-	if %HelpTiles.visible:
+	if %AudioBox.visible:
+		var bar: VolumeBar = [%MusicVolume, %SoundVolume, null][_option]
+		var more := int(event.is_action_pressed("walk_right", true)) - int(event.is_action_pressed("walk_left", true))
+		if back or yes and bar == null:
+			_leave_page()
+		elif yes:
+			bar.flip()
+		elif more != 0 and bar:
+			bar.nudge(more)
+		elif way != 0:
+			_pick_volume(_option + way)
+	elif %HelpTiles.visible:
 		if yes or back:
-			_show_help()
+			_leave_page()
 		%HelpScroll.scroll_vertical += way * 60
 	elif back:
 		%Help.hide()
@@ -643,9 +671,33 @@ func _help_input(event: InputEvent) -> void:
 		_pick_option(_option + way)
 
 
-## The second page of the menu: the text about this stage, and what each tile in it does.
+## A page of the menu, which the title screen opens too: how loud the music and the sounds are.
+func _show_audio() -> void:
+	%HelpTitle.text = "Audio"
+	_pick_volume(0)
+	_open_sheet(%AudioBox)
+
+
+## What the keys change: the music, the sounds, or the button below them. Fingers do not need to see which one it is.
+func _pick_volume(n: int) -> void:
+	_option = clampi(n, 0, 2)
+	%MusicVolume.picked = _option == 0 and not touch
+	%SoundVolume.picked = _option == 1 and not touch
+	_on_paper(%ElementsBack, _option == 2 or touch)
+
+
+## Back from a page to the menu, or to the title screen.
+func _leave_page() -> void:
+	if _titled:
+		%Help.hide()
+	else:
+		_show_help()
+
+
+## Another page of the menu: the text about this stage, and what each tile in it does.
 func _show_elements() -> void:
 	%HelpTitle.text = "Guide"
+	_on_paper(%ElementsBack, true)
 	%AboutTitle.text = stages[stage].title
 	%AboutText.text = stages[stage].hint
 	for c in %HelpTiles.get_children():
@@ -668,17 +720,20 @@ func _show_elements() -> void:
 		row.add_child(icon)
 		row.add_child(text)
 		%HelpTiles.add_child(row)
-	_open_sheet(true)
+	_open_sheet(%HelpTiles)
 
 
-func _open_sheet(elements: bool) -> void:
-	%MenuBox.visible = not elements and _options == %MenuBox
-	%AskBox.visible = not elements and _options == %AskBox
+## page: %MenuBox, %AskBox, %AudioBox or %HelpTiles.
+func _open_sheet(page: Control) -> void:
+	var elements := page == %HelpTiles
+	%MenuBox.visible = page == %MenuBox
+	%AskBox.visible = page == %AskBox
+	%AudioBox.visible = page == %AudioBox
 	%AskText.visible = %AskBox.visible
 	%HelpTiles.visible = elements
 	%About.visible = elements and %AboutText.text != ""
 	%Keys.visible = elements
-	%ElementsBack.visible = elements
+	%ElementsBack.visible = elements or page == %AudioBox
 	%HelpScroll.scroll_vertical = 0
 	%Help.show()
 	if not elements:
@@ -695,5 +750,5 @@ func _open_sheet(elements: bool) -> void:
 ## The sheet is as high as what is on it, and the middle scrolls if that is more than the screen.
 func _fit_help() -> void:
 	var elements: bool = %HelpTiles.visible
-	var rest := 160.0 if elements else 100.0       # the heading, the edges and the button below
+	var rest := 160.0 if %ElementsBack.visible else 100.0       # the heading, the edges and the button below
 	%HelpScroll.custom_minimum_size = Vector2(minf(size.x - 60, 360 if elements else 270), minf(%HelpList.get_combined_minimum_size().y, size.y - rest))

@@ -1,6 +1,6 @@
 # 0028: One song, and every world plays it in its own way
 
-- Status: Accepted
+- Status: Accepted, but the one switch became two volumes and two switches with [0034](0034-music-and-sound-effects-apart.md)
 - Date: 2026-12-29
 
 ## Why
