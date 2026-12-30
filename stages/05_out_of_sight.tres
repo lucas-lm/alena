@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 title = "Out of sight"
-hint = "This maze is bigger than the screen. The small maps fill in as you walk: tap one to see what you have found."
+hint = "This maze is bigger than the screen. The minimaps fill in as you walk: tap one to see what you have found."
 map = "@ frost garden marsh
 #################
 #####...#.....###

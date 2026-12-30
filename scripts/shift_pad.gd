@@ -93,8 +93,6 @@ func _draw() -> void:
 		# what waits there, unless it is plain ground
 		var zoom := s.z / 43.0 * 1.6
 		var tile := _play.maze.at(p)
-		if _play.now.key and tile in "kD":
-			tile = "."
 		if tile not in ".S":
 			Worlds.draw_icon(self, tile, (at + Vector2(-8, -14) * zoom).round(), zoom, w)
 		if shut and not _play.now.over():

@@ -1,6 +1,6 @@
 # 0007: The stages are photos in an album
 
-- Status: Accepted
+- Status: Accepted, but the last, empty place is gone with [0031](0031-no-stage-builder-in-the-game.md)
 - Date: 2026-12-27
 
 ## Why

@@ -6,12 +6,12 @@ Each file here is one decision about Alena, whether about the game, its look or 
 | Nr. | Decision | Status |
 |---|---|---|
 | [0001](0001-the-world-shifts-not-alena.md) | The world shifts, not Alena | Accepted |
-| [0002](0002-big-maps-scroll.md) | Big maps scroll | Accepted |
+| [0002](0002-big-maps-scroll.md) | Big maps scroll | Accepted, changed in part by 0031 |
 | [0003](0003-twelve-tiles-across.md) | Always 12 tiles across | Accepted |
-| [0004](0004-no-keys-and-doors-for-now.md) | No keys and doors for now | Accepted, for now |
+| [0004](0004-no-keys-and-doors-for-now.md) | No keys and doors for now | Replaced by 0030 |
 | [0005](0005-full-screen-world.md) | The world fills the screen, the controls float over it | Accepted |
 | [0006](0006-a-smooth-shift.md) | The shift is one smooth opening | Accepted |
-| [0007](0007-stages-in-a-photo-album.md) | The stages are photos in an album | Accepted |
+| [0007](0007-stages-in-a-photo-album.md) | The stages are photos in an album | Accepted, changed in part by 0031 |
 | [0008](0008-a-short-pause-menu.md) | A short pause menu, with the guide on its own page | Accepted, changed in part by 0009 |
 | [0009](0009-stages-only-from-the-title-screen.md) | Stages are picked only from the title screen | Accepted, changed in part by 0018 |
 | [0010](0010-landscapes-on-the-title-screen.md) | The title screen shows the worlds as landscapes | Accepted |
@@ -34,6 +34,9 @@ Each file here is one decision about Alena, whether about the game, its look or 
 | [0027](0027-bridges-of-their-world.md) | Every world has its own kind of bridge | Accepted |
 | [0028](0028-one-song-for-all-worlds.md) | One song, and every world plays it in its own way | Accepted |
 | [0029](0029-credits-from-the-title-screen.md) | The credits open from the title screen | Accepted |
+| [0030](0030-no-keys-and-doors.md) | No keys and doors at all | Accepted |
+| [0031](0031-no-stage-builder-in-the-game.md) | No stage builder in the game | Accepted |
+| [0032](0032-one-word-for-each-thing.md) | One word for each thing | Accepted |
 
 ## When to write one
 

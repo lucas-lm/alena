@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 title = "All the way down"
-hint = "A new world: the marsh. The door is down in the cave, at the very bottom. Tap a small map to look for it."
+hint = "A new world: the marsh. The door is down in the cave, at the very bottom. Tap a minimap to look for it."
 map = "@ frost garden marsh cave
 ###########
 #.......###
