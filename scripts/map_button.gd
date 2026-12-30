@@ -7,7 +7,6 @@ const MARKS := { "*": Color("7cc8ee"), "~": Color("a03cb4"), "+": Color.WHITE, "
 var maze: Maze
 var z := 0
 var state: Rules.State
-var seen: Variant = null   ## the cells to show, or null for all of them
 var here := false
 var shown := false
 var detail := ""           ## what waits there
@@ -31,12 +30,8 @@ func _draw() -> void:
 	var q := side / maxi(maze.width, maze.height)
 	at += (Vector2(side, side) - Vector2(maze.width, maze.height) * q) / 2
 	var world: Dictionary = Worlds.ALL[maze.worlds[z]]
-	if seen != null:
-		draw_rect(Rect2(at, Vector2(maze.width, maze.height) * q), Color("1a1420"))
 	for y in maze.height:
 		for x in maze.width:
-			if seen != null and not seen.has(Vector2i(x, y)):
-				continue
 			var c: String = maze.maps[z][y][x]
 			var r := Rect2(at + Vector2(x, y) * q, Vector2(q, q))
 			draw_rect(r, { "#": world.wall, "w": world.water, "v": world.back.darkened(0.45), "=": world.wood }.get(c, world.floor))

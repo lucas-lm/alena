@@ -27,7 +27,6 @@ var pose := 0                   ## 0 standing, 1 and 2 walking
 var face := "d"
 var flip := false
 var goal := Vector2i(-1, -1)
-var seen: Variant = null        ## the cells to show, or null for all of them
 var past: Array[Rules.State] = []   ## her steps so far, for the footprints in the snow. Empty for none
 var own_light := false          ## DoorLight draws the light of the door
 var puffs: Array[Dictionary] = []   ## dust from her feet. Each: at in tiles, way, age from 0 to 1, seed
@@ -44,13 +43,7 @@ func _draw() -> void:
 		return
 	var w: int = maze.worlds[z]
 	if scenery:
-		var picture := scenery.get_texture()
-		if seen == null:
-			draw_texture_rect(picture, Rect2(scenery.part.position * T, scenery.part.size * T), false)
-		else:
-			draw_rect(Rect2(0, 0, maze.width * T, maze.height * T), Color("1a1420"))
-			for cell: Vector2i in seen:
-				draw_texture_rect_region(picture, Rect2(cell * T, Vector2(T, T)), Rect2((cell - scenery.part.position) * Scenery.T, Vector2(Scenery.T, Scenery.T)))
+		draw_texture_rect(scenery.get_texture(), Rect2(scenery.part.position * T, scenery.part.size * T), false)
 	if scenery:
 		_draw_fog()
 	if LANTERN[w] > 0.0 and state.pos.z == z:
@@ -60,16 +53,12 @@ func _draw() -> void:
 	_draw_puffs(w)
 	for y in maze.height:
 		for x in maze.width:
-			if _shown(x, y) and maze.maps[z][y][x] not in "#.=v":
+			if maze.maps[z][y][x] not in "#.=v":
 				_draw_tile(w, x, y)
 		if hero and roundi(hero_at.y) == y:
 			_draw_hero()
 	if goal.x >= 0:
 		draw_rect(Rect2(goal * T + Vector2i(2, 2), Vector2(T - 4, T - 4)), Color("fff6e0"), false, 1.0)
-
-
-func _shown(x: int, y: int) -> bool:
-	return seen == null or seen.has(Vector2i(x, y))
 
 
 func _draw_lamp(at: Vector2, big: float, color: Color) -> void:
@@ -129,8 +118,6 @@ func _draw_bubble(x: int, y: int, n: int) -> void:
 ## Low fog over the swamp. It drifts to and fro by dots, and stays away from everything she can walk on.
 func _draw_fog() -> void:
 	for cell: Vector2i in scenery.fog:
-		if not _shown(cell.x, cell.y):
-			continue
 		var n := hash(cell)
 		var way := Vector2(sin(flow * 0.11 + n % 7) * 7.0, sin(flow * 0.07 + n % 5) * 1.5)
 		var at := (((Vector2(cell) + Vector2(0.5, 0.5)) * T + way - Vector2(48, 16)) * 2.0).round() / 2.0

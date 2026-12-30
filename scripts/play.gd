@@ -6,7 +6,6 @@ signal changed                                             ## anything to show h
 signal animate(from: Rules.State, dir: String, kind: String)   ## kind: "walk", "shift" or "bump"; the board calls settle() after
 signal ended
 signal went_back(from: Rules.State)                         ## Undo was pressed; the board glides back from there
-signal spotted                                             ## she has seen a new part of a big map
 
 ## Seconds per tile. Higher is slower.
 @export_range(0.05, 0.5, 0.005) var step_time := 0.14
@@ -26,7 +25,6 @@ var far := false           ## big maps only: looking at a whole map from above
 var busy := false          ## an animation is running
 var pace := 0.14           ## seconds per tile for the step she is taking
 
-var _seen: Array[Dictionary] = []   ## big maps only: the cells she has seen, for each map
 var _held := ""
 var _wait := 0.0           ## time until the held direction walks again
 var _queue := ""
@@ -35,10 +33,6 @@ var _route := ""
 
 func open(m: Maze) -> void:
 	maze = m
-	_seen.clear()
-	if maze.big():
-		for z in maze.maps.size():
-			_seen.append({})
 	restart()
 
 
@@ -84,27 +78,10 @@ func look(z: int) -> void:
 	if maze.big():
 		far = not (far and view == z)
 		view = z if far else now.pos.z
-		note = "What you have seen so far. Tap to go back." if far else ""
+		note = "The whole map. Tap to go back." if far else ""
 	else:
 		view = now.pos.z if view == z else z
 	changed.emit()
-
-
-## The cells of map z that she has seen, or null when nothing is hidden.
-func seen(z: int) -> Variant:
-	return _seen[z] if z < _seen.size() else null
-
-
-## Remember these cells of map z. Undo and restart do not forget them.
-func see(z: int, cells: Array[Vector2i]) -> void:
-	if z >= _seen.size():
-		return
-	var before := _seen[z].size()
-	for c in cells:
-		if maze.has(Vector3i(c.x, c.y, z)):
-			_seen[z][c] = true
-	if _seen[z].size() > before:
-		spotted.emit()
 
 
 ## A finger or key goes down. Quick presses queue up; holding keeps walking, but only over safe tiles.

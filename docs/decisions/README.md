@@ -6,7 +6,7 @@ Each file here is one decision about Alena, whether about the game, its look or 
 | Nr. | Decision | Status |
 |---|---|---|
 | [0001](0001-the-world-shifts-not-alena.md) | The world shifts, not Alena | Accepted |
-| [0002](0002-big-maps-scroll.md) | Big maps scroll | Accepted, changed in part by 0031 |
+| [0002](0002-big-maps-scroll.md) | Big maps scroll | Accepted, changed in part by 0031 and 0037 |
 | [0003](0003-twelve-tiles-across.md) | Always 12 tiles across | Accepted |
 | [0004](0004-no-keys-and-doors-for-now.md) | No keys and doors for now | Replaced by 0030 |
 | [0005](0005-full-screen-world.md) | The world fills the screen, the controls float over it | Accepted |
@@ -41,6 +41,7 @@ Each file here is one decision about Alena, whether about the game, its look or 
 | [0034](0034-music-and-sound-effects-apart.md) | Music and sound effects each have a volume and a switch | Accepted |
 | [0035](0035-everything-moves-softly.md) | Everything moves softly | Accepted |
 | [0036](0036-the-rift-opens-tile-by-tile.md) | The rift opens tile by tile | Accepted |
+| [0037](0037-big-maps-hide-nothing.md) | Big maps hide nothing | Accepted |
 
 ## When to write one
 

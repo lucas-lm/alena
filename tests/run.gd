@@ -672,7 +672,7 @@ func _run() -> void:
 	await _wait(0.1)
 	main._arrange()
 
-	# a big map scrolls: she stays on screen, and what she has seen is remembered
+	# a big map scrolls: she stays on screen, and looking shows the same part of the other world
 	for n: int in main.stages.size():
 		if not Maze.parse(main.stages[n].map).big():
 			continue
@@ -680,9 +680,6 @@ func _run() -> void:
 		main.open_stage(n)
 		await process_frame
 		await process_frame
-		var cells: int = play.seen(1).size()
-		check(cells > 0 and cells < play.maze.width * play.maze.height, "a big map starts partly unseen, saw %d" % cells)
-		check(play.seen(0).is_empty(), "the other world starts unseen")
 		var view := Rect2(Vector2.ZERO, board._window.size)
 		for m in Rules.solve(play.maze):
 			play.move(m)
@@ -692,16 +689,20 @@ func _run() -> void:
 			_check_clear_of_her(main)
 		check(play.now.won, "the big map can be finished")
 		play.restart()
-		check(play.seen(1).size() > cells, "a restart does not forget what she saw")
 		await process_frame
 		await process_frame
 		var at := board.map_rect().position + (board._world.position + Vector2(1.5, 2.5) * WorldLayer.T) * board._window.scale
 		check(board.cell_at(at) == Vector2i(1, 2), "a tap finds the right tile, got %s" % board.cell_at(at))
 		play.open(Maze.parse(main.stages[n].map))
+		await process_frame
+		var part := [board._world.position, board._window.size, board._window.scale]
 		play.peek(0)
-		check(board._rift.visible and play.now.steps == 0 and play.seen(0).size() < 60, "peeking shows only what is near")
+		await process_frame
+		check(board._world.z == 0 and not board._rift.visible and play.now.steps == 0, "looking fills the screen with the other world")
+		check(part == [board._world.position, board._window.size, board._window.scale], "and shows the same part of it")
 		play.peek(-1)
-		check(not board._rift.visible, "letting go closes the rift")
+		await process_frame
+		check(board._world.z == play.now.pos.z and part[0] == board._world.position, "letting go shows her own world again")
 		play.look(1)
 		check(play.far and is_equal_approx(board._window.size.x, play.maze.width * 16.0), "a minimap opens the whole map")
 		play.walk_to(Vector2i(1, 1))
@@ -777,6 +778,16 @@ func _check_motion(main: Control) -> void:
 	play.undo()
 	await _wait(0.4)
 	check(board._world.past.is_empty() and board._world.hero_at == Vector2(play.now.pos.x, play.now.pos.y), "Undo takes the footprints back, and she is where she was")
+	main.open_stage(5)
+	await _wait(0.3)
+	play.peek(0)
+	check(board._rift.visible, "looking opens a rift on a big map too")
+	await _wait(0.4)
+	check(board._world.z == 0 and not board._rift.visible and board._world.modulate == Color.WHITE, "until the other world fills the screen")
+	play.look(1)
+	check(play.far and not board._rift.visible, "a minimap shows a whole world")
+	play.look(1)
+	check(not play.far and rests.call(), "and a second tap goes back to her, without a rift")
 	main.open_stage(0)
 	check(board.guided, "the guided tour has the footprints to itself")
 	for m in Rules.solve(play.maze):

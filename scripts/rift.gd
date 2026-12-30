@@ -28,11 +28,6 @@ static func open(materials: Array[ShaderMaterial], p: float, at: Vector2, seen: 
 		dress(materials[i], at, to / (big if i == 0 else 1.0))
 
 
-## How far from its middle every tile is at least half there, when it is open this far.
-static func shows(to: float) -> float:
-	return to - LATE - GROW / 2.0
-
-
 static func dress(m: ShaderMaterial, at: Vector2, to: float) -> void:
 	m.set_shader_parameter("center", at)
 	m.set_shader_parameter("opening", to)

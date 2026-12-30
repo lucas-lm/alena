@@ -25,9 +25,6 @@ func _ready() -> void:
 	_play.changed.connect(_refresh)
 	_play.animate.connect(_on_move)
 	_play.ended.connect(_on_ended)
-	_play.spotted.connect(func() -> void:
-		for b: MapButton in %Maps.get_children():
-			b.queue_redraw())
 	_board.tapped.connect(_play.walk_to)
 	_board.swiped.connect(_play.press)
 	_board.lifted.connect(_play.release)
@@ -498,7 +495,6 @@ func _refresh() -> void:
 	for b: MapButton in %Maps.get_children():
 		b.maze = maze
 		b.state = now
-		b.seen = _play.seen(b.z)
 		b.shown = b.z == view
 		b.here = b.z == now.pos.z
 		if b.z == now.pos.z:

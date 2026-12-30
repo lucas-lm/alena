@@ -15,7 +15,8 @@ Use the words of `docs/glossary.md`, and add to it when something new gets a nam
   the way to the player. ([0033](docs/decisions/0033-a-guided-tour-in-the-first-stages.md))
 - Before the first hazard come three real mazes without any, the last one bigger than the screen. ([0015](docs/decisions/0015-real-mazes-before-the-hazards.md))
 - The world moves on with her steps, not with time. ([0012](docs/decisions/0012-steps-are-the-clock.md))
-- The screen is always 12 tiles across, on an upright phone the full width. Bigger maps scroll. ([0002](docs/decisions/0002-big-maps-scroll.md), [0003](docs/decisions/0003-twelve-tiles-across.md))
+- The screen is always 12 tiles across, on an upright phone the full width. Bigger maps scroll, and hide nothing.
+  ([0002](docs/decisions/0002-big-maps-scroll.md), [0003](docs/decisions/0003-twelve-tiles-across.md), [0037](docs/decisions/0037-big-maps-hide-nothing.md))
 - Shifting replaces the world around Alena. She does not jump, and can only shift to a neighbouring world. ([0001](docs/decisions/0001-the-world-shifts-not-alena.md))
 - The worlds are a stack, and the screen shows it: the minimaps stand from top to bottom, and the shift buttons say up or down.
   ([0014](docs/decisions/0014-the-worlds-look-like-a-stack.md))
