@@ -75,8 +75,8 @@ Tap a minimap to see its whole world.
   shift buttons for each world. `title/` has the name of the game and a landscape for each world. In `alena.png` the columns are
   front, back and side; the rows are standing, one foot forward, the other foot forward, her hair moving, and a blink.
   `alena_cloak.png` has her in a dark cloak. The game only shows it when it is started with `-- --cloak`.
-- **All of a world at once:** except for `things.png` and `title/`, the art is drawn by `tools/art.py` (`python3 tools/art.py garden`, or `alena` for her,
-  needs numpy, scipy and pillow). It overwrites what was painted by hand.
+- **All of a world at once:** except for `things.png` and `title/`, the art is drawn by `tools/art.py` (`python3 tools/art.py garden`, `alena` for her, or `icon` for
+  the game icon; needs numpy, scipy and pillow). It overwrites what was painted by hand.
 - **Music and sounds:** change the melody, the chords or the instruments in `tools/sound.py` and run it (needs numpy, scipy, soundfile and pyloudnorm).
   How loud each kind of sound is stands in `LOUD` in `scripts/sound.gd`. Your own files work too: give them the same names, and for the
   music the same length in all five.
@@ -125,7 +125,7 @@ GitHub Pages. It needs one setting, once: Settings > Pages > Source > **GitHub A
 | `scripts/volume_bar.gd` | A volume with its switch, on the page Audio |
 | `audio/` | One song in five arrangements, one for each world, and the sounds |
 | `addons/loading_screen/` | The page of the web export, which shows the loading screen, and the plugin that puts the pictures into it |
-| `tools/art.py` | Draws the art of the worlds, the doors, the windows and Alena |
+| `tools/art.py` | Draws the art of the worlds, the doors, the windows, Alena and the game icon |
 | `tools/sound.py` | Composes the music and makes all the sounds |
 | `tests/` | The tests, and a script that takes screenshots |
 | `.github/workflows/web.yml` | Tests every pull request and publishes `main` on GitHub Pages |

@@ -105,6 +105,7 @@ The owner decides on them. ([0032](decisions/0032-one-word-for-each-thing.md))
 | **Fog** | Drifts over the swamp, only for the look |
 | **Mist** | Hides the sides of a big map on a wide screen |
 | **Cloak** | The hidden clothes of Alena: dark, with the hood up |
+| **Game icon** | The picture of the game in a browser tab and on the home screen of a phone. "Icon" alone is a small picture on a button or in the guide |
 | **Song** | The one piece of music of the game: an old castle by candlelight |
 | **Arrangement** | How one world plays the song |
 | **Sound effects** | Everything that is heard and is not music: steps, bumps, shifts, taps. "Sounds" for short, but not in texts for players |
