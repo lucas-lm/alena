@@ -183,6 +183,9 @@ msgstr "Voltar"
 msgid "Restart?"
 msgstr "Recomeçar?"
 
+msgid "Quit?"
+msgstr "Sair?"
+
 msgid "You will lose your progress in this stage.\nAre you sure?"
 msgstr "Você vai perder o progresso nesta fase.\nTem certeza?"
 
