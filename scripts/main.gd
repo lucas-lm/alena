@@ -80,6 +80,7 @@ func _ready() -> void:
 	if "--cloak" in OS.get_cmdline_user_args():      # hidden: Alena in a dark cloak
 		Worlds.ALENA = load("res://art/alena_cloak.png")
 	_choose_exits()
+	_choose_colors()
 	if _first_stage() < 0:
 		show_title()
 	else:
@@ -115,8 +116,27 @@ func _choose_exits() -> void:
 			Worlds.exit = clampi(int(arg.trim_prefix("--exit=")) - 1, 0, Worlds.EXITS.size() - 1)
 	if not "--exits" in OS.get_cmdline_user_args():
 		return
+	_try_out(KEY_X, func() -> String: return "%d/%d  %s" % [Worlds.exit + 1, Worlds.EXITS.size(), Worlds.EXITS[Worlds.exit].name],
+		func() -> void: Worlds.exit = (Worlds.exit + 1) % Worlds.EXITS.size())
+
+
+## "--colors" shows a button that goes through the colours of her bow and scarf, and so does C.
+func _choose_colors() -> void:
+	if not "--colors" in OS.get_cmdline_user_args():
+		return
+	var looks: Array[String] = ["alena", "alena_wine", "alena_plum", "alena_violet", "alena_midnight", "alena_black"]
+	var names: Array[String] = ["Red (now)", "Wine", "Plum", "Violet", "Midnight", "Black"]
+	var at := [0]
+	_try_out(KEY_C, func() -> String: return "%d/%d  %s" % [at[0] + 1, looks.size(), names[at[0]]],
+		func() -> void:
+			at[0] = (at[0] + 1) % looks.size()
+			Worlds.ALENA = load("res://art/%s.png" % looks[at[0]]))
+
+
+## A button over the world, only for trying something out. words: what is on it; go_on: what it does.
+func _try_out(code: Key, words: Callable, go_on: Callable) -> void:
 	var next := Button.new()
-	next.name = "NextExit"
+	next.name = "TryOut"
 	next.focus_mode = Control.FOCUS_NONE
 	next.add_theme_font_override("font", preload("res://fonts/AtkinsonHyperlegible.ttf"))
 	next.add_theme_font_size_override("font_size", 15)
@@ -129,15 +149,15 @@ func _choose_exits() -> void:
 	for state: String in ["normal", "hover", "pressed"]:
 		next.add_theme_stylebox_override(state, back)
 	var key := InputEventKey.new()
-	key.physical_keycode = KEY_X
+	key.physical_keycode = code
 	next.shortcut = Shortcut.new()
 	next.shortcut.events = [key]
 	next.shortcut_in_tooltip = false
 	var show_name := func() -> void:
-		next.text = "%d/%d  %s" % [Worlds.exit + 1, Worlds.EXITS.size(), Worlds.EXITS[Worlds.exit].name]
+		next.text = words.call()
 		next.reset_size()
 	next.pressed.connect(func() -> void:
-		Worlds.exit = (Worlds.exit + 1) % Worlds.EXITS.size()
+		go_on.call()
 		show_name.call()
 		_board.refresh())
 	%Hud.add_child(next)
