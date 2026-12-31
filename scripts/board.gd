@@ -241,9 +241,9 @@ func _live(delta: float) -> void:
 			_world.queue_redraw()
 
 
-## A door that opens does so for her when she is two steps away, and closes behind her.
+## The exits that are not doors get ready for her when she is two steps away.
 func _door_opens(maze: Maze, z: int) -> bool:
-	if not Worlds.EXITS[Worlds.exit].get("opens", false) or _play.now.pos.z != z or _won > Leaving.TIME:
+	if Worlds.exit == 0 or _play.now.pos.z != z:
 		return false
 	var away := (_find_door(maze, z) - _flat(_play.now.pos)).abs()
 	return away.x + away.y <= 2.0

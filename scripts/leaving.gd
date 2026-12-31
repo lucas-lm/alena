@@ -19,12 +19,11 @@ static func draw(on: WorldLayer, world: int, at: Vector2, t: float) -> void:
 	var p := clampf((t - 0.08) / 0.68, 0.0, 1.0)
 	if p < 1.0:                                # she walks away from us: smaller with each step, darker, and then into the light
 		var small := lerpf(1.0, 0.5, p)
-		var dark := Color.WHITE.lerp(Color(0.52, 0.54, 0.86) if Worlds.EXITS[Worlds.exit].get("night", false) else Color(0.80, 0.52, 0.42), smoothstep(0.1, 0.6, p))
+		var dark := Color.WHITE.lerp(Color(0.80, 0.52, 0.42), smoothstep(0.1, 0.6, p))
 		dark.a = 1.0 - smoothstep(0.72, 1.0, p)
 		_her(on, world, at, "u", 0 if p == 0.0 else [1, 0, 2, 0][int(t / 0.085) % 4], small, low - p * 1.5, dark)
 	if p > 0.26:                               # small enough to fit in the opening
-		var frames: Texture2D = _frames if Worlds.exit == 0 else Worlds.door_sheet()
-		on.draw_texture_rect_region(frames, Rect2(_corner(at), Worlds.DOOR / 2), Worlds.door_region(world, Worlds.FRONT))
+		on.draw_texture_rect_region(_frames, Rect2(_corner(at), Worlds.DOOR / 2), Worlds.door_region(world))
 
 
 static func _corner(at: Vector2) -> Vector2:

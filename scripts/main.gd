@@ -213,7 +213,7 @@ func _draw_curtain(dark: float) -> void:
 func _leave() -> void:
 	_leaving = true
 	_draw_curtain(0.0)
-	_fall.tween_property(%Curtain, "modulate:a", 1.0, 0.5).set_delay(0.4)
+	_fall.tween_property(%Curtain, "modulate:a", 1.0, 0.5).set_delay(Worlds.EXITS[Worlds.exit].time - 0.45)
 	_fall.tween_callback(show_ending)
 
 
@@ -657,7 +657,7 @@ func _show_say() -> void:
 		_say_button("Restart", _ask_restart)
 	_place_say()
 	if not was:
-		_arrive(%Say, Leaving.TIME * 0.8 if now.won else 0.0)
+		_arrive(%Say, Worlds.EXITS[Worlds.exit].time * 0.8 if now.won else 0.0)
 
 
 var _arriving: Tween

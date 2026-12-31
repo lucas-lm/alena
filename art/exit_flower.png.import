@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bh0g1ha60osgb"
-path="res://.godot/imported/exit_moon.png-0811aba23e458727cc66dd56d8c6175e.ctex"
+uid="uid://uyvwucxllnic"
+path="res://.godot/imported/exit_flower.png-53ba707f8eb3e09fd7648410a5945805.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/exit_moon.png"
-dest_files=["res://.godot/imported/exit_moon.png-0811aba23e458727cc66dd56d8c6175e.ctex"]
+source_file="res://art/exit_flower.png"
+dest_files=["res://.godot/imported/exit_flower.png-53ba707f8eb3e09fd7648410a5945805.ctex"]
 
 [params]
 

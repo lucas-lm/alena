@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://btd5vx5di35ta"
-path="res://.godot/imported/exit_castle.png-7e133ab6cbe2402be99856bf1e1bfe6c.ctex"
+uid="uid://0kwye8haeupt"
+path="res://.godot/imported/exit_box.png-4b98da6cef095e877e8669f2b2c0b039.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/exit_castle.png"
-dest_files=["res://.godot/imported/exit_castle.png-7e133ab6cbe2402be99856bf1e1bfe6c.ctex"]
+source_file="res://art/exit_box.png"
+dest_files=["res://.godot/imported/exit_box.png-4b98da6cef095e877e8669f2b2c0b039.ctex"]
 
 [params]
 

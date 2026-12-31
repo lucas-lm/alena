@@ -33,15 +33,15 @@ const THINGS := preload("res://art/things.png")
 const DOORS := preload("res://art/doors.png")
 const DOOR := Vector2(44, 54)
 ## The exits to choose from, a prototype: "-- --exits" shows a button for them, and "-- --exit=2" starts with one.
-## The sheets have a row for each picture: ajar, half open, open, and only what stands in front of her. The arch has just one.
+## All but the arch are drawn by moments.gd. time: seconds until she is gone, or settled, and the panel may come.
 const EXITS: Array[Dictionary] = [
-	{ name = "Arch", sheet = DOORS, warm = Color(1, 0.76, 0.36), core = Color(1, 0.9, 0.62) },
-	{ name = "Red door", sheet = preload("res://art/exit_red.png"), warm = Color(1, 0.80, 0.46), core = Color(1, 0.93, 0.74), opens = true },
-	{ name = "Grown by its world", sheet = preload("res://art/exit_grown.png"), warm = Color(1, 0.80, 0.46), core = Color(1, 0.93, 0.74) },
-	{ name = "Castle door", sheet = preload("res://art/exit_castle.png"), warm = Color(1, 0.76, 0.40), core = Color(1, 0.92, 0.70), opens = true, candles = true },
-	{ name = "Moon door", sheet = preload("res://art/exit_moon.png"), warm = Color(0.56, 0.60, 1.0), core = Color(0.80, 0.84, 1.0), night = true },
+	{ name = "Arch", sheet = DOORS, time = 0.85 },
+	{ name = "Gap in the photo", kind = "photo", sheet = preload("res://art/exit_photo.png"), time = 1.5 },
+	{ name = "Balloon", kind = "balloon", sheet = preload("res://art/exit_balloon.png"), time = 2.0 },
+	{ name = "Sleeping flower", kind = "flower", sheet = preload("res://art/exit_flower.png"), time = 1.4 },
+	{ name = "Big cat", kind = "cat", sheet = preload("res://art/exit_cat.png"), time = 1.9 },
+	{ name = "Music box", kind = "box", sheet = preload("res://art/exit_box.png"), time = 2.1 },
 ]
-const FRONT := 3                ## the row with only the frame
 static var exit := 0            ## in EXITS
 const WINDOWS := preload("res://art/windows.png")
 const FOG := preload("res://art/fog.png")      ## three banks of fog, one below the other
@@ -59,9 +59,11 @@ static func door_sheet() -> Texture2D:
 	return EXITS[exit].sheet
 
 
-## frame: 0 ajar, 1 half open, 2 open, or FRONT
-static func door_region(world: int, frame := 0) -> Rect2:
-	return Rect2(Vector2(world, frame if exit > 0 else 0) * DOOR, DOOR)
+## The whole exit in a picture of the size of the arch, for icons, the album and the title screen.
+static func door_region(world: int) -> Rect2:
+	if exit == 0:
+		return Rect2(Vector2(world * DOOR.x, 0), DOOR)
+	return Rect2(Vector2(world, 5) * Moments.CELL + Vector2(14, 50), DOOR)
 
 
 ## One of the pictures in alena.png. face: "d", "u" or "r"; row: 0 standing, 1 and 2 walking, 3 her hair moves, 4 she blinks.
