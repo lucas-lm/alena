@@ -11,15 +11,14 @@ const PASSING := Vector2(0.28, 0.62)       ## when the light starts to pass over
 const RAINBOW: Array[Color] = [Color("ff5f7e"), Color("ff9d45"), Color("ffdc55"), Color("74e08a"), Color("55c4ff"), Color("8f80ff"), Color("e07cf0")]
 const CALLS := 4.5                         ## seconds from one ripple that goes out from the stones to the next
 const POOL := Vector2(14.6, 6.6)           ## the pool of light, in dots from its middle
-## The two portals. turns: its rings, turning once in all the pictures. glow: the light around it. veil: what stands on its outer ring, and haze: how thick it is.
+## The two portals. ring: its outer ring, in units. turns: its rings, turning once in all the pictures. glow: the light around it. veil: what stands on its outer ring, and haze: how thick it is.
 ## edge and heart: of the beam. pale: what flies and runs. stars: they take turns with these colours.
 const PORTALS := {
-	dark = { turns = preload("res://art/portal.png"), glow = Color(0.28, 0.20, 0.70), veil = Color("5a40da"), haze = 0.42, edge = Color("5a3df0"), heart = Color("f3efff"), pale = Color("c9beff"), stars = [Color.WHITE, Color("ddd6ff")] },
-	light = { turns = preload("res://art/portal_light.png"), glow = Color(0.24, 0.36, 0.46), veil = Color("a8dcff"), haze = 0.34, edge = Color("ffcb4a"), heart = Color.WHITE, pale = Color("fff0c2"), stars = [Color("ffd45e"), Color.WHITE] },
+	dark = { ring = Vector2(7, 3.3), turns = preload("res://art/portal.png"), glow = Color(0.28, 0.20, 0.70), veil = Color("5a40da"), haze = 0.42, edge = Color("5a3df0"), heart = Color("f3efff"), pale = Color("c9beff"), stars = [Color.WHITE, Color("ddd6ff")] },
+	light = { ring = Vector2(6.25, 2.95), turns = preload("res://art/portal_light.png"), glow = Color(0.24, 0.36, 0.46), veil = Color("d9efff"), haze = 0.34, edge = Color("ffcb4a"), heart = Color.WHITE, pale = Color("fff0c2"), stars = [Color("fff3cf"), Color("fff3cf")] },
 }
 const FRAMES := Vector2i(8, 6)             ## of a portal, side by side and below each other
 const ROUND := 6.0                         ## seconds for all of them
-const PORTAL := Vector2(7, 3.3)            ## its outer ring, in units
 const SHADE: Array[Color] = [Color("4a3f8c"), Color("2456a8"), Color("4c220c"), Color("120c22"), Color("2c0a14")]   ## the ground around it, in each world
 
 static var clock := 0.0                    ## seconds. board.gd moves it on
@@ -177,7 +176,7 @@ static func _leave_by_beam(on: WorldLayer, world: int, at: Vector2, t: float) ->
 	for i in 3:               # rings run together under her
 		var way := clampf(t / 0.8 - i * 0.22, 0.0, 1.0)
 		if way > 0.0 and way < 1.0:
-			_ellipse(on, spot, PORTAL * lerpf(1.7, 0.2, way * way), _look().pale, sin(way * PI) * 0.9)
+			_ellipse(on, spot, _look().ring * lerpf(1.7, 0.2, way * way), _look().pale, sin(way * PI) * 0.9)
 	_soft(on, spot, Vector2(34, 18), Color(_look().veil, 0.55 * open))
 	_mist(on, spot, 1.0 + 2.0 * open, false)
 	_stars(on, spot, 1.0 + open, false)
@@ -203,7 +202,7 @@ static func _portal(on: WorldLayer, spot: Vector2, ahead: float) -> void:
 
 ## A low veil that stands on the outer ring, even and soft.
 static func _mist(on: WorldLayer, spot: Vector2, awake: float, front: bool) -> void:
-	_curtain(on, spot, PORTAL * 0.86, 3.0 + awake, 5.5 + 2.0 * awake, _look().haze + 0.2 * beat(), front, 0.0, _look().veil)
+	_curtain(on, spot, _look().ring * 0.86, 3.0 + awake, 5.5 + 2.0 * awake, _look().haze + 0.2 * beat(), front, 0.0, _look().veil)
 
 
 ## Stars that circle over the rings and twinkle. front: those before her.
@@ -215,7 +214,7 @@ static func _stars(on: WorldLayer, spot: Vector2, awake: float, front: bool) -> 
 			continue
 		var color: Color = _look().stars[i % 2]
 		var far: float = [1.0, 0.62, 1.22, 0.8][i % 4]
-		var place := spot + Vector2.from_angle(angle) * PORTAL * far - Vector2(0, 1.0 + 1.5 * (i % 3) + sin(clock * 0.9 + i * 2.0))
+		var place: Vector2 = spot + Vector2.from_angle(angle) * _look().ring * far - Vector2(0, 1.0 + 1.5 * (i % 3) + sin(clock * 0.9 + i * 2.0))
 		var shine := 0.55 + 0.45 * sin(clock * (1.7 + 0.3 * (i % 3)) + i * 2.4)
 		shine = clampf(shine * (0.9 + 0.2 * awake) + 0.4 * beat(), 0.12, 1.0)
 		_soft(on, place, Vector2(9, 9) * (0.6 + 0.4 * shine), Color(_look().pale, 0.75 * shine))
