@@ -528,7 +528,7 @@ func _run() -> void:
 			tap(KEY_ESCAPE)
 			for i in 3 if how == "menu" else 0:
 				tap(KEY_DOWN)
-			await process_frame
+			await _wait(0.1)      # the menu has to be in its place before the click
 			if how == "menu":
 				tap(KEY_ENTER)
 			else:
