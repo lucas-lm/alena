@@ -36,7 +36,8 @@ const DOOR := Vector2(44, 54)
 ## All but the arch are drawn by warp_light.gd: old stones with a light. time: seconds until she is gone and the panel may come.
 const EXITS: Array[Dictionary] = [
 	{ name = "Arch", sheet = DOORS, time = 0.85 },
-	{ name = "Beam", kind = "beam", sheet = preload("res://art/exit_beam.png"), time = 1.35 },
+	{ name = "Dark portal", kind = "dark", sheet = preload("res://art/exit_dark.png"), time = 1.35 },
+	{ name = "Light portal", kind = "light", sheet = preload("res://art/exit_light.png"), time = 1.35 },
 	{ name = "Bifrost", kind = "bifrost", sheet = preload("res://art/exit_bifrost.png"), time = 1.45 },
 ]
 static var exit := 0            ## in EXITS

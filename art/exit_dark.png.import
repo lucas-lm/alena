@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ptvrt7tg5y0d"
-path="res://.godot/imported/exit_beam.png-70d7a457a00dc03f5ae2d792e1062a7d.ctex"
+uid="uid://dhf75pr0lghy0"
+path="res://.godot/imported/exit_dark.png-3797db97b84e4be4b96c028a3e6182ef.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/exit_beam.png"
-dest_files=["res://.godot/imported/exit_beam.png-70d7a457a00dc03f5ae2d792e1062a7d.ctex"]
+source_file="res://art/exit_dark.png"
+dest_files=["res://.godot/imported/exit_dark.png-3797db97b84e4be4b96c028a3e6182ef.ctex"]
 
 [params]
 

@@ -1,7 +1,7 @@
 class_name WarpLight
 extends RefCounted
-## A prototype: old stones with a light as the way out, in place of the arch. Worlds.EXITS has the two kinds:
-## a golden beam, and the Bifrost. The beam stands over a portal of misty rings, like in old online games, and the Bifrost over a pool of light.
+## A prototype: old stones with a light as the way out, in place of the arch. Worlds.EXITS has the kinds:
+## a beam over a portal of misty rings, dark or light, and the Bifrost over a pool of light.
 ## Everything is drawn dot by dot from one clock, so it moves smoothly and still stays on the dots of the art.
 
 const T := WorldLayer.T
@@ -11,11 +11,15 @@ const PASSING := Vector2(0.28, 0.62)       ## when the light starts to pass over
 const RAINBOW: Array[Color] = [Color("ff5f7e"), Color("ff9d45"), Color("ffdc55"), Color("74e08a"), Color("55c4ff"), Color("8f80ff"), Color("e07cf0")]
 const CALLS := 4.5                         ## seconds from one ripple that goes out from the stones to the next
 const POOL := Vector2(14.6, 6.6)           ## the pool of light, in dots from its middle
-const TURNS := preload("res://art/portal.png")      ## the portal under the beam, turning once in all its pictures
-const FRAMES := Vector2i(8, 6)             ## of it, side by side and below each other
+## The two portals. turns: its rings, turning once in all the pictures. glow: the light around it. veil: what stands on its outer ring, and haze: how thick it is.
+## edge and heart: of the beam. pale: what flies and runs. stars: they take turns with these colours.
+const PORTALS := {
+	dark = { turns = preload("res://art/portal.png"), glow = Color(0.28, 0.20, 0.70), veil = Color("5a40da"), haze = 0.42, edge = Color("5a3df0"), heart = Color("f3efff"), pale = Color("c9beff"), stars = [Color.WHITE, Color("ddd6ff")] },
+	light = { turns = preload("res://art/portal_light.png"), glow = Color(0.24, 0.36, 0.46), veil = Color("a8dcff"), haze = 0.34, edge = Color("ffcb4a"), heart = Color.WHITE, pale = Color("fff0c2"), stars = [Color("ffd45e"), Color.WHITE] },
+}
+const FRAMES := Vector2i(8, 6)             ## of a portal, side by side and below each other
 const ROUND := 6.0                         ## seconds for all of them
-const PORTAL := Vector2(8, 3.8)            ## its outer ring, in units
-const PALE := Color("d6ceff")
+const PORTAL := Vector2(7, 3.3)            ## its outer ring, in units
 const SHADE: Array[Color] = [Color("4a3f8c"), Color("2456a8"), Color("4c220c"), Color("120c22"), Color("2c0a14")]   ## the ground around it, in each world
 
 static var clock := 0.0                    ## seconds. board.gd moves it on
@@ -31,7 +35,7 @@ static func rest(on: WorldLayer, world: int, at: Vector2, ready: float) -> void:
 	var spot := at * T + MIDDLE
 	_call(on, at)
 	_shade(on, world, spot, 1.0)
-	if _kind() == "beam":
+	if PORTALS.has(_kind()):
 		_portal(on, spot, 0.0)
 		_mist(on, spot, awake, false)
 		_beam(on, spot, lerpf(2.5, 3.5, awake), lerpf(38.0, 44.0, awake), lerpf(0.85, 1.05, awake))
@@ -50,7 +54,7 @@ static func rest(on: WorldLayer, world: int, at: Vector2, ready: float) -> void:
 
 ## t: seconds since she reached it.
 static func draw(on: WorldLayer, world: int, at: Vector2, t: float) -> void:
-	if _kind() == "beam":
+	if PORTALS.has(_kind()):
 		_leave_by_beam(on, world, at, t)
 	else:
 		_stones(on, world, at)
@@ -65,11 +69,16 @@ static func beat() -> float:
 
 ## The colour of the light around it, for door_light.gd.
 static func glow() -> Color:
-	return Color(0.58, 0.50, 1) if _kind() == "beam" else _hue(clock * 0.06).lerp(Color.WHITE, 0.35)
+	return _look().glow if PORTALS.has(_kind()) else _hue(clock * 0.06).lerp(Color.WHITE, 0.35)
 
 
 static func _kind() -> String:
 	return Worlds.EXITS[Worlds.exit].kind
+
+
+## Of the portal. The Bifrost borrows some colours of the dark one.
+static func _look() -> Dictionary:
+	return PORTALS.get(_kind(), PORTALS.dark)
 
 
 ## A colour of the rainbow. It begins again after 1.
@@ -168,8 +177,8 @@ static func _leave_by_beam(on: WorldLayer, world: int, at: Vector2, t: float) ->
 	for i in 3:               # rings run together under her
 		var way := clampf(t / 0.8 - i * 0.22, 0.0, 1.0)
 		if way > 0.0 and way < 1.0:
-			_ellipse(on, spot, PORTAL * lerpf(1.7, 0.2, way * way), PALE, sin(way * PI) * 0.9)
-	_soft(on, spot, Vector2(34, 18), Color(0.66, 0.56, 1, 0.55 * open))
+			_ellipse(on, spot, PORTAL * lerpf(1.7, 0.2, way * way), _look().pale, sin(way * PI) * 0.9)
+	_soft(on, spot, Vector2(34, 18), Color(_look().veil, 0.55 * open))
 	_mist(on, spot, 1.0 + 2.0 * open, false)
 	_stars(on, spot, 1.0 + open, false)
 	_beam(on, spot, wide, 44.0 + 6.0 * open, 1.05 - 0.2 * open)
@@ -183,36 +192,38 @@ static func _leave_by_beam(on: WorldLayer, world: int, at: Vector2, t: float) ->
 
 ## Rings of mist that turn around each other, with dark discs between them. ahead: seconds it has turned further than the clock.
 static func _portal(on: WorldLayer, spot: Vector2, ahead: float) -> void:
-	var size := TURNS.get_size() / Vector2(FRAMES)
+	var turns: Texture2D = _look().turns
+	var size := turns.get_size() / Vector2(FRAMES)
 	var many := FRAMES.x * FRAMES.y
 	var now := (clock + ahead) / ROUND * many
 	for i in 2:               # one picture melts into the next
 		var n := posmod(int(now) + i, many)
-		on.draw_texture_rect_region(TURNS, Rect2(spot - size / 4.0, size / 2.0), Rect2(Vector2(n % FRAMES.x, n / FRAMES.x) * size, size), Color(1, 1, 1, fposmod(now, 1.0) if i else 1.0))
+		on.draw_texture_rect_region(turns, Rect2(spot - size / 4.0, size / 2.0), Rect2(Vector2(n % FRAMES.x, n / FRAMES.x) * size, size), Color(1, 1, 1, fposmod(now, 1.0) if i else 1.0))
 
 
 ## A low veil that stands on the outer ring, even and soft.
 static func _mist(on: WorldLayer, spot: Vector2, awake: float, front: bool) -> void:
-	_curtain(on, spot, PORTAL * 0.86, 3.0 + awake, 5.5 + 2.0 * awake, 0.55 + 0.2 * beat(), front, 0.0, Color("8f7bff"))
+	_curtain(on, spot, PORTAL * 0.86, 3.0 + awake, 5.5 + 2.0 * awake, _look().haze + 0.2 * beat(), front, 0.0, _look().veil)
 
 
-## White stars that circle over the rings and twinkle. front: those before her.
+## Stars that circle over the rings and twinkle. front: those before her.
 static func _stars(on: WorldLayer, spot: Vector2, awake: float, front: bool) -> void:
 	const MANY := 7
 	for i in MANY:
 		var angle := clock * (0.55 if i % 2 else 0.38) + i * TAU * 0.381966
 		if (sin(angle) > 0.0) != front:
 			continue
+		var color: Color = _look().stars[i % 2]
 		var far: float = [1.0, 0.62, 1.22, 0.8][i % 4]
 		var place := spot + Vector2.from_angle(angle) * PORTAL * far - Vector2(0, 1.0 + 1.5 * (i % 3) + sin(clock * 0.9 + i * 2.0))
 		var shine := 0.55 + 0.45 * sin(clock * (1.7 + 0.3 * (i % 3)) + i * 2.4)
 		shine = clampf(shine * (0.9 + 0.2 * awake) + 0.4 * beat(), 0.12, 1.0)
-		_soft(on, place, Vector2(9, 9) * (0.6 + 0.4 * shine), Color(0.80, 0.76, 1, 0.75 * shine))
+		_soft(on, place, Vector2(9, 9) * (0.6 + 0.4 * shine), Color(_look().pale, 0.75 * shine))
 		var arm := roundi(shine * (3.0 if i % 2 else 4.0))
 		for d in range(-arm, arm + 1):
 			var strong := shine * (1.0 - absf(d) / (arm + 1.0))
-			_dot(on, place + Vector2(d / 2.0, 0), Color(1, 1, 1, strong), Vector2(0.5, 0.5))
-			_dot(on, place + Vector2(0, d / 2.0), Color(1, 1, 1, strong), Vector2(0.5, 0.5))
+			_dot(on, place + Vector2(d / 2.0, 0), Color(color, strong), Vector2(0.5, 0.5))
+			_dot(on, place + Vector2(0, d / 2.0), Color(color, strong), Vector2(0.5, 0.5))
 		if shine > 0.45:
 			on.draw_rect(Rect2((place * 2.0).round() / 2.0 - Vector2(0.75, 0.75), Vector2(1.5, 1.5)), Color(1, 1, 1, 0.75 * shine))
 
@@ -222,18 +233,19 @@ static func _beam(on: WorldLayer, spot: Vector2, half: float, tall: float, stron
 	if strong <= 0.01 or half < 0.25:
 		return
 	strong *= 1.0 + 0.25 * beat()
+	var edge: Color = _look().edge
 	var many := roundi(half * 2.0)
 	for i in range(-many, many + 1):
 		var side := float(i) / (many + 0.5)
 		var wave := 0.5 + 0.5 * sin(i * 1.3 + clock * 1.2) * sin(i * 0.5 - clock * 0.8 + 1.0)
 		var low := roundf(sqrt(1.0 - side * side) * RING.y * half / RING.x * 2.0) / 2.0
-		var color := Color("6f55ff").lerp(Color("f8f5ff"), pow(1.0 - absf(side), 1.2))
+		var color: Color = edge.lerp(_look().heart, pow(1.0 - absf(side), 1.2))
 		var h := roundf(tall * (0.80 + 0.20 * wave) * (1.0 - 0.35 * absf(side)) * 2.0) / 2.0
 		_ray(on, spot + Vector2(i * 0.5, low), h, Color(color, minf((0.30 + 0.70 * pow(1.0 - absf(side), 1.5)) * (0.8 + 0.2 * wave) * strong, 1.0)))
 	for i in 9:           # sparks that climb in it
 		var way := fposmod(clock * (0.16 + 0.02 * (i % 3)) + i * 0.618034, 1.0)
 		var x := sin(i * 2.4 + clock * 0.8) * lerpf(half + 4.0, half, way)
-		_dot(on, spot + Vector2(x, -way * tall * 0.85), Color(0.88, 0.85, 1, sin(way * PI) * minf(strong * 1.2, 1.0)), Vector2.ONE * (1.0 if i % 3 == 0 else 0.5))
+		_dot(on, spot + Vector2(x, -way * tall * 0.85), Color(_look().pale, sin(way * PI) * minf(strong * 1.2, 1.0)), Vector2.ONE * (1.0 if i % 3 == 0 else 0.5))
 
 
 # --- the Bifrost
@@ -340,12 +352,12 @@ static func _call(on: WorldLayer, at: Vector2) -> void:
 		var way := (fposmod(clock, CALLS) - i * 0.28) / 1.7
 		if way > 0.0 and way < 1.0:
 			var far := 1.0 + 1.5 * (1.0 - pow(1.0 - way, 2.0))
-			_ellipse(on, at * T + MIDDLE, RING * far, PALE, pow(1.0 - way, 1.4) * (0.75 - i * 0.3), 0, 0.0, 0.0, 2, _kind() != "beam")
+			_ellipse(on, at * T + MIDDLE, RING * far, _look().pale, pow(1.0 - way, 1.4) * (0.75 - i * 0.3), 0, 0.0, 0.0, 2, not PORTALS.has(_kind()))
 
 
 ## The groove in the stones. awake: 0 resting, 1 she is near.
 static func _ground(on: WorldLayer, at: Vector2, awake: float) -> void:
-	_ellipse(on, at * T + MIDDLE, RING, PALE, 0.80 + 0.20 * awake + 0.2 * beat(), 0, 0.3, clock * 0.8, 2, true)
+	_ellipse(on, at * T + MIDDLE, RING, _look().pale, 0.80 + 0.20 * awake + 0.2 * beat(), 0, 0.3, clock * 0.8, 2, true)
 
 
 ## Light that stands on one half of a ring and waves slowly. A colour without alpha stands for the rainbow.
@@ -391,7 +403,7 @@ static func _her(on: WorldLayer, world: int, at: Vector2, foot: Vector2, t: floa
 	on.draw_set_transform(corner + Vector2(22 if turned else 0, 0), 0, Vector2(-1 if turned else 1, 1))
 	var light := smoothstep(0.1, 0.5, t) * 0.15
 	var tint := WorldLayer.ON_HER[world] * Color(1 + light, 1 + light, 1 + light * 1.3)
-	var bright := PALE * 2.4
+	var bright: Color = _look().pale * 2.4
 	var rows := int(Worlds.HER.y) / BLOCK
 	var columns := int(Worlds.HER.x) / BLOCK
 	var whole := 0            # the rows from the top that nothing happens to yet
@@ -437,7 +449,7 @@ static func _lights(on: WorldLayer, world: int, at: Vector2, foot: Vector2, t: f
 		var high := smoothstep(0.0, 1.0, when) * 22.0
 		var spot := at * T + foot + Vector2((a - 0.5) * (9.0 + 5.0 * sin(when * PI)) + sin(life * 4.0 + i) * 1.2, -high - (1.0 - pow(1.0 - life, 2.0)) * (6.0 + 9.0 * b) - (life * life * 40.0 if sky else 0.0))
 		var strong := smoothstep(0.0, 0.12, life) * (1.0 - smoothstep(0.45, 1.0, life))
-		var color := _hue(a) if sky else Color("9a86ff")
+		var color: Color = _hue(a) if sky else _look().edge
 		_dot(on, spot, Color(color.lerp(Color.WHITE, 0.55 if i % 3 else 0.0), strong), Vector2.ONE * (1.0 if b > 0.55 and life < 0.6 else 0.5))
 
 
