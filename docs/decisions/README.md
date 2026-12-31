@@ -36,16 +36,17 @@ Each file here is one decision about Alena, whether about the game, its look or 
 | [0029](0029-credits-from-the-title-screen.md) | The credits open from the title screen | Accepted |
 | [0030](0030-no-keys-and-doors.md) | No keys and doors at all | Accepted |
 | [0031](0031-no-stage-builder-in-the-game.md) | No stage builder in the game | Accepted |
-| [0032](0032-one-word-for-each-thing.md) | One word for each thing | Accepted |
+| [0032](0032-one-word-for-each-thing.md) | One word for each thing | Accepted, changed in part by 0042 |
 | [0033](0033-a-guided-tour-in-the-first-stages.md) | A guided tour in the first stages | Accepted, for stages 1 and 2 |
 | [0034](0034-music-and-sound-effects-apart.md) | Music and sound effects each have a volume and a switch | Accepted |
-| [0035](0035-everything-moves-softly.md) | Everything moves softly | Accepted |
-| [0036](0036-the-rift-opens-tile-by-tile.md) | The rift opens tile by tile | Accepted, changed in part by 0037 |
+| [0035](0035-everything-moves-softly.md) | Everything moves softly | Accepted, changed in part by 0042 |
+| [0036](0036-the-rift-opens-tile-by-tile.md) | The rift opens tile by tile | Accepted, changed in part by 0037 and 0042 |
 | [0037](0037-big-maps-hide-nothing.md) | Big maps hide nothing | Accepted |
 | [0038](0038-alena-keeps-her-first-clothes.md) | Alena keeps her first clothes, and a dark cloak is hidden | Accepted |
 | [0039](0039-the-castle-by-candlelight.md) | The song is a castle by candlelight | Accepted |
 | [0040](0040-the-game-icon-is-the-stack.md) | The game icon is Alena on the stack of worlds | Accepted |
 | [0041](0041-english-and-portuguese.md) | The game speaks English and Portuguese | Accepted |
+| [0042](0042-the-exit-is-the-bifrost.md) | The exit is the Bifrost | Accepted |
 
 ## When to write one
 

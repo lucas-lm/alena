@@ -24,7 +24,7 @@ Use the words of `docs/glossary.md`, and add to it when something new gets a nam
   ([0023](docs/decisions/0023-holding-only-looks.md))
 - The shift is one smooth opening: no pauses, shaking or flying bits. ([0006](docs/decisions/0006-a-smooth-shift.md))
 - The rift opens tile by tile, without a line around it, and with only a breath of air. ([0036](docs/decisions/0036-the-rift-opens-tile-by-tile.md))
-- Nothing changes with a jump, and nothing holds up the player: a rift also opens to look and between screens, and she walks into the door.
+- Nothing changes with a jump, and nothing holds up the player: a rift also opens to look and between screens.
   Footprints only in the snow. ([0035](docs/decisions/0035-everything-moves-softly.md))
 - The world fills the whole screen and the controls float over it, never over a tile she can walk on in a 12 by 12 maze,
   and never over her on a big map. ([0005](docs/decisions/0005-full-screen-world.md))
@@ -40,6 +40,9 @@ Use the words of `docs/glossary.md`, and add to it when something new gets a nam
 - The water of the marsh is a swamp with fog. Over lava there is no wood, but a ridge of rock. Each crossing of stage 6 is about one
   thing, and the last one is a calm walk. ([0026](docs/decisions/0026-a-swamp-and-a-ridge-over-lava.md))
 - Every world has its own kind of bridge. What grows on it stays at its sides. ([0027](docs/decisions/0027-bridges-of-their-world.md))
+- The exit is the Bifrost: rainbow light, densest in its pool on the ground. It takes her up and stays lit. It is quiet, but easy to find.
+  The arch and two portals are kept but hidden: only the start words `--exits` and `--exit=` show them.
+  ([0042](docs/decisions/0042-the-exit-is-the-bifrost.md))
 - Finishing everything leads to a small ending of its own, and the title screen does not change after it. ([0018](docs/decisions/0018-an-ending-of-its-own.md))
 - The worlds are painted from the map, each at the hour of its landscape on the title screen. Nothing among the walls hides a path.
   ([0019](docs/decisions/0019-worlds-painted-from-the-map.md))
@@ -127,7 +130,7 @@ Every tile needs:
 1. `scripts/maze.gd`: add the letter to `TILES`, and to the comment at the top.
 2. `scripts/rules.gd`: what it does, in `step()`. If it can block the way, also in `solid()`.
 3. `scripts/worlds.gd`: name and explanation in `TILES`, and the letter in `ROWS`, in the same order as the rows of `things.png`.
-   The exit is not there: each world has its own in `doors.png`.
+   The exit is not there: each world has its own in the pictures of `Worlds.EXITS`.
    Add it to `HOME` if its icon should not stand on garden ground.
 4. `art/things.png`: a new row at the bottom, 40 pixels high, with frames 32 pixels wide. Frames 1 and 2 alternate, so draw both.
    Run the import again.
@@ -195,7 +198,7 @@ It is the only page: prototypes go there for the owner to try before anything is
   `<meta name="claude:search">` line from the live page, and change them if they no longer fit.
 
 To open a web export at a certain stage, put `"args":["--","--stage=5"]` in `GODOT_CONFIG` in its `index.html`.
-`--cloak` there shows Alena in her hidden cloak.
+`--cloak` there shows Alena in her hidden cloak, and `--exits` a button that goes through the four exits.
 
 ## Things that went wrong before
 

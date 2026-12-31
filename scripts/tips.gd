@@ -45,7 +45,7 @@ const NOTHING := { "say": "", "more": "", "keys": "", "use": "", "goal": "" }
 var on := false                ## this stage has tips
 var touch := false             ## speak of fingers, not of keys
 var tip := NOTHING             ## what to show now: "say" and "more" are the words in English, "keys" are drawn as keys
-                               ## "use" is the control: "walk", "swipe" for a finger on the maze, or "U" or "D" for a shift button. "goal" is a second thing to show: an arrow at the "door"
+                               ## "use" is the control: "walk", "swipe" for a finger on the maze, or "U" or "D" for a shift button. "goal" is a second thing to show: an arrow at the "exit"
                                ## or at the minimaps, "maps", or a crossed out one that would "skip" a world
 var card := Rect2()            ## where the words are
 var arrow := Rect2()           ## where the arrow to the control is; empty without one
@@ -196,15 +196,15 @@ func _behind_the_hedge() -> Dictionary:
 	var home := _play.maze.start.z
 	if not _done.has("walk") and pos.z == home and not _done.has("look"):
 		if touch:      # nothing on the screen tells that a finger on the maze works like a joystick, so a hand shows it
-			return _say("Reach the door", "Slide a finger to walk, or use the arrows.", "swipe", "", "door")
-		return _say("Reach the door", "Use the arrow keys or WASD, or click a tile.", "walk", "ludr", "door")
+			return _say("Reach the exit", "Slide a finger to walk, or use the arrows.", "swipe", "", "exit")
+		return _say("Reach the exit", "Use the arrow keys or WASD, or click a tile.", "walk", "ludr", "exit")
 	if _near_door(pos):
 		_done["passed"] = true
 	if _done.has("passed"):
 		return NOTHING
 	if pos.z != home:
 		if _near_door(Vector3i(pos.x, pos.y, home)):
-			return _say("Now shift back", "Tap once more. The door is in the garden." if touch else "The door is in the garden.", "D", "Q")
+			return _say("Now shift back", "Tap once more. The exit is in the garden." if touch else "The exit is in the garden.", "D", "Q")
 		_trail = _way(func(p: Vector3i) -> bool: return _near_door(Vector3i(p.x, p.y, home)))
 		return _say("Walk past the hedge", "It is not in this world.", "walk", "ludr")
 	if _play.blocked(pos + Rules.DIRS["U"]):
@@ -307,8 +307,8 @@ func _place() -> void:
 		arrow = drawn[1]
 		_push = (tip_of_arrow - bend).normalized()
 	_second = null
-	if _shown.goal == "door":
-		var at := _middle(_door()) + Vector2(0.1, -1.0 if Worlds.exit == 0 else -1.45) * _board.tile
+	if _shown.goal == "exit":
+		var at := _middle(_door()) + Vector2(0.1, -1.0 if Worlds.exit == 0 else -1.7) * _board.tile
 		var drawn := _draw_arrow(at + Vector2(1.15, -0.75) * _board.tile, at + Vector2(0.1, -0.8) * _board.tile, at)
 		_second_push = Vector2.DOWN
 		_second_tip = at

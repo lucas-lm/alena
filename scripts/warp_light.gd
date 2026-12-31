@@ -1,11 +1,12 @@
 class_name WarpLight
 extends RefCounted
-## A prototype: old stones with a light as the way out, in place of the arch. Worlds.EXITS has the kinds:
-## a beam over a portal of misty rings, dark or light, and the Bifrost over a pool of light.
+## The exits that are made of light, in Worlds.EXITS: the Bifrost over a pool of light in old stones, and a beam over a portal
+## of misty rings, dark or light. They wake up when she comes near, take her away, and stay lit.
 ## Everything is drawn dot by dot from one clock, so it moves smoothly and still stays on the dots of the art.
 
 const T := WorldLayer.T
 const MIDDLE := Vector2(8, 8.5)            ## of the ring, in units from the corner of its tile
+const PAINTS := 15.0
 const RING := Vector2(7, 3)                ## it stays inside the tile
 const PASSING := Vector2(0.28, 0.62)       ## when the light starts to pass over her, and how long it takes
 const RAINBOW: Array[Color] = [Color("ff5f7e"), Color("ff9d45"), Color("ffdc55"), Color("74e08a"), Color("55c4ff"), Color("8f80ff"), Color("e07cf0")]
@@ -24,6 +25,9 @@ const SHADE: Array[Color] = [Color("4a3f8c"), Color("2456a8"), Color("4c220c"), 
 static var clock := 0.0                    ## seconds. board.gd moves it on
 static var _rings := {}                    ## the dots of the rings that were needed so far
 static var _pool: Array[Vector4] = []      ## its dots: place, how far out (0 to 1), and angle
+static var _pool_image: Image              ## it is painted again PAINTS times a second and drawn as one picture, which is easier for a phone
+static var _pool_picture: ImageTexture
+static var _painted := -1
 static var _knot := {}                     ## the dots of the knot in the stones, each with its angle
 static var _fade: ImageTexture             ## light that gets weaker towards the top, in steps
 
@@ -95,32 +99,27 @@ static func _shade(on: WorldLayer, world: int, spot: Vector2, there: float) -> v
 
 ## The pool: solid light that turns slowly in the stones, white in the middle.
 static func _source(on: WorldLayer, spot: Vector2, awake: float) -> void:
+	var reach := Vector2i(POOL)
 	if _pool.is_empty():
-		for y in range(-int(POOL.y), int(POOL.y) + 1):
-			for x in range(-int(POOL.x), int(POOL.x) + 1):
+		for y in range(-reach.y, reach.y + 1):
+			for x in range(-reach.x, reach.x + 1):
 				var place := Vector2(x, y) / POOL
 				if place.length() <= 1.0:
 					_pool.append(Vector4(x, y, place.length(), place.angle()))
-	var hot := 0.06 + 0.10 * awake + 0.14 * beat()
-	var start := Vector2.ZERO        # dots of one colour beside each other are drawn as one
-	var long := 0
-	var last := Color.WHITE
-	for dot in _pool:
-		var swirl := sin(dot.w * 3.0 + dot.z * 7.0 - clock * 2.0) * 0.6 + sin(dot.w * 2.0 - dot.z * 5.0 + clock * 1.1) * 0.4
-		var heat := (1.0 - dot.z) * 1.05 + swirl * 0.24 + hot + (0.05 if int(dot.x + dot.y) % 2 else 0.0)
-		var level := clampi(int(heat * 5.0), 0, 4)
-		var color := _hue(floorf(fposmod(dot.w / TAU + dot.z * 0.55 - clock * 0.10, 1.0) * 14.0) / 14.0)
-		color = color.darkened(0.16) if level == 0 else color.lerp(Color.WHITE, [0.0, 0.0, 0.22, 0.58, 0.95][level])
-		if long > 0 and color == last and start + Vector2(long, 0) == Vector2(dot.x, dot.y):
-			long += 1
-			continue
-		if long > 0:
-			on.draw_rect(Rect2(spot + start / 2.0 - Vector2(0.25, 0.25), Vector2(long / 2.0, 0.5)), last)
-		start = Vector2(dot.x, dot.y)
-		long = 1
-		last = color
-	if long > 0:
-		on.draw_rect(Rect2(spot + start / 2.0 - Vector2(0.25, 0.25), Vector2(long / 2.0, 0.5)), last)
+		_pool_image = Image.create_empty(reach.x * 2 + 1, reach.y * 2 + 1, false, Image.FORMAT_RGBA8)
+		_pool_picture = ImageTexture.create_from_image(_pool_image)
+	if _painted != int(clock * PAINTS):
+		_painted = int(clock * PAINTS)
+		var hot := 0.06 + 0.10 * awake + 0.14 * beat()
+		for dot in _pool:
+			var swirl := sin(dot.w * 3.0 + dot.z * 7.0 - clock * 2.0) * 0.6 + sin(dot.w * 2.0 - dot.z * 5.0 + clock * 1.1) * 0.4
+			var heat := (1.0 - dot.z) * 1.05 + swirl * 0.24 + hot + (0.05 if int(dot.x + dot.y) % 2 else 0.0)
+			var level := clampi(int(heat * 5.0), 0, 4)
+			var color := _hue(floorf(fposmod(dot.w / TAU + dot.z * 0.55 - clock * 0.10, 1.0) * 14.0) / 14.0)
+			color = color.darkened(0.16) if level == 0 else color.lerp(Color.WHITE, [0.0, 0.0, 0.22, 0.58, 0.95][level])
+			_pool_image.set_pixel(int(dot.x) + reach.x, int(dot.y) + reach.y, color)
+		_pool_picture.update(_pool_image)
+	on.draw_texture_rect(_pool_picture, Rect2(spot - Vector2(reach) / 2.0 - Vector2(0.25, 0.25), _pool_picture.get_size() / 2.0), false)
 
 
 ## Solid light that stands on the edge of the pool, in rounded tongues that rise and sink slowly. In units.

@@ -27,20 +27,21 @@ const TILES := {
 	"v": ["Cliff", "Too deep to climb down. It blocks walking and shifting. Look for a bridge."],
 	"=": ["Bridge", "Safe to walk on. Where it is broken, the world above or below may have the next piece. Over lava it is a ridge of rock."],
 }
-const ROWS := "S*~+x"         ## rows of art/things.png. The exit is in art/doors.png, one for each world
+const ROWS := "S*~+x"         ## rows of art/things.png. The exit is in EXITS, with one for each world
 const HOME := { "*": 1, "~": 3, "x": 4 }   ## the world a tile's icon is shown in
 const THINGS := preload("res://art/things.png")
 const DOORS := preload("res://art/doors.png")
 const DOOR := Vector2(44, 54)
-## The exits to choose from, a prototype: "-- --exits" shows a button for them, and "-- --exit=2" starts with one.
-## All but the arch are drawn by warp_light.gd: old stones with a light. time: seconds until she is gone and the panel may come.
+## What the exit looks like. The game has the last one, and the others are kept: "-- --exits" shows a button that goes through them,
+## and "-- --exit=1" starts with the first. All but the arch are drawn by warp_light.gd. time: seconds until she is gone and the panel may come.
 const EXITS: Array[Dictionary] = [
 	{ name = "Arch", sheet = DOORS, time = 0.85 },
 	{ name = "Dark portal", kind = "dark", sheet = preload("res://art/exit_dark.png"), time = 1.35 },
 	{ name = "Light portal", kind = "light", sheet = preload("res://art/exit_light.png"), time = 1.35 },
 	{ name = "Bifrost", kind = "bifrost", sheet = preload("res://art/exit_bifrost.png"), time = 1.45 },
 ]
-static var exit := 0            ## in EXITS
+const BIFROST := 3
+static var exit := BIFROST      ## in EXITS
 const WINDOWS := preload("res://art/windows.png")
 const FOG := preload("res://art/fog.png")      ## three banks of fog, one below the other
 const LAMP := preload("res://art/lamp.png")

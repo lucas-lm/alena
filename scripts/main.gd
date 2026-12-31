@@ -107,9 +107,9 @@ func _first_stage() -> int:
 	return -1
 
 
-## A prototype: "--exits" shows a button that goes through Worlds.EXITS, and so does X. "--exit=2" starts with the second one.
+## "--exits" shows a button that goes through Worlds.EXITS, and so does X. "--exit=2" starts with the second one.
 func _choose_exits() -> void:
-	Worlds.exit = 0
+	Worlds.exit = Worlds.BIFROST
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--exit="):
 			Worlds.exit = clampi(int(arg.trim_prefix("--exit=")) - 1, 0, Worlds.EXITS.size() - 1)

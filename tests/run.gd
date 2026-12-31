@@ -116,6 +116,7 @@ func _check_sceneries(main: Control) -> void:
 	check(Scenery.SHEETS.size() == Worlds.ALL.size() and Scenery.LOOKS.size() == Worlds.ALL.size(), "every world has a picture and a light")
 	check(WorldLayer.FEET * 2 + 2 <= Scenery.T - Scenery.UP, "she and her shadow are on the ground, not on the wall in front")
 	check(Worlds.DOORS.get_size() == Vector2(Worlds.DOOR.x * Worlds.ALL.size(), Worlds.DOOR.y), "every world has a door")
+	check(Worlds.EXITS[Worlds.exit].name == "Bifrost" and Worlds.EXITS.size() == 4, "the exit is the Bifrost, and the others are kept")
 	for looks: Dictionary in Worlds.EXITS.slice(1):
 		check(looks.sheet.get_size() == Worlds.DOOR * Vector2(Worlds.ALL.size(), 2), "%s has every picture of every world" % looks.name)
 	for data: StageData in main.stages:
@@ -243,7 +244,7 @@ func _run() -> void:
 	var first: Tips = main.get_node("%Tips")
 	check(first.tip.say == "", "the first tip does not come at once")
 	_pause(first)
-	check(first.tip.say == "Reach the door" and "WASD" in first.tip.more, "stage 1 starts with the goal and how to walk: %s" % first.tip)
+	check(first.tip.say == "Reach the exit" and "WASD" in first.tip.more, "stage 1 starts with the goal and how to walk: %s" % first.tip)
 	_check_controls(main, "right after the start")
 
 	# every stage can be read, written back and solved in the number of steps it claims
@@ -284,11 +285,11 @@ func _run() -> void:
 			await process_frame
 		check(play.now.won and main.get_node("%Say").visible == (i < big), "stage %d can be finished by keyboard" % (i + 1))
 
-	# with every stage finished, the last one leads to the ending: out of the door and once through all the worlds
+	# with every stage finished, the last one leads to the ending: out of the exit and once through all the worlds
 	tap(KEY_Z)
 	await process_frame
 	check(play.now.won and main._leaving, "nothing gets in between while the curtain falls")
-	await _wait(1.1)
+	await _wait(Worlds.EXITS[Worlds.exit].time + 0.25)
 	check(title.visible and title._ending and not main._leaving and not main.get_node("%Hud").visible, "the ending has its own screen")
 	check(title._home.visible and not title._play.visible and not title._stages.visible and "%d steps" % main.stages[big].shortest in title._result, "with one button and the steps: %s" % title._result)
 	var been := {}
@@ -792,22 +793,26 @@ func _check_motion(main: Control) -> void:
 	check(play.far and not board._rift.visible, "a minimap shows a whole world")
 	play.look(1)
 	check(not play.far and rests.call(), "and a second tap goes back to her, without a rift")
-	main.open_stage(0)
-	check(board.guided, "the guided tour has the footprints to itself")
-	for m in Rules.solve(play.maze):
-		play.move(m)
-		await _wait(0.45)
-	check(play.now.won and main.get_node("%Say").visible, "the panel can be used while she walks into the door")
-	await _wait(Leaving.TIME + 0.4)
-	check(main.get_node("%Say").modulate.a == 1.0, "the panel is there when she is gone")
-	var gone := true
-	for i in 45:      # the picture is drawn afresh every now and then, and she must not come back with it
-		await _wait(0.05)
-		gone = gone and board._world.leaving > Leaving.TIME
-	check(gone, "she stays gone")
-	play.undo()
-	await _wait(0.4)
-	check(board._world.leaving == -1.0 and board._world.hero, "Undo brings her back out")
+	for exit in Worlds.EXITS.size():      # the one of the game is the last
+		Worlds.exit = exit
+		var time: float = Worlds.EXITS[exit].time
+		main.open_stage(0)
+		check(board.guided, "the guided tour has the footprints to itself")
+		for m in Rules.solve(play.maze):
+			play.move(m)
+			await _wait(0.45)
+		check(play.now.won and main.get_node("%Say").visible, "%s: the panel can be used while she leaves" % Worlds.EXITS[exit].name)
+		await _wait(time + 0.4)
+		check(main.get_node("%Say").modulate.a == 1.0, "%s: the panel is there when she is gone" % Worlds.EXITS[exit].name)
+		var gone := true
+		for i in 45:      # the picture is drawn afresh every now and then, and she must not come back with it
+			await _wait(0.05)
+			gone = gone and board._world.leaving > time
+		check(gone, "%s: she stays gone" % Worlds.EXITS[exit].name)
+		check(exit == 0 or board._door._there == 1.0, "%s: it stays lit" % Worlds.EXITS[exit].name)
+		play.undo()
+		await _wait(0.4)
+		check(board._world.leaving == -1.0 and board._world.hero, "%s: Undo brings her back out" % Worlds.EXITS[exit].name)
 	check(Leaving._tops.size() == Leaving.HOLE.size.x and Leaving._tops.max() < 28 and Leaving._tops.min() >= Leaving.HOLE.position.y, "the opening of the door is found in its picture")
 	# off the screen between two pictures, so the next checks do not see it
 	main._passage.stop()
@@ -826,7 +831,7 @@ func _check_tips(main: Control) -> void:
 	board.still = true
 	# for each stage: the moves, what the tip says then, which control it is about, and how long the trail is
 	var ways := [
-		[["", "Reach the door", "walk", 0], ["l", "Swap the world", "U", 0], ["lu", "Blocked here", "walk", 2], ["U", "Walk past the hedge", "walk", 4],
+		[["", "Reach the exit", "walk", 0], ["l", "Swap the world", "U", 0], ["lu", "Blocked here", "walk", 2], ["U", "Walk past the hedge", "walk", 4],
 			["Urr", "Walk past the hedge", "walk", 2], ["Urrr", "Now shift back", "D", 0], ["UrrrD", "", "", 0], ["lUD", "Swap the world", "U", 0], ["UrrrrD", "", "", 0]],
 		[["", "A stack of worlds", "D", 0], ["D", "No skipping worlds", "", 0], ["Drr", "No skipping worlds", "", 0], ["DU", "", "", 0], ["DrD", "", "", 0], ["DrDrU", "", "", 0]]]
 	for screen: Vector2i in [Vector2i(360, 640), Vector2i(390, 664), Vector2i(1080, 2340), Vector2i(844, 390), Vector2i(667, 375), Vector2i(768, 1024), Vector2i(800, 800), Vector2i(1000, 760)]:
@@ -841,7 +846,7 @@ func _check_tips(main: Control) -> void:
 			_pause(tips)
 			await process_frame
 			var what := "%s stage %d after \"%s\"" % [screen, way[4] + 1, way[0]]
-			if main.touch and way[1] == "Reach the door":
+			if main.touch and way[1] == "Reach the exit":
 				way[2] = "swipe"
 			check(tips.tip.say == way[1] and tips.tip.use == way[2] and tips._trail.size() == way[3], "%s the tip is %s, got: %s %s" % [what, way[1], tips.tip, tips._trail])
 			check(main._said == "", "%s the hint does not show too: %s" % [what, main._said])
@@ -931,7 +936,7 @@ func _check_tips(main: Control) -> void:
 	touch(0, spot, true)
 	drag(0, spot + Vector2(-30, 0))
 	await _wait(0.8)
-	check(play.now.pos == Vector3i(1, 2, 1) and tips.tip.say != "Reach the door", "a slide walks, and the first card is done: %s, %s" % [play.now.pos, tips.tip])
+	check(play.now.pos == Vector3i(1, 2, 1) and tips.tip.say != "Reach the exit", "a slide walks, and the first card is done: %s, %s" % [play.now.pos, tips.tip])
 	drag(0, spot + Vector2(-30, -30))
 	await _wait(0.6)
 	drag(0, spot + Vector2(0, -30))
