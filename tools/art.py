@@ -1,9 +1,11 @@
-"""Draws the pictures of the worlds, the doors, the round windows, the light of a lamp and Alena into art/.
+"""Draws the pictures of the worlds, the doors, the round windows, the light of a lamp and Alena into art/,
+and the game icon.
 
     pip install numpy scipy pillow
     python3 tools/art.py            # everything
     python3 tools/art.py garden     # one world
     python3 tools/art.py alena      # only Alena
+    python3 tools/art.py icon       # only the game icon, icon.png
 
 The game does not need this file. It is here so that a world can be redrawn or added with the same light and
 the same way of shading. Repainting the PNG files by hand works just as well.
@@ -733,6 +735,43 @@ def outlined(p):
     return p.image()
 
 
+ICON_GIRL = """
+..HHHhh.rr.
+.HHHHhhRRrr
+.HHHhhhhRrr
+.Hhhhhhhdr.
+.hhfhfhfdd.
+.hfeffefdd.
+.hfeffefdd.
+.hbffffbdd.
+hhRRRRRRdd.
+hhpPPPrRdd.
+.hpPPPPrd..
+...kk.kk...""".split()
+def icon():
+    """Alena on a stack of three worlds: frost, garden and cave. In 32 x 32 dots, because a browser tab shows it with 32 or 16.
+    art/alena.png is too fine for that, so she is drawn dot by dot above."""
+    p = Pic(32, 32); i, j, put = p.x, p.y, p.put
+    def around(m): e = np.pad(m, 1); return (e[:-2, 1:-1] | e[2:, 1:-1] | e[1:-1, :-2] | e[1:-1, 2:]) & ~m
+    put(j >= 0, p.quant(j / 32, ramp("20163f", "2c1d55", "3b2668"), .3))
+    def world(y, floor, rim, left, right):
+        d = np.abs(i + .5 - 16) / 13.5 + np.abs(j + .5 - y) / 4.6; top = d <= 1; side = np.zeros_like(top)
+        for k in (1, 2): side[k:] |= top[:-k]
+        side &= ~top; put(around(top | side), "150d2c"); put(side, left); put(side & (i >= 16), right); put(top, floor); put(top & (d > .8) & (j < y), rim)
+    world(24.5, "d8693a", "f7a65a", "8c3a30", "5c2430")
+    for x, y in ((8, 24), (22, 25), (14, 27)): put((i >= x) & (i < x + 2) & (j == y), "ffd27a")      # sparks of the lava
+    world(18.5, "4fa866", "8fd482", "9a6b4a", "6f4838")
+    world(12.5, "dcedf8", "ffffff", "7fa9cf", "5a7fb0")
+    col = dict(h=HAIR[2], H=HAIR[3], d=HAIR[1], f="fde6d8", e="17616e", b="f7a8a8", R=RED, r=RED2, p="7c57b8", P="5f3f96", k="4a2f45")
+    dots = [(11 + x, 2 + y, col[c]) for y, row in enumerate(ICON_GIRL) for x, c in enumerate(row) if c != "."]
+    her = np.zeros((32, 32), bool)
+    for x, y, _ in dots: her[y, x] = True
+    put(around(her), "221540")
+    for x, y, c in dots: p.px(x, y, c)
+    p.a[np.minimum(i, 31 - i) + np.minimum(j, 31 - j) < 3] = 0      # round corners
+    return p.image().resize((256, 256), Image.NEAREST)
+
+
 def noise_map():
     """Red: the uneven edge of the paths. Green: small spots. Blue: large ones."""
     p = Pic(256, 256, True); a = p.noise(11, 9) * .62 + p.noise(12, 4) * .38
@@ -755,7 +794,7 @@ def main(names):
     f = Image.new("RGBA", (192, 64 * 3)); [f.paste(fog(i), (0, 64 * i)) for i in range(3)]; f.save(ART / "fog.png")
     d = Image.new("RGBA", (44 * 5, 54)); [d.paste(door(n), (i * 44, 0)) for i, n in enumerate(WORLDS)]; d.save(ART / "doors.png")
     w = Image.new("RGBA", (112 * 5, 202)); [w.paste(window(n, R), (i * 112, y)) for i, n in enumerate(WORLDS) for R, y in ((54, 0), (43, 112))]; w.save(ART / "windows.png")
-    girl()
+    girl(); icon().save(ROOT / "icon.png")
 
 def girl():
     for name, draw in (("alena", alena), ("alena_cloak", alena_cloak)):
@@ -764,4 +803,7 @@ def girl():
             for y, k in enumerate((dict(), dict(step=1), dict(step=2, sway=1), dict(sway=1), dict(blink=True))): h.paste(draw(v, **k), (x * N, y * N))
         h.save(ART / f"{name}.png")
 
-if __name__ == "__main__": girl() if sys.argv[1:] == ["alena"] else main(sys.argv[1:])
+if __name__ == "__main__":
+    if sys.argv[1:] == ["alena"]: girl()
+    elif sys.argv[1:] == ["icon"]: icon().save(ROOT / "icon.png")
+    else: main(sys.argv[1:])

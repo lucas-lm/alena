@@ -44,6 +44,7 @@ Each file here is one decision about Alena, whether about the game, its look or 
 | [0037](0037-big-maps-hide-nothing.md) | Big maps hide nothing | Accepted |
 | [0038](0038-alena-keeps-her-first-clothes.md) | Alena keeps her first clothes, and a dark cloak is hidden | Accepted |
 | [0039](0039-the-castle-by-candlelight.md) | The song is a castle by candlelight | Accepted |
+| [0040](0040-the-game-icon-is-the-stack.md) | The game icon is Alena on the stack of worlds | Accepted |
 | [0041](0041-english-and-portuguese.md) | The game speaks English and Portuguese | Accepted |
 
 ## When to write one
