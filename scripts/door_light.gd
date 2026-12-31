@@ -57,12 +57,12 @@ func _draw() -> void:
 		_glow(spot + Vector2(0.5, 0.5), Vector2(7, 7), Color(warm, strong * 0.22))
 
 
-## The warp light has a warm glow around its stones, which swells a little each time it calls. It goes out behind her.
+## The warp light has a warm glow around its stones, which swells a little each time it calls. It stays when she is gone.
 func _draw_warp() -> void:
 	var middle := at * T + WarpLight.MIDDLE
-	var there := _there * (1.0 - smoothstep(WarpLight.SHUTS.x, WarpLight.SHUTS.x + WarpLight.SHUTS.y, won))
+	var there := _there
 	var breath := 0.5 + 0.5 * sin(_time * 1.5) + WarpLight.beat()
-	var swell := smoothstep(0.1, 0.5, won) * 0.12
+	var swell := smoothstep(0.1, 0.5, won) * (1.0 - smoothstep(0.9, 1.7, won)) * 0.12
 	var warm := WarpLight.glow()
 	_glow(middle - Vector2(0, 3), Vector2(52, 42) * (1.0 + 0.10 * WarpLight.beat()), Color(warm, (0.13 + 0.05 * breath + swell) * there))
 	for i in 5:

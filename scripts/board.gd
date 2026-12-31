@@ -235,7 +235,7 @@ func _live(delta: float) -> void:
 		_world.queue_redraw()
 	_door.won = _won
 	WarpLight.clock += delta
-	_light.part(_door.at * WorldLayer.T + WarpLight.MIDDLE, 0.0 if Worlds.exit == 0 or _door.at.x < 0 else 1.0 - smoothstep(1.0, 1.8, _won))
+	_light.part(_door.at * WorldLayer.T + WarpLight.MIDDLE, 0.0 if Worlds.exit == 0 or _door.at.x < 0 else 1.0)
 	if _world.maze and Worlds.exit > 0 and _find_door(_world.maze, _world.z).x >= 0:      # its light moves all the time
 		_world.door_open = move_toward(_world.door_open, float(_door_opens(_world.maze, _world.z)), delta / 0.6)
 		_world.queue_redraw()
