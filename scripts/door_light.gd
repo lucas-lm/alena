@@ -6,7 +6,6 @@ const T := WorldLayer.T
 
 var at := Vector2(-1, -1)      ## the tile of the door, or -1 when it is not in this world
 var won := -1.0                ## seconds since she reached it, or -1
-var world := 0                 ## the world it is in
 var _time := 0.0
 var _there := 0.0
 
@@ -58,21 +57,21 @@ func _draw() -> void:
 		_glow(spot + Vector2(0.5, 0.5), Vector2(7, 7), Color(warm, strong * 0.22))
 
 
-## The warp light only has a breath of light around it, and a few slow motes. It goes out behind her.
+## The warp light has a warm glow around its stones, which swells a little each time it calls. It goes out behind her.
 func _draw_warp() -> void:
 	var middle := at * T + WarpLight.MIDDLE
 	var there := _there * (1.0 - smoothstep(WarpLight.SHUTS.x, WarpLight.SHUTS.x + WarpLight.SHUTS.y, won))
-	var color: Color = Worlds.EXITS[Worlds.exit].colors[world]
-	var breath := 0.5 + 0.5 * sin(_time * 1.5)
-	var swell := smoothstep(0.1, 0.5, won) * 0.10
-	_glow(middle, Vector2(34, 24), Color(color, (0.09 + 0.04 * breath + swell) * there))
-	for i in 4:
-		var way := _time * 0.13 + i * 0.25
+	var breath := 0.5 + 0.5 * sin(_time * 1.5) + WarpLight.beat()
+	var swell := smoothstep(0.1, 0.5, won) * 0.12
+	var warm := Color(1, 0.74, 0.32)
+	_glow(middle - Vector2(0, 3), Vector2(52, 42) * (1.0 + 0.10 * WarpLight.beat()), Color(warm, (0.13 + 0.05 * breath + swell) * there))
+	for i in 5:
+		var way := _time * 0.13 + i * 0.2
 		var life := fposmod(way, 1.0)
-		var n := floorf(way) * 4 + i
-		var spot := middle + Vector2((fposmod(n * 0.618034, 1.0) - 0.5) * 11.0 + sin(_time * 0.9 + i * 2.0) * 1.2, 1.0 - life * 15.0)
+		var n := floorf(way) * 5 + i
+		var spot := middle + Vector2((fposmod(n * 0.618034, 1.0) - 0.5) * 12.0 + sin(_time * 0.9 + i * 2.0) * 1.2, 1.0 - life * 18.0)
 		spot = (spot * 2.0).round() / 2.0
-		draw_rect(Rect2(spot, Vector2(0.5, 0.5)), Color(color.lerp(Color.WHITE, 0.4), pow(sin(life * PI), 1.5) * 0.8 * there))
+		draw_rect(Rect2(spot, Vector2(0.5, 0.5)), Color(1, 0.9, 0.6, pow(sin(life * PI), 1.5) * 0.9 * there))
 
 
 func _glow(middle: Vector2, box: Vector2, color: Color) -> void:

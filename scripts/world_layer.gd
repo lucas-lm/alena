@@ -79,7 +79,7 @@ func _draw_tile(w: int, x: int, y: int) -> void:
 		elif leaving < 0.0:      # otherwise it is drawn together with her
 			WarpLight.rest(self, w, Vector2(x, y), door_open)
 		if not own_light:
-			_draw_lamp(Vector2(x + 0.5, y + 0.6), 0.7, Color(Color(1, 0.8, 0.4) if Worlds.exit == 0 else Worlds.EXITS[Worlds.exit].colors[w] as Color, (0.10 + 0.05 * sin(tick * 0.9)) * Worlds.EXITS[Worlds.exit].calm))
+			_draw_lamp(Vector2(x + 0.5, y + 0.6), 0.7, Color(1, 0.8, 0.4, 0.10 + 0.05 * sin(tick * 0.9)))
 		return
 	if c == "x":
 		frame = 0 if state.pos == Vector3i(x, y, z) else state.steps % 3

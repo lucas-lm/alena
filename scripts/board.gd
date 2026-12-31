@@ -127,7 +127,6 @@ func _place_lights(z: int) -> void:
 	_light.enter(maze.worlds[z])
 	_door.visible = _scrolls()
 	_door.modulate = Color.WHITE
-	_door.world = maze.worlds[z]
 	_door.place(_find_door(maze, z))
 	_world.own_light = _door.visible
 
@@ -165,7 +164,6 @@ func _gaze_at(p: float, up: bool, looks := false) -> void:
 
 ## The rift with her in front of it, ready to open or close.
 func _open_wide(old: int, new: int) -> void:
-	_door.world = _play.maze.worlds[old]
 	_door.place(_find_door(_play.maze, old))
 	_feed(_front, _play.maze, new)
 	_front.show_map = false

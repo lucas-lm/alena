@@ -308,7 +308,7 @@ func _place() -> void:
 		_push = (tip_of_arrow - bend).normalized()
 	_second = null
 	if _shown.goal == "door":
-		var at := _middle(_door()) + Vector2(0.1, -1.0) * _board.tile
+		var at := _middle(_door()) + Vector2(0.1, -1.0 if Worlds.exit == 0 else -1.45) * _board.tile
 		var drawn := _draw_arrow(at + Vector2(1.15, -0.75) * _board.tile, at + Vector2(0.1, -0.8) * _board.tile, at)
 		_second_push = Vector2.DOWN
 		_second_tip = at

@@ -33,16 +33,13 @@ const THINGS := preload("res://art/things.png")
 const DOORS := preload("res://art/doors.png")
 const DOOR := Vector2(44, 54)
 ## The exits to choose from, a prototype: "-- --exits" shows a button for them, and "-- --exit=2" starts with one.
-## All but the arch are drawn by warp_light.gd: colors has one for each world, low and high are how far the light stands up, in units.
-## time: seconds until she is gone and the panel may come. calm: how strong its light on the ground and the motes are.
+## All but the arch are drawn by warp_light.gd: old stones with a golden light, and what floats above them.
+## time: seconds until she is gone and the panel may come.
 const EXITS: Array[Dictionary] = [
-	{ name = "Arch", sheet = DOORS, time = 0.85, calm = 1.0 },
-	{ name = "Quiet light", kind = "quiet", sheet = preload("res://art/exit_quiet.png"), time = 1.35, calm = 0.4, low = 8.0, high = 14.0,
-		colors = [Color("5c8fe0"), Color("3f7fd6"), Color("c2e8ff"), Color("a8dcff"), Color("c4e4ff")] },
-	{ name = "Ripples", kind = "world", sheet = preload("res://art/exit_world.png"), time = 1.35, calm = 0.4, low = 0.0, high = 7.0,
-		colors = [Color("d08a5a"), Color("3f78c4"), Color("fff2b4"), Color("8ff0c4"), Color("ffd2a0")] },
-	{ name = "Old stones", kind = "stone", sheet = preload("res://art/exit_stone.png"), time = 1.35, calm = 0.3, low = 0.0, high = 10.0,
-		colors = [Color("5c8fe0"), Color("3f7fd6"), Color("e2f6ff"), Color("a8f0e0"), Color("ffe0b8")] },
+	{ name = "Arch", sheet = DOORS, time = 0.85 },
+	{ name = "Crystal", kind = "crystal", sheet = preload("res://art/exit_crystal.png"), time = 1.35 },
+	{ name = "Beam", kind = "beam", sheet = preload("res://art/exit_beam.png"), time = 1.35 },
+	{ name = "Fireflies", kind = "flies", sheet = preload("res://art/exit_flies.png"), time = 1.35 },
 ]
 static var exit := 0            ## in EXITS
 const WINDOWS := preload("res://art/windows.png")

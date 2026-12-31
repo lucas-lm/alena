@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c2218ue4oy0ad"
-path="res://.godot/imported/exit_stone.png-2e4b90ecd8d30ca4e2d76547d76a74de.ctex"
+uid="uid://bkprv5enjbxjl"
+path="res://.godot/imported/exit_crystal.png-a7fdc33f62b5505f042097313045ee42.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/exit_stone.png"
-dest_files=["res://.godot/imported/exit_stone.png-2e4b90ecd8d30ca4e2d76547d76a74de.ctex"]
+source_file="res://art/exit_crystal.png"
+dest_files=["res://.godot/imported/exit_crystal.png-a7fdc33f62b5505f042097313045ee42.ctex"]
 
 [params]
 
