@@ -57,7 +57,7 @@ func _draw() -> void:
 		_glow(spot + Vector2(0.5, 0.5), Vector2(7, 7), Color(warm, strong * 0.22))
 
 
-## The warp light has a warm glow around its stones, which swells a little each time it calls. It stays when she is gone.
+## The exits of light have a glow in their own colour, which swells a little each time they call. It stays when she is gone.
 func _draw_warp() -> void:
 	var middle := at * T + WarpLight.MIDDLE
 	var there := _there

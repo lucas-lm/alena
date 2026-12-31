@@ -306,11 +306,22 @@ func _place() -> void:
 		_pointer = drawn[0]
 		arrow = drawn[1]
 		_push = (tip_of_arrow - bend).normalized()
+	var room := minf(size_of_screen().x - 20, 420)
+	var box := Vector2(maxf(_wide_as(_big(), tr(_shown.say), BIG), minf(_wide_as(_small(), tr(_shown.more), SMALL), room - 32)) + 32, 0)
+	box.y = 12 + 36 + _small().get_multiline_string_size(tr(_shown.more), HORIZONTAL_ALIGNMENT_CENTER, box.x - 32, SMALL).y + 12
+	if _shown.keys != "":
+		box.y += CAP + 10
+	var bottom := inside().position.y - 12 - _board.tile * 0.6 if _wide else _shift_pad.position.y - gap
+	card = Rect2((Vector2(_board.clear.get_center().x - box.x / 2, maxf(bottom - box.y, _top))).round(), box.round())
 	_second = null
 	if _shown.goal == "exit":
 		var at := _middle(_door()) + Vector2(0.1, -1.0 if Worlds.exit == 0 else -1.7) * _board.tile
 		var drawn := _draw_arrow(at + Vector2(1.15, -0.75) * _board.tile, at + Vector2(0.1, -0.8) * _board.tile, at)
 		_second_push = Vector2.DOWN
+		if drawn[1].intersects(card.grow(4)):      # the card is right above, so the arrow comes from the side
+			at = _middle(_door()) + Vector2(0.75, -0.2) * _board.tile
+			drawn = _draw_arrow(at + Vector2(1.2, -0.6) * _board.tile, at + Vector2(0.9, 0.05) * _board.tile, at)
+			_second_push = Vector2.LEFT
 		_second_tip = at
 		_second = drawn[0]
 		_second_at = drawn[1]
@@ -332,13 +343,6 @@ func _place() -> void:
 		_second_at = drawn[1]
 		_second_push = Vector2.ZERO
 		_cross = Vector2(x + 38, bend.y)
-	var room := minf(size_of_screen().x - 20, 420)
-	var box := Vector2(maxf(_wide_as(_big(), tr(_shown.say), BIG), minf(_wide_as(_small(), tr(_shown.more), SMALL), room - 32)) + 32, 0)
-	box.y = 12 + 36 + _small().get_multiline_string_size(tr(_shown.more), HORIZONTAL_ALIGNMENT_CENTER, box.x - 32, SMALL).y + 12
-	if _shown.keys != "":
-		box.y += CAP + 10
-	var bottom := inside().position.y - 12 - _board.tile * 0.6 if _wide else _shift_pad.position.y - gap
-	card = Rect2((Vector2(_board.clear.get_center().x - box.x / 2, maxf(bottom - box.y, _top))).round(), box.round())
 
 
 func size_of_screen() -> Vector2:

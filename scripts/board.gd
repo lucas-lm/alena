@@ -241,7 +241,7 @@ func _live(delta: float) -> void:
 		_world.queue_redraw()
 
 
-## The warp light wakes up for her when she is two steps away.
+## The exit wakes up for her when she is two steps away. The arch does not.
 func _door_opens(maze: Maze, z: int) -> bool:
 	if Worlds.exit == 0 or _play.now.pos.z != z:
 		return false

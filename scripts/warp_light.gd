@@ -6,17 +6,26 @@ extends RefCounted
 
 const T := WorldLayer.T
 const MIDDLE := Vector2(8, 8.5)            ## of the ring, in units from the corner of its tile
-const PAINTS := 15.0
 const RING := Vector2(7, 3)                ## it stays inside the tile
 const PASSING := Vector2(0.28, 0.62)       ## when the light starts to pass over her, and how long it takes
 const RAINBOW: Array[Color] = [Color("ff5f7e"), Color("ff9d45"), Color("ffdc55"), Color("74e08a"), Color("55c4ff"), Color("8f80ff"), Color("e07cf0")]
 const CALLS := 4.5                         ## seconds from one ripple that goes out from the stones to the next
 const POOL := Vector2(14.6, 6.6)           ## the pool of light, in dots from its middle
-## The two portals. ring: its outer ring, in units. turns: its rings, turning once in all the pictures. glow: the light around it. veil: what stands on its outer ring, and haze: how thick it is.
-## edge and heart: of the beam. pale: what flies and runs. stars: they take turns with these colours.
+const PAINTS := 15.0                       ## how often the pool is painted, in a second
+## The two portals. ring: its outer ring, in units. turns: its rings, turning once in all the pictures. glow: the light around it.
+## veil: what stands on its outer ring, and haze: how thick it is. edge and heart: of the beam. pale: what flies and runs.
+## stars: they take turns with these colours.
 const PORTALS := {
-	dark = { ring = Vector2(7, 3.3), turns = preload("res://art/portal.png"), glow = Color(0.28, 0.20, 0.70), veil = Color("5a40da"), haze = 0.42, edge = Color("5a3df0"), heart = Color("f3efff"), pale = Color("c9beff"), stars = [Color.WHITE, Color("ddd6ff")] },
-	light = { ring = Vector2(6.25, 2.95), turns = preload("res://art/portal_light.png"), glow = Color(0.24, 0.36, 0.46), veil = Color("d9efff"), haze = 0.34, edge = Color("ffcb4a"), heart = Color.WHITE, pale = Color("fff0c2"), stars = [Color("fff3cf"), Color("fff3cf")] },
+	dark = {
+		ring = Vector2(7, 3.3), turns = preload("res://art/portal.png"), glow = Color(0.28, 0.20, 0.70),
+		veil = Color("5a40da"), haze = 0.42, edge = Color("5a3df0"), heart = Color("f3efff"), pale = Color("c9beff"),
+		stars = [Color.WHITE, Color("ddd6ff")],
+	},
+	light = {
+		ring = Vector2(6.25, 2.95), turns = preload("res://art/portal_light.png"), glow = Color(0.24, 0.36, 0.46),
+		veil = Color("d9efff"), haze = 0.34, edge = Color("ffcb4a"), heart = Color.WHITE, pale = Color("fff0c2"),
+		stars = [Color("fff3cf"), Color("fff3cf")],
+	},
 }
 const FRAMES := Vector2i(8, 6)             ## of a portal, side by side and below each other
 const ROUND := 6.0                         ## seconds for all of them
@@ -25,7 +34,7 @@ const SHADE: Array[Color] = [Color("4a3f8c"), Color("2456a8"), Color("4c220c"), 
 static var clock := 0.0                    ## seconds. board.gd moves it on
 static var _rings := {}                    ## the dots of the rings that were needed so far
 static var _pool: Array[Vector4] = []      ## its dots: place, how far out (0 to 1), and angle
-static var _pool_image: Image              ## it is painted again PAINTS times a second and drawn as one picture, which is easier for a phone
+static var _pool_image: Image              ## the pool as one picture, which is easier for a phone than its dots
 static var _pool_picture: ImageTexture
 static var _painted := -1
 static var _knot := {}                     ## the dots of the knot in the stones, each with its angle
@@ -266,7 +275,7 @@ static func _leave_by_bifrost(on: WorldLayer, world: int, at: Vector2, t: float)
 	for i in 3:               # where it touches the ground, rings run out
 		var way := clampf(hit * 1.25 - i * 0.12, 0.0, 1.0)
 		if way > 0.0 and way < 1.0:
-			_ellipse(on, spot, RING * (1.0 + 1.9 * (1.0 - pow(1.0 - way, 2.0))), Color.WHITE, pow(1.0 - way, 1.3) * (0.95 - i * 0.2), 0, 0.0, 0.0, 2, true)
+			_ellipse(on, spot, RING * (1.0 + 1.9 * (1.0 - pow(1.0 - way, 2.0))), Color.WHITE, pow(1.0 - way, 1.3) * (0.95 - i * 0.2), 0.0, 0.0, true)
 	_northern_lights(on, spot, 1.0, stays, false)
 	_flare(on, spot, 20.0 + 14.0 * swell)
 	_sky(on, spot, wide, down, 0.92)
@@ -350,12 +359,12 @@ static func _call(on: WorldLayer, at: Vector2) -> void:
 		var way := (fposmod(clock, CALLS) - i * 0.28) / 1.7
 		if way > 0.0 and way < 1.0:
 			var far := 1.0 + 1.5 * (1.0 - pow(1.0 - way, 2.0))
-			_ellipse(on, at * T + MIDDLE, RING * far, _look().pale, pow(1.0 - way, 1.4) * (0.75 - i * 0.3), 0, 0.0, 0.0, 2, not PORTALS.has(_kind()))
+			_ellipse(on, at * T + MIDDLE, RING * far, _look().pale, pow(1.0 - way, 1.4) * (0.75 - i * 0.3), 0.0, 0.0, not PORTALS.has(_kind()))
 
 
 ## The groove in the stones. awake: 0 resting, 1 she is near.
 static func _ground(on: WorldLayer, at: Vector2, awake: float) -> void:
-	_ellipse(on, at * T + MIDDLE, RING, _look().pale, 0.80 + 0.20 * awake + 0.2 * beat(), 0, 0.3, clock * 0.8, 2, true)
+	_ellipse(on, at * T + MIDDLE, RING, _look().pale, 0.80 + 0.20 * awake + 0.2 * beat(), 0.3, clock * 0.8, true)
 
 
 ## Light that stands on one half of a ring and waves slowly. A colour without alpha stands for the rainbow.
@@ -451,8 +460,8 @@ static func _lights(on: WorldLayer, world: int, at: Vector2, foot: Vector2, t: f
 		_dot(on, spot, Color(color.lerp(Color.WHITE, 0.55 if i % 3 else 0.0), strong), Vector2.ONE * (1.0 if b > 0.55 and life < 0.6 else 0.5))
 
 
-## half: -1 the far half, 1 the near half, 0 all of it. swing: how much of it gets darker and brighter as the light goes around.
-static func _ellipse(on: WorldLayer, middle: Vector2, radius: Vector2, color: Color, strong: float, half := 0, swing := 0.0, turn := 0.0, arms := 2, rainbow := false) -> void:
+## A ring on the ground. swing: how much of it gets darker and brighter as the light goes around.
+static func _ellipse(on: WorldLayer, middle: Vector2, radius: Vector2, color: Color, strong: float, swing := 0.0, turn := 0.0, rainbow := false) -> void:
 	if strong <= 0.01:
 		return
 	var key := Vector2i((radius * 4.0).round())
@@ -467,9 +476,7 @@ static func _ellipse(on: WorldLayer, middle: Vector2, radius: Vector2, color: Co
 	middle = (middle * 2.0).round() / 2.0
 	var ring: Dictionary = _rings[key]
 	for dot: Vector2i in ring:
-		if half != 0 and (dot.y >= 0) != (half > 0):
-			continue
-		var shine := 1.0 - swing * (0.5 + 0.5 * sin(ring[dot] * arms - turn * arms))
+		var shine := 1.0 - swing * (0.5 + 0.5 * sin((ring[dot] - turn) * 2.0))
 		var now := _hue(ring[dot] / TAU + clock * 0.08) if rainbow else color
 		on.draw_rect(Rect2(middle + Vector2(dot) / 2.0 - Vector2(0.25, 0.25), Vector2(0.5, 0.5)), Color(now, minf(strong * shine, 1.0)))
 

@@ -1,6 +1,6 @@
 # 0035: Everything moves softly
 
-- Status: Accepted
+- Status: Accepted, but the exit is no longer a door she walks into since [0042](0042-the-exit-is-the-bifrost.md)
 - Date: 2026-12-30
 
 ## Why

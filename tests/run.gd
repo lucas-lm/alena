@@ -863,6 +863,8 @@ func _check_tips(main: Control) -> void:
 				for c in _controls(main):
 					if box != tips.arrow or c.name not in ["DPad", "ShiftPad"]:
 						check(not box.intersects(c.get_global_rect()), "%s %s is not covered: %s" % [what, c.name, box])
+			if way[1] == "Reach the exit":
+				check(tips._second != null and not tips._second_at.intersects(tips.card) and Rect2(Vector2.ZERO, main.size).encloses(tips._second_at), "%s the arrow at the exit has room: %s, %s" % [what, tips._second_at, tips.card])
 			if way[2] == "swipe":      # the hand stays clear of her, the card and the controls all along its way
 				for at: Vector2 in tips.slide():
 					var hand := Rect2(at - Tips.HAND_TIP * Tips.HAND_PIXEL, Vector2(Tips.HAND[0].length(), Tips.HAND.size()) * Tips.HAND_PIXEL)
