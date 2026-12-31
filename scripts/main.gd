@@ -737,9 +737,12 @@ func _show_help() -> void:
 	_open_sheet(_options)
 
 
+## Nothing to do before the first step, and nothing to ask when there is nothing to lose.
 func _ask_restart() -> void:
-	if _play.now.steps > 0:
+	if _loses_steps():
 		_ask("Restart", "Restart?", _restart)
+	elif _play.now.steps > 0:
+		_restart()
 
 
 func _restart() -> void:
@@ -748,20 +751,22 @@ func _restart() -> void:
 	_play.restart()
 
 
+## Always asks, also when there is nothing to lose.
 func _ask_quit() -> void:
 	_ask("Quit", "Quit?", show_title)
 
 
-## Restarting and quitting lose the steps for good, so they ask first, unless there is nothing to lose. Without Undo, a lost run is nothing to keep.
+## Restarting and quitting lose the steps for good. Without Undo, a lost run is nothing to keep.
+func _loses_steps() -> bool:
+	return _play.now.steps > 0 and not _play.now.won and (UNDO or not _play.now.over())
+
+
 func _ask(yes: String, question: String, action: Callable) -> void:
-	if _play.now.steps == 0 or _play.now.won or _play.now.over() and not UNDO:
-		action.call()
-		return
 	_play.calm()
 	_on_yes = action
 	%HelpTitle.text = question
 	%AskYes.text = yes
-	%AskText.text = "You will lose your progress in this stage.\nAre you sure?"
+	%AskText.text = "You will lose your progress in this stage.\nAre you sure?" if _loses_steps() else "Are you sure?"
 	_options = %AskBox
 	_pick_option(0)
 	_open_sheet(_options)

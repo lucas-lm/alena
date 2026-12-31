@@ -555,7 +555,7 @@ func _run() -> void:
 	check(main.get_node("%MenuBox").is_visible_in_tree() and not main.get_node("%AskBox").visible, "the menu still has its own options")
 	sheet.hide()
 
-	# Quit asks first too, unless there is nothing to lose
+	# Quit always asks first
 	var at_stage: int = main.stage
 	var front: Control = main.get_node("%Title")
 	var quit_button: Button = main.get_node("%ToTitle")
@@ -581,7 +581,18 @@ func _run() -> void:
 	main._show_help()
 	quit_button.pressed.emit()
 	await process_frame
-	check(front.visible and not sheet.visible, "Quit does not ask before the first step")
+	var ask_text: Label = main.get_node("%AskText")
+	check(main.get_node("%AskBox").is_visible_in_tree() and not front.visible and ask_text.text == "Are you sure?", "Quit asks before the first step too")
+	ask_yes.pressed.emit()
+	await process_frame
+	check(front.visible and not sheet.visible, "and then quits")
+	main.open_stage(at_stage)
+	for m in Rules.solve(play.maze):
+		play.move(m)
+	main._show_help()
+	quit_button.pressed.emit()
+	await process_frame
+	check(main.get_node("%AskBox").is_visible_in_tree() and not front.visible and ask_text.text == "Are you sure?", "and after a finished run")
 	main.open_stage(at_stage)
 	play.open(Maze.parse(one))
 	for m in Rules.solve(play.maze):

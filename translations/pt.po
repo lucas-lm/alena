@@ -189,6 +189,9 @@ msgstr "Sair?"
 msgid "You will lose your progress in this stage.\nAre you sure?"
 msgstr "Você vai perder o progresso nesta fase.\nTem certeza?"
 
+msgid "Are you sure?"
+msgstr "Tem certeza?"
+
 msgid "Keep playing"
 msgstr "Continuar jogando"
 

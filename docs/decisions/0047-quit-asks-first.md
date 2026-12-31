@@ -11,9 +11,13 @@ The owner wants Quit to ask for confirmation. Until now it lost the steps in the
 ## Decision
 
 - Quit in the pause menu asks with the same page as Restart ([0017](0017-restart-asks-first.md)): "Keep playing" first, then "Quit".
+- It always asks. When there are no steps to lose, it only says "Are you sure?".
+
+## Also considered
+
+No question when nothing can be lost, as with Restart. It was built first, and the owner missed the question before the first step.
 
 ## What follows
 
-- As with Restart, there is no question when nothing can be lost: before the first step, and after a finished or lost run.
-  This was not asked for, so change it if it feels inconsistent.
-- The Quit on the panel after the last stage does not ask either.
+- Restart still does not ask when there is nothing to lose.
+- The Quit on the panel after the last stage does not ask. This was not asked for, so change it if it feels inconsistent.

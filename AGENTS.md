@@ -32,7 +32,7 @@ Use the words of `docs/glossary.md`, and add to it when something new gets a nam
   ([0007](docs/decisions/0007-stages-in-a-photo-album.md), [0009](docs/decisions/0009-stages-only-from-the-title-screen.md))
 - The pause menu is one short list, and the explanations are in its Guide. ([0008](docs/decisions/0008-a-short-pause-menu.md))
 - Restart is in the pause menu. It asks first and then starts fresh. ([0017](docs/decisions/0017-restart-asks-first.md))
-- Quit in the pause menu asks first too, when there are steps to lose. ([0047](docs/decisions/0047-quit-asks-first.md))
+- Quit in the pause menu always asks first, also before the first step. ([0047](docs/decisions/0047-quit-asks-first.md))
 - Undo is put away for now, and comes back later: `UNDO` in `scripts/main.gd`. ([0045](docs/decisions/0045-undo-is-put-away.md))
 - The title screen shows the worlds as landscapes from the side, with the same rift as in the game. ([0010](docs/decisions/0010-landscapes-on-the-title-screen.md))
 - The stages are made one at a time with the owner, starting from five. The older ones were taken out. ([0016](docs/decisions/0016-start-again-with-five-stages.md))
