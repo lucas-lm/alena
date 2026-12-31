@@ -1,6 +1,6 @@
 # 0044: Settings behind a gear on the title screen
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-31
 
 ## Why
@@ -8,6 +8,8 @@
 The title screen had a speaker and a globe beside each other. The owner wants the audio and the language grouped under one button for settings.
 
 ## Decision
+
+The owner accepted this after a prototype:
 
 - A gear in the upper right corner of the title screen takes the place of the speaker and the globe.
 - It opens the page **Settings**, with the volumes of the music and the sound effects, and the languages below them. The owner asked for the group;

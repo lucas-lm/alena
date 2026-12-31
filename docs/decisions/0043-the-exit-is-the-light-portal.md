@@ -1,6 +1,6 @@
 # 0043: The exit is the light portal
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-31
 
 ## Why
@@ -8,6 +8,8 @@
 The owner asked for the light portal in place of the Bifrost ([0042](0042-the-exit-is-the-bifrost.md)). The reason was not recorded.
 
 ## Decision
+
+The owner accepted this after a prototype:
 
 - The exit is the light portal: rings of light in white, blue and gold on the ground, under a thin beam.
 - As before, it takes her up and stays lit.

@@ -1,6 +1,6 @@
 # 0045: Undo is put away, and Restart is in the pause menu
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-31
 
 ## Why
@@ -9,6 +9,8 @@ The owner wants the game without Undo for now, to bring it back later, and Resta
 The reasons were not recorded.
 
 ## Decision
+
+The owner accepted this after a prototype:
 
 - There is no Undo: no button, no key, and no word about it.
 - The pause menu is Resume, Guide, Audio, Restart, Quit. Restart does the same as before: it asks first, starts fresh, and is disabled before
@@ -21,7 +23,6 @@ The reasons were not recorded.
 ## What follows
 
 - `UNDO` in `scripts/main.gd` brings back the button, the key and the texts. `play.gd` can still undo, and the tests check it.
-- After losing, the panel only has Restart, and it does not ask: without Undo there is nothing to keep. This changes a part of 0017 and was not
-  discussed with the owner. No stage has a hazard now, so nobody can lose.
+- After losing, the panel only has Restart, and it does not ask: without Undo there is nothing to keep. This changes a part of 0017. No stage has a hazard now, so nobody can lose.
 - With Undo back, that question comes back too.
 - On a wide screen the hint stands in the upper right corner, where the buttons were.

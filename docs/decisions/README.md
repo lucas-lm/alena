@@ -47,9 +47,9 @@ Each file here is one decision about Alena, whether about the game, its look or 
 | [0040](0040-the-game-icon-is-the-stack.md) | The game icon is Alena on the stack of worlds | Accepted |
 | [0041](0041-english-and-portuguese.md) | The game speaks English and Portuguese | Accepted, changed in part by 0044 |
 | [0042](0042-the-exit-is-the-bifrost.md) | The exit is the Bifrost | Accepted, changed in part by 0043 |
-| [0043](0043-the-exit-is-the-light-portal.md) | The exit is the light portal | Proposed |
-| [0044](0044-settings-behind-a-gear.md) | Settings behind a gear on the title screen | Proposed |
-| [0045](0045-undo-is-put-away.md) | Undo is put away, and Restart is in the pause menu | Proposed |
+| [0043](0043-the-exit-is-the-light-portal.md) | The exit is the light portal | Accepted |
+| [0044](0044-settings-behind-a-gear.md) | Settings behind a gear on the title screen | Accepted |
+| [0045](0045-undo-is-put-away.md) | Undo is put away, and Restart is in the pause menu | Accepted |
 
 ## When to write one
 
