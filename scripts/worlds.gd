@@ -38,7 +38,6 @@ const EXITS: Array[Dictionary] = [
 	{ name = "Arch", sheet = DOORS, time = 0.85 },
 	{ name = "Beam", kind = "beam", sheet = preload("res://art/exit_beam.png"), time = 1.35 },
 	{ name = "Bifrost", kind = "bifrost", sheet = preload("res://art/exit_bifrost.png"), time = 1.45 },
-	{ name = "Rainbow bridge", kind = "bridge", sheet = preload("res://art/exit_bridge.png"), time = 1.7 },
 ]
 static var exit := 0            ## in EXITS
 const WINDOWS := preload("res://art/windows.png")

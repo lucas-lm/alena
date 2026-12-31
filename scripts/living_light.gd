@@ -35,6 +35,11 @@ func follow(corner: Vector2, zoom: float) -> void:
 	mat.set_shader_parameter("room", size / zoom * 2.0)
 
 
+## A strong light in the ground, in units of the map, keeps the shadows of the clouds away. strong: 0 to 1.
+func part(middle: Vector2, strong: float) -> void:
+	(material as ShaderMaterial).set_shader_parameter("source", Vector3(middle.x * 2.0, middle.y * 2.0, strong))
+
+
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		_shown = 0.0
