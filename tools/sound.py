@@ -7,13 +7,13 @@
 The game does not need this file. It is here so that the song or a sound can be changed.
 
 There is one song with five arrangements, one for each world. They have the same length, speed, chords and melody, so
-the game can go from one to another at any moment (scripts/sound.gd). To keep it that way, change CHORDS and TUNE for all
-worlds together; what is different is only who plays. The marsh and the cave have other notes in the bass, mostly a third lower: that
-alone makes the same chords darker.
+the game can go from one to another at any moment (scripts/sound.gd). To keep it that way, change PARTS for all worlds
+together; what is different is only who plays, in BAND.
 
-The song is in D major. The sounds you hear all the time only use D, E and A, which fit nearly all of its chords.
+The song is in D minor. The sounds you hear all the time only use D, E and A, which fit nearly all of its chords.
 """
 import sys
+from multiprocessing import Pool
 from pathlib import Path
 import numpy as np
 import soundfile as sf
@@ -22,39 +22,50 @@ from scipy import signal
 
 OUT = Path(__file__).resolve().parent.parent / "audio"
 RATE = 32000
-BEAT = 25264                       # dots of sound in a beat: 76 beats a minute
-BARS = 24
-LONG = BEAT * 4 * BARS             # 76 seconds, and it repeats without a seam
 LOUD = -21.0                       # how loud each arrangement is, in LUFS
 
-# bar, beat, beats, notes of the chord, bass, bass in the dark worlds
-CHORDS = []
-def _chords():
-    D, D7, Bm, G, As, A = (57, 62, 66, 69), (57, 61, 66, 69), (59, 62, 66, 69), (55, 59, 62, 66), (57, 62, 64, 69), (57, 61, 64, 69)
-    Fm, Em, Gm, A7s, A7 = (57, 61, 64, 66), (55, 59, 62, 64), (55, 58, 62, 64), (55, 57, 62, 64), (55, 57, 61, 64)
-    song = [[(D, 38, 35)], [(Bm, 47, 43)], [(G, 43, 40)], [(As, 45, 42), (A, 45, 42)], [(D7, 38, 35)], [(Fm, 42, 38)], [(G, 43, 40)], [(As, 45, 42), (A, 45, 45)],
-            [(D, 38, 35)], [(Bm, 47, 43)], [(Em, 40, 40)], [(As, 45, 42), (A, 45, 42)], [(D, 42, 35)], [(G, 43, 40)], [(Em, 40, 40), (A7, 45, 45)], [(D, 38, 35)],
-            [(G, 43, 40)], [(A, 45, 42)], [(Fm, 42, 38)], [(Bm, 47, 43)], [(G, 43, 40)], [(Gm, 43, 40)], [(D, 42, 35), (Bm, 47, 43)], [(Em, 40, 40), (A7s, 45, 45)]]
-    for bar, parts in enumerate(song):
-        for i, (notes, low, dark) in enumerate(parts): CHORDS.append((bar * 4 + i * 2, 4 // len(parts), notes, low, dark))
-_chords()
+# ---- The song: an old castle in the evening. It repeats without a seam ----
 
-# the melody: a note and how many beats; 0 is a rest. One line for four bars
-TUNE = []
-def _tune():
-    lines = [(78, 1.5, 76, .5, 74, 1, 69, 1, 71, 1.5, 74, .5, 78, 2, 76, 1.5, 74, .5, 71, 1, 74, 1, 76, 3, 0, 1),
-             (78, 1.5, 76, .5, 74, 1, 69, 1, 69, 1, 73, 1, 76, 2, 74, 1.5, 71, .5, 69, 1, 71, 1, 69, 3, 0, 1),
-             (78, 1.5, 76, .5, 74, 1, 69, 1, 71, 1.5, 74, .5, 78, 2, 79, 1.5, 78, .5, 76, 1, 71, 1, 76, 2, 74, 1, 73, 1),
-             (74, 1, 78, 1, 81, 2, 83, 1.5, 81, .5, 78, 1, 74, 1, 76, 1, 78, 1, 76, 1, 73, 1, 74, 3, 0, 1),
-             (71, 1, 74, 1, 79, 2, 81, 1.5, 79, .5, 76, 2, 73, 1, 76, 1, 81, 2, 78, 3, 0, 1),
-             (71, 1, 74, 1, 79, 1, 83, 1, 82, 1.5, 81, .5, 79, 2, 78, 2, 74, 1, 78, 1, 76, 2, 74, 1, 76, 1)]
-    at = 0.0
-    for line in lines:
-        for note, beats in zip(line[::2], line[1::2]):
-            if note: TUNE.append((at, beats, note))
-            at += beats
-    assert at == BARS * 4
-_tune()
+NAMES = dict(C=0, D=2, E=4, F=5, G=7, A=9, B=11)
+def pitch(name): return NAMES[name[0]] + {"#": 1, "b": -1}.get(name[1:-1], 0) + 12 * (int(name[-1]) + 1)
+def line(text):
+    """"D5 F5:.5 -:2" gives notes with their beats; one beat without a number, and - is a rest."""
+    out = []
+    for word in text.replace("|", " ").split():
+        n, _, b = word.partition(":"); out.append((None if n == "-" else pitch(n), float(b or 1)))
+    return out
+
+# the bass, and the notes above it
+CHORD = dict(Dm9=("D2", "F3 C4 E4 A4"), Bb7=("Bb1", "F3 A3 D4 F4"), F7=("F1", "G3 A3 C4 E4"), C9=("C2", "G3 B3 D4 E4"), Gm9=("G1", "F3 A3 Bb3 D4"), As=("A1", "A3 D4 E4 A4"), Am7=("A1", "G3 B3 C4 E4"),
+    A7=("A1", "G3 C#4 E4 A4"), Gm=("G2", "G3 Bb3 D4 G4"), C=("C2", "G3 C4 E4 G4"), F=("F2", "A3 C4 F4 A4"))
+BREAK = ("Dm9 Gm C F", "D5:.5 F5:.5 A5:.5 C6:.5 A5:.5 F5:.5 D5:.5 A4:.5 | D5:.5 G5:.5 Bb5:.5 D6:.5 Bb5:.5 G5:.5 D5:.5 Bb4:.5 | C5:.5 E5:.5 G5:.5 C6:.5 G5:.5 E5:.5 C5:.5 G4:.5 | C5:.5 F5:.5 A5:.5 C6:.5 A5:2")
+VERSE = ("Dm9 Bb7 F7 C9 Dm9 Gm9 Bb7 As,Am7", "D5 A5:1.5 -:.5 G5:.5 F5:.5 | D5:1.5 E5:.5 F5:1.5 -:.5 | A5 C6:1.5 -:.5 Bb5:.5 A5:.5 | G5:2 E5 - | D5 A5:1.5 -:.5 C6:.5 A5:.5 | Bb5:1.5 A5:.5 G5 F5 | F5:.5 G5:.5 A5 D5 F5 | E5:2.5 -:1.5")
+CHORUS = ("Bb7 C9 Am7 Dm9 Bb7 C9 Gm9 As,A7", "D6:1.5 C6:.5 A5 F5 | G5:1.5 A5:.5 G5 E5 | C6:1.5 A5:.5 G5 E5 | F5:.5 E5:.5 D5 A5:2 | D6:1.5 C6:.5 A5 D6 | E6:1.5 D6:.5 C6 G5 | Bb5 A5:.5 G5:.5 F5 D5 | E5:2 C#5 -")
+# how lively: 0 calm, 1 with the brushes, 2 with a second voice; beats a minute; which one of "lead" in BAND plays the melody; the chords and the melody
+PARTS = [(0, 86, 2, *BREAK), (1, 86, 0, *VERSE), (1, 88, 1, *CHORUS), (1, 86, 0, *VERSE), (2, 88, 1, *CHORUS)]
+SWING = .57                        # how much of a beat its first half takes
+
+class Song:
+    def __init__(s):
+        s.tune, s.chords, s.levels, s.bars, s.beats, speeds = [], [], [], [], 0., []
+        for level, speed, who, chords, tune in PARTS:
+            s.levels.append((s.beats, level, who)); speeds.append((s.beats, speed)); at = s.beats
+            for bar in chords.split():
+                parts = bar.split(","); s.bars.append(at)
+                for name in parts: low, notes = CHORD[name]; s.chords.append((at, 4 / len(parts), [pitch(n) for n in notes.split()], pitch(low))); at += 4 / len(parts)
+            b = s.beats
+            for note, beats in line(tune):
+                if note: s.tune.append((b, beats, note))
+                b += beats
+            assert abs(b - at) < 1e-6, (b, at)
+            speeds.append((at - 1, speed)); s.beats = at
+        s.fine = np.arange(0, s.beats + 1e-9, 1 / 48); at, speed = zip(*speeds, (s.beats, speeds[0][1]))
+        s.where = np.concatenate([[0], np.cumsum(60 / np.interp(s.fine, at, speed)[:-1] / 48 * RATE)]); s.long = int(round(s.where[-1]))      # in dots of sound
+    def at(s, beat):
+        beat = beat % s.beats; half = beat % 1; return np.interp(beat - half + (half * 2 * SWING if half < .5 else SWING + (half - .5) * 2 * (1 - SWING)), s.fine, s.where)
+    def seconds(s, beat, beats):
+        end = beat + beats; return max((s.at(end) + (s.long if end % s.beats < beat % s.beats else 0) - s.at(beat)) / RATE, .05)
+    def level(s, beat): return [l for l in s.levels if l[0] <= beat + .01][-1]
 
 
 # ---- Instruments: each gives one note, from its pitch and how many seconds it is held ----
@@ -82,7 +93,6 @@ def marimba(note, held, rng): return struck(note, [(1, 1, ring(note, .75)), (3.9
 def felt(note, held, rng): return struck(note, [(k * (1 + .0003 * k * k), 1 / k ** 1.9, ring(note, 2.9) / k ** .45) for k in range(1, 7)] + [(1.0025, .4, ring(note, 2.9))], .012, .012, rng)
 def chime(note, held, rng): return struck(note, [(1, 1, 2.6), (2.0, .3, 1.5), (3.0, .13, .9), (4.02, .07, .5)], .004, .03, rng)
 def pizz(note, held, rng): return struck(note, [(k, 1 / k ** 1.5, ring(note, .55) / k ** .5) for k in range(1, 7)], .005)
-def bass(note, held, rng): return struck(note, [(1, 1, 2.2), (2, .5, 1.5), (3, .22, .9), (4, .08, .5)], .012)
 
 def blown(note, held, rng, partials, breath, attack, wide=.0035):
     t = times(held + .22); late = np.clip((t - .25) / .5, 0, 1); f = hertz(note)
@@ -92,6 +102,32 @@ def blown(note, held, rng, partials, breath, attack, wide=.0035):
     return v * np.minimum(t / attack, 1) ** 1.3 * np.clip((t[-1] - t) / .2, 0, 1) ** 1.4 * (1 - .18 * np.clip(t / max(held, .01), 0, 1))
 def flute(note, held, rng): return blown(note, held, rng, [(1, 1), (2, .16), (3, .06), (4, .015)], .10, .07)
 def reed(note, held, rng): return blown(note, held, rng, [(1, 1), (2, .05), (3, .34), (4, .03), (5, .15), (7, .05)], .03, .05, .0025)
+
+def harpsichord(n, held, r):
+    v = struck(n, [(k * (1 + .00006 * k * k), abs(np.sin(np.pi * k * .13)) / k ** .55, ring(n, 1.5) / k ** .35) for k in range(1, 15)] + [(2.004 * k, .35 / k ** .8, ring(n, 1.1) / k ** .4) for k in range(1, 6)], .0015, .06, r)
+    t = np.arange(len(v)) / RATE; return below(v * np.where(t < held, 1, np.exp(-(t - held) * 16)), 5200)      # the damper falls
+def fiddle(n, held, r):
+    t = times(held + .16); f = hertz(n); late = np.clip((t - .14) / .25, 0, 1); turn = np.cumsum(f * (1 + .006 * late * np.sin(2 * np.pi * 5.8 * t + r.random() * 6) - .025 * np.exp(-t * 38))) / RATE
+    def body(q): return .35 + np.exp(-((q - 480) / 190) ** 2) + .9 * np.exp(-((q - 1150) / 380) ** 2) + .45 * np.exp(-((q - 2700) / 700) ** 2)
+    v = sum(body(f * k) / k ** 1.05 * np.sin(2 * np.pi * k * turn + k) for k in range(1, 14) if f * k < 6500) + .05 * band(r.standard_normal(len(t)), 1500, 5000) * (1 + 3 * np.exp(-t * 30))
+    return v * np.minimum(t / .035, 1) * np.clip((t[-1] - t) / .14, 0, 1) ** 1.3 * (.75 + .25 * np.sin(np.pi * np.clip(t / held, 0, 1)))
+def organ(n, held, r):
+    t = times(held + .14); f = hertz(n); v = sum(a * np.sin(2 * np.pi * f * k * (1 + d) * t + k) for k, a, d in ((1, 1, 0), (1, .5, .002), (2, .6, .001), (3, .25, 0), (4, .35, -.001), (6, .12, 0), (8, .12, .001)) if f * k < 7000)
+    return (v + .04 * band(r.standard_normal(len(t)), f, min(f * 4, 9000))) * np.minimum(t / .025, 1) * np.clip((t[-1] - t) / .13, 0, 1)
+def saw(n, held, r):
+    """A singing saw: it slides up to its note."""
+    t = times(held + .2); f = hertz(n) * 2 ** (-np.exp(-t * 22) / 12); turn = np.cumsum(f * (1 + .011 * np.clip(t / .2, 0, 1) * np.sin(2 * np.pi * 6.1 * t))) / RATE
+    return (np.sin(2 * np.pi * turn) + .13 * np.sin(4 * np.pi * turn) + .05 * np.sin(6 * np.pi * turn)) * np.minimum(t / .05, 1) * np.clip((t[-1] - t) / .18, 0, 1) ** 1.4
+
+def epiano(n, held, r):
+    """An electric piano: a soft tone with a little tine at its start."""
+    t = times(min(held, 2.5) + .25); f = hertz(n); w = 2 * np.pi * f * t; v = np.sin(w + 1.1 * np.exp(-t * 3.2) * np.sin(w)) + .10 * np.exp(-t * 16) * np.sin(14 * w if f * 14 < 9000 else 7 * w)
+    return v * np.exp(-t * 1.5) * np.minimum(t / .004, 1) * np.clip((t[-1] - t) / .2, 0, 1)
+def panflute(n, held, r):
+    t = times(.05); return add(blown(n, held, r, [(1, 1), (2, .10), (3, .13), (5, .03)], .16, .05, .006), .25 * band(r.standard_normal(len(t)), hertz(n) * 1.5, 6000) * np.exp(-t * 60))
+def fretless(n, held, r):
+    t = times(min(held, 1.4) + .12); f = hertz(n); turn = 2 * np.pi * np.cumsum(f * (1 - .03 * np.exp(-t * 30))) / RATE
+    return (np.sin(turn) + .55 * np.sin(2 * turn) * np.exp(-t * 3) + .30 * np.sin(3 * turn) * np.exp(-t * 5) + .12 * np.sin(5 * turn) * np.exp(-t * 9)) * np.exp(-t * 1.3) * np.minimum(t / .006, 1) * np.clip((t[-1] - t) / .1, 0, 1)
 
 def pad(note, held, rng, bright=1.0, vowel=0):
     """Many soft voices, slowly in and out. Two sides."""
@@ -112,133 +148,108 @@ def pad(note, held, rng, bright=1.0, vowel=0):
 def band(v, low, high): return signal.sosfilt(signal.butter(2, [max(low, 20), min(high, RATE * .49)], "bandpass", fs=RATE, output="sos"), v)
 def below(v, high): return signal.sosfiltfilt(signal.butter(2, high, "lowpass", fs=RATE, output="sos"), v)
 
-
-# ---- Mixing ----
-
-class Mix:
-    """A loop: what goes past its end comes in again at its start, and so does the echo."""
-    def __init__(s, seed): s.dry = np.zeros((2, LONG)); s.wet = np.zeros((2, LONG)); s.rng = np.random.default_rng(seed)
-    def put(s, v, beat, loud, pan=0., echo=.3, loose=.006):
-        if v.ndim == 1: v = np.array([v * np.cos((pan + 1) * np.pi / 4), v * np.sin((pan + 1) * np.pi / 4)]) * 1.2
-        at = int(beat * BEAT + s.rng.normal(0, loose) * RATE); where = np.arange(at, at + v.shape[1]) % LONG
-        v = v * loud
-        s.dry[:, where] += v; s.wet[:, where] += v * echo
-    def play(s, who, beat, beats, note, loud, **how): s.put(who(note, beats * BEAT / RATE, s.rng), beat, loud * (1 + s.rng.normal(0, .07)), **how)
-    def chords(s, loud, up=0, echo=.5, **how):
-        for at, beats, notes, _, _ in CHORDS:
-            for n in notes: s.put(pad(n + up, beats * BEAT / RATE, s.rng, **how), at, loud, echo=echo, loose=0)
-    def bed(s, v, loud, echo=0.): s.dry += v * loud; s.wet += v * loud * echo
-    def done(s, seconds, dark, name):
-        """Adds the echo of the place, and brings it to the same loudness as the others."""
-        n = int(seconds * 1.3 * RATE); t = np.arange(n) / RATE; r = np.random.default_rng(5); room = np.zeros((2, LONG))
-        for side in range(2):
-            tail = r.standard_normal(n) * np.exp(-t * 6.9 / seconds); high = below(tail, dark); low = below(tail, dark * .3)
-            mix = np.clip(t / (seconds * .5), 0, 1); room[side, int(.018 * RATE):int(.018 * RATE) + n] = high * (1 - mix) + low * mix * 1.5
-            room[side] /= np.sqrt((room[side] ** 2).sum())
-        v = s.dry + np.fft.irfft(np.fft.rfft(s.wet) * np.fft.rfft(room), LONG)
-        three = np.tile(v, 3); three = signal.sosfiltfilt(signal.butter(2, 45, "highpass", fs=RATE, output="sos"), three); v = three[:, LONG:LONG * 2]
-        meter = pyloudnorm.Meter(RATE); v = v * 10 ** ((LOUD - meter.integrated_loudness(v.T)) / 20)
-        v = np.where(abs(v) < .5, v, np.sign(v) * (.5 + .4 * np.tanh((abs(v) - .5) / .4)))      # only the highest tips get rounder
-        v *= 10 ** ((LOUD - meter.integrated_loudness(v.T)) / 20)
-        # in pieces, because the encoder cannot take it all at once
-        with sf.SoundFile(OUT / f"{name}.ogg", "w", RATE, 2, format="OGG", subtype="VORBIS", compression_level=.88) as f:
-            for i in range(0, LONG, 8192): f.write(v.T[i:i + 8192])
-        return v
-
-def smooth_noise(rng, low, high, slow, side=2):
-    """Wind or water that swells and fades, and repeats without a seam."""
-    f = np.fft.rfftfreq(LONG, 1 / RATE); out = []
-    swell = sum(np.cos(2 * np.pi * (k * np.arange(LONG) / LONG + rng.random())) / k ** .5 for k in range(2, slow)); swell = .5 + .5 * swell / abs(swell).max()
-    for _ in range(side):
-        s = rng.standard_normal(len(f)) + 1j * rng.standard_normal(len(f)); s *= np.exp(-(np.log(np.maximum(f, 1) / np.sqrt(low * high)) / np.log(high / low) * 2) ** 2)
-        v = np.fft.irfft(s, LONG); out.append(v / v.std() * swell)
-    return np.array(out)
+def drum(r, kind, deep=1.):
+    t = times(.45); n = r.standard_normal(len(t))
+    if kind == "kick": return np.tanh(1.8 * np.sin(2 * np.pi * np.cumsum(deep * (50 + 130 * np.exp(-t * 42))) / RATE) * np.exp(-t * 11)) + .12 * band(n, 1500, 5000) * np.exp(-t * 180)
+    if kind == "snare": return np.tanh(1.5 * (.9 * band(n, 1100, 7500) * np.exp(-t * 19) + modes([(195 * deep, 1, .11), (335 * deep, .5, .07)], .45)))
+    if kind == "ghost": return .8 * band(n, 1300, 6000) * np.exp(-t * 45) + modes([(205 * deep, .7, .05)], .45)
+    if kind == "hat": return band(n, 6500, 14500) * np.exp(-t * 75)
+    if kind == "open": return band(n, 6000, 14000) * np.exp(-t * 13)
+    if kind == "low": return np.sin(2 * np.pi * np.cumsum(deep * (105 + 40 * np.exp(-t * 30))) / RATE) * np.exp(-t * 10) + .1 * band(n, 600, 2500) * np.exp(-t * 80)          # drums for the hands
+    if kind == "slap": return modes([(310 * deep, 1, .09), (560 * deep, .5, .05)], .45) + .35 * band(n, 900, 4500) * np.exp(-t * 60)
+    if kind == "jingle": return sum(band(n, 5200, 11000) * np.exp(-((t - .012 - i * .021) / .010) ** 2) * (1 - i * .22) for i in range(4))
 
 
 # ---- The five arrangements ----
 
-def garden():
-    """Late sun: a guitar, a music box that hands the melody to a flute, and birds."""
-    m = Mix(1); r = m.rng; m.chords(.018, bright=.8)
-    for at, beats, notes, low, _ in CHORDS:
-        m.play(bass, at, 2, low, .26, echo=.08)
-        if beats == 4: m.play(bass, at + 2.5, 1.5, low + (7 if low < 43 else 0), .13, echo=.08)
-        for i, k in enumerate((0, 2, 1, 3, 2, 3, 1, 2)[:beats * 2]): m.play(guitar, at + i / 2, .5, notes[k] + (12 if i == 3 else 0), .21 - .05 * (i % 2), pan=-.3, echo=.22)
-    for at, beats, note in TUNE:
-        if at < 32: m.play(musicbox, at, beats, note + 12, .15, pan=.25, echo=.4)
-        else: m.play(flute, at, beats * .95, note, .145, pan=.12, echo=.42)
-        if at >= 64 and beats >= 2: m.play(musicbox, at + 1, 1, note + 12, .06, pan=.4, echo=.5)
-    for at in (6.6, 27.3, 47.4, 59.2, 78.7, 91.5): chirp(m, at, .022, r.uniform(-.8, .8))
-    return m.done(1.5, 5200, "garden")
+# Who plays, and how many half tones higher. lead: the verse, the chorus. also: the second voice. runs: the broken chords. drums: how much louder or softer.
+# room: seconds of echo, and how bright it is. deep: how high the drums are. choir: whether the soft voices sing
+BAND = dict(
+    garden=dict(lead=[(reed, 0), (fiddle, 0)], also=(felt, 0), runs=(harp, 0), comp=(felt, 0), bass=(fretless, 0), drums=-4., deep=1., choir=0, pad=.9, room=(1.4, 5800), echo=.24),
+    frost=dict(lead=[(celesta, 0), (musicbox, 0)], also=(saw, 0), runs=(harp, 12), comp=(epiano, 12), bass=(fretless, 0), drums=-5., deep=1.25, choir=0, pad=1.1, room=(2.6, 6800), echo=.42),
+    sky=dict(lead=[(flute, 0), (fiddle, 0)], also=(harp, 0), runs=(guitar, 0), comp=(felt, 0), bass=(fretless, 0), drums=-4., deep=1.1, choir=1, pad=1.5, room=(2.0, 7000), echo=.34),
+    marsh=dict(lead=[(reed, -12), (panflute, 0)], also=(marimba, 0), runs=(marimba, 0), comp=(epiano, 0), bass=(pizz, 0), drums=-3., deep=.9, choir=0, pad=.6, room=(1.5, 4600), echo=.26, hands=True),
+    cave=dict(lead=[(felt, 0), (organ, 0)], also=(chime, 0), runs=(harp, 0), comp=(felt, 0), bass=(fretless, 0), drums=-4., deep=.8, choir=1, pad=.7, room=(2.8, 4000), echo=.40),
+)
+LOUDNESS = dict(lead=-20, also=-27, runs=-26, comp=-26.5, bass=-24.5, drums=-25, pad=-29)       # in LUFS, each while it plays
 
-def chirp(m, at, loud, pan):
-    r = m.rng; f0 = r.uniform(2600, 3600)
-    for i in range(r.integers(2, 5)):
-        t = times(.09); f = f0 * (1 + .22 * np.sin(np.pi * t / .09 * r.uniform(.8, 1.6)) + .04 * i)
-        m.put(np.sin(2 * np.pi * np.cumsum(f) / RATE) * np.sin(np.pi * t / .09) ** 2, at + i * r.uniform(.16, .22), loud, pan=pan, echo=.9)
+# sixteen steps in a bar, and two bars. x hard, o softer, . nothing
+BRUSHES = dict(kick=("x.........o.....", "x......o..o....."), snare=("....o.......o...", "....o.......o..."), ghost=("..........o.....", ".......o........"), hat=("x...x..ox...x..o", "x...x..ox...x..."))
+RUNS = [0, None, None, None, 1, None, 2, None, 3, None, None, None, 2, None, 1, None]      # which note of the chord
+BASSES = [(0, 0, 1.8), (2, 7, 1.6)]           # when, how much higher, and how long
 
-def frost():
-    """A cold evening: glass bells and high strings with much room between them, and a little wind."""
-    m = Mix(2); r = m.rng; m.chords(.020, up=12, bright=1.0, echo=.8); m.chords(.012, bright=.6, echo=.6)
-    for at, beats, notes, low, _ in CHORDS:
-        m.play(felt, at, 3, low + 12, .14, echo=.4)
-        if beats == 4:
-            for i, k in ((1, 1), (2, 3), (3.5, 2)): m.play(celesta, at + i, 1, notes[k] + 24, .040, pan=(-.5, .5, -.2)[k % 3], echo=.8)
-    for at, beats, note in TUNE:
-        if beats >= 1: m.play(celesta, at, beats, note + 12, .155 if beats > 1 else .12, pan=.15, echo=.75)
-    m.bed(smooth_noise(r, 260, 900, 9), .0045)
-    return m.done(3.2, 6500, "frost")
+def arrange(world):
+    song = Song(); who = BAND[world]; r = np.random.default_rng(sum(map(ord, "candle" + world))); stems = {k: np.zeros((2, 2, song.long), np.float32) for k in LOUDNESS}; made = {}
+    def put(role, v, beat, loud=1., pan=0., echo=None, loose=.003):
+        if v.ndim == 1: v = np.array([v * np.cos((pan + 1) * np.pi / 4), v * np.sin((pan + 1) * np.pi / 4)]) * 1.2
+        at = (int(song.at(beat) + r.normal(0, loose) * RATE)) % song.long; e = who["echo"] if echo is None else echo; v = (v * loud).astype(np.float32)
+        while v.shape[1]:            # what goes past the end comes in at the start
+            n = min(v.shape[1], song.long - at); stems[role][0][:, at:at + n] += v[:, :n]; stems[role][1][:, at:at + n] += v[:, :n] * e; v = v[:, n:]; at = 0
+    def note(voice, n, seconds):
+        """The same note is only made once or twice, which is much faster."""
+        key = (voice[0], n, round(seconds, 1), r.integers(2))
+        if key not in made: v = voice[0](n + voice[1], max(key[2], .08), r); made[key] = v / abs(v).max()
+        return made[key]
+    def play(role, voice, beat, beats, n, loud=1., **how): put(role, note(voice, n, song.seconds(beat, beats)), beat, loud * (1 + r.normal(0, .07)), **how)
 
-def sky():
-    """Noon above the clouds: a harp over two octaves, voices, and a flute."""
-    m = Mix(3); m.chords(.026, up=0, bright=1.6, vowel=1, echo=.7); m.chords(.008, up=12, bright=1.6, echo=.8)
-    for at, beats, notes, low, _ in CHORDS:
-        m.play(bass, at, 3, low, .17, echo=.15)
-        run = [low + 12, notes[1], notes[2], notes[3], notes[1] + 12, notes[2] + 12, notes[3] + 12, notes[2] + 12]
-        for i in range(beats * 2): m.play(harp, at + i / 2, .5, run[i], .17 - .012 * i, pan=-.5 + i * .13, echo=.45)
-    for at, beats, note in TUNE:
-        if at < 32: m.play(celesta, at, beats, note + 12, .075, pan=.3, echo=.7)
-        m.play(flute, at, beats * .95, note, .10 if at < 32 else .135, pan=.1, echo=.6)
-    m.bed(smooth_noise(m.rng, 400, 1300, 7), .0025)
-    return m.done(2.6, 7000, "sky")
+    for at, beats, n in song.tune:
+        _, level, part = song.level(at); voice = [*who["lead"], (harpsichord, 0)][part]
+        play("lead", voice, at, beats * .95, n, 1.1 if at % 1 == 0 else .92, pan=.1)
+        if beats >= 1 and level and r.random() < .2: play("lead", voice, at - .12, .1, n - 1, .5, pan=.1)       # a short note before it
+        if level == 2: play("also", who["also"], at, beats * .95, n - 12 if n > 81 else n, pan=-.35)
+        elif level == 1 and beats >= 1.5: play("also", who["also"], at + 1, beats - 1 or 1, n - 5, .7, pan=-.4)
+    for at, beats, notes, low in song.chords:
+        level = song.level(at)[1]
+        for n in notes[:3] if level else notes:
+            key = ("pad", n, round(song.seconds(at, beats), 1))
+            if key not in made: made[key] = pad(n, key[2], r, bright=who["pad"] * (1.4 if who["choir"] else 1), vowel=who["choir"])
+            put("pad", made[key], at, echo=.5, loose=0)
+        for k, n in enumerate(notes):
+            for b in (0, 1.5) if beats < 4 else (0, 1.5, 2.75) if level else (0,): play("comp", who["comp"], at + b + k * .015, 1.2 if level else beats * .9, n, .9 if b else 1, pan=-.4 + .15 * k)
+        for i in range(int(beats * 4)):
+            k = RUNS[i % len(RUNS)]
+            if k is not None: play("runs", who["runs"], at + i / 4, .3, notes[k], 1. if i % 4 == 0 else .75, pan=.45 - .1 * k)
+        for b, up, long in BASSES:
+            if b < beats and (level or b == 0): play("bass", who["bass"], at + b, long if level else beats * .8, low + up + (12 if low < 32 else 0), 1. if b == 0 else .8, echo=.08)
 
-def marsh():
-    """Dusk: wood and a low reed, short bass notes beside the beat, bubbles and frogs."""
-    m = Mix(4); r = m.rng; m.chords(.016, up=0, bright=.55, echo=.5)
-    for at, beats, notes, _, dark in CHORDS:
-        for i in range(0, beats, 2): m.play(pizz, at + i, 1, dark + (0 if i == 0 else 7), .34, echo=.15); m.play(pizz, at + i + 1.5, .5, dark + 12, .15, echo=.15)
-        for i, k in enumerate((None, 1, 2, 0, None, 3, 1, 2)[:beats * 2]):
-            if k is not None: m.play(marimba, at + i / 2, .5, notes[k], .20 - .05 * (i % 2), pan=-.35 + .2 * k, echo=.28)
-    for at, beats, note in TUNE:
-        if at < 32 or at >= 64: m.play(reed, at, beats * .9, note - 12, .105, pan=.2, echo=.4)
-        else: m.play(marimba, at, beats, note, .20, pan=.3, echo=.45); m.play(marimba, at + .75, beats, note, .05, pan=-.4, echo=.6)
-    for at in (3.5, 11.5, 19.75, 30.5, 38.25, 47.5, 55.5, 62.75, 70.5, 79.5, 86.25, 94.5):
-        t = times(.16); f = r.uniform(230, 420) * np.exp(t * r.uniform(5, 8)); m.put(np.sin(2 * np.pi * np.cumsum(f) / RATE) * np.exp(-t * 26) * np.minimum(t * 300, 1), at, .085, pan=r.uniform(-.7, .7), echo=.6)
-    for at in (15.0, 16.0, 44.5, 76.0, 77.0):
-        t = times(.34); m.put(band(np.sign(np.sin(2 * np.pi * 88 * t)) * (.6 + .4 * np.sin(2 * np.pi * 26 * t)), 300, 900) * np.sin(np.pi * t / .34) ** 1.5, at, .035, pan=.65 if at < 40 else -.6, echo=.7)
-    m.bed(smooth_noise(r, 2600, 4200, 12), .0016)
-    return m.done(1.9, 3800, "marsh")
+    kit = {k: [drum(r, k, who["deep"]) for _ in range(3)] for k in ("kick", "snare", "ghost", "hat", "low", "slap")}
+    if who.get("hands"): kit |= dict(kick=[a + .5 * b for a, b in zip(kit["low"], kit["kick"])], ghost=kit["slap"], snare=[.8 * a + .6 * b for a, b in zip(kit["slap"], kit["snare"])])
+    where = dict(kick=0, snare=.05, ghost=-.2, hat=.35); force = dict(kick=1.1, snare=.9, ghost=.38, hat=.22)
+    def hit(kind, beat, loud=1.): v = kit[kind][r.integers(3)]; put("drums", v / abs(v).max(), beat, loud * force[kind] * (1 + r.normal(0, .08)), pan=where[kind], echo=.05 if kind == "kick" else .14, loose=.0015)
+    for bar, at in enumerate(song.bars):
+        if not song.level(at)[1]:
+            for i in range(4): hit("hat", at + i, .8)
+            continue
+        order = list(range(16))
+        if bar % 8 == 7: order[12:] = [8, 9, 6, 7]       # one small stumble
+        if at == song.bars[-1]: order[8:] = [*range(4), *range(8, 12)]       # and a turn before the song begins again
+        for i, from_ in enumerate(order):
+            for kind, bars in BRUSHES.items():
+                c = bars[bar % 2][from_]
+                if c != ".": hit(kind, at + i / 4 + (.02 if i % 2 else 0), 1. if c == "x" else .65)
 
-def cave():
-    """Deep below: a felt piano, stones that ring, a slow heartbeat, drops of water. Every note has an answer from far away."""
-    m = Mix(5); r = m.rng
-    for at, beats, notes, _, dark in CHORDS:
-        for n in (dark + 12, notes[0], notes[2]): m.put(pad(n, beats * BEAT / RATE, r, bright=.42), at, .036, echo=.5, loose=0)
-        m.play(felt, at, 4, dark + 12, .25, echo=.4); m.play(felt, at, 4, dark, .13, echo=.3)
-        for i, n in enumerate(notes[:3]): m.play(felt, at + 1 + i * .02, 3, n, .085, pan=-.3, echo=.5)
-        if beats == 4: m.play(felt, at + 2.5, 1.5, notes[3], .085, pan=-.2, echo=.5)
-        t = times(.5)
-        for off, loud in ((0, .20), (.5, .11)): m.put(np.sin(2 * np.pi * np.cumsum(58 + 60 * np.exp(-t * 28)) / RATE) * np.exp(-t * 11) * np.minimum(t * 200, 1), at + off, loud, echo=.25)
-    for at, beats, note in TUNE:
-        if beats >= 1:
-            m.play(chime, at, beats, note, .125, pan=.2, echo=.55)
-            for i in (1, 2): m.play(chime, at + .75 * i, beats, note, .125 * .27 ** i, pan=(-.7, .7)[i % 2], echo=.9)
-    for at in (5.3, 13.7, 22.4, 29.2, 41.6, 50.9, 60.4, 68.2, 77.7, 88.6):
-        t = times(.12); f = r.uniform(1100, 1900); m.put(np.sin(2 * np.pi * f * t * (1 + t * 1.4)) * np.exp(-t * 42), at, .035, pan=r.uniform(-.9, .9), echo=1.6)
-    m.bed(smooth_noise(r, 70, 200, 6), .006)
-    return m.done(3.6, 3000, "cave")
+    dry, wet = np.zeros((2, 2, song.long)); meter = pyloudnorm.Meter(RATE)
+    for role, stem in stems.items():
+        if role == "drums": high = abs(stem[0]).max() * .55; stem = np.tanh(stem / high) * high       # pressed together, like an old sampler
+        g = 10 ** ((LOUDNESS[role] + (who["drums"] if role == "drums" else 0) - meter.integrated_loudness(stem[0].T.astype(float))) / 20); dry += stem[0] * g; wet += stem[1] * g
+    finish(dry, wet, *who["room"], world)
 
-WORLDS = dict(sky=sky, frost=frost, garden=garden, marsh=marsh, cave=cave)
+def finish(dry, wet, seconds, dark, name):
+    """Adds the echo of the place, and brings it to the same loudness as the others."""
+    long = dry.shape[1]
+    n = int(seconds * 1.3 * RATE); t = np.arange(n) / RATE; r = np.random.default_rng(5); room = np.zeros((2, long))
+    for side in range(2):
+        tail = r.standard_normal(n) * np.exp(-t * 6.9 / seconds); high = below(tail, dark); low = below(tail, dark * .3)
+        mix = np.clip(t / (seconds * .5), 0, 1); room[side, int(.018 * RATE):int(.018 * RATE) + n] = high * (1 - mix) + low * mix * 1.5
+        room[side] /= np.sqrt((room[side] ** 2).sum())
+    v = dry + np.fft.irfft(np.fft.rfft(wet) * np.fft.rfft(room), long)
+    three = np.tile(v, 3); three = signal.sosfiltfilt(signal.butter(2, 45, "highpass", fs=RATE, output="sos"), three); v = three[:, long:long * 2]
+    meter = pyloudnorm.Meter(RATE); v = v * 10 ** ((LOUD - meter.integrated_loudness(v.T)) / 20)
+    v = np.where(abs(v) < .5, v, np.sign(v) * (.5 + .4 * np.tanh((abs(v) - .5) / .4)))      # only the highest tips get rounder
+    v *= 10 ** ((LOUD - meter.integrated_loudness(v.T)) / 20)
+    # in pieces, because the encoder cannot take it all at once
+    with sf.SoundFile(OUT / f"{name}.ogg", "w", RATE, 2, format="OGG", subtype="VORBIS", compression_level=.88) as f:
+        for i in range(0, long, 8192): f.write(v.T[i:i + 8192])
 
 
 # ---- The sounds. Short, one side only, and none of them as loud as it could be ----
@@ -309,8 +320,8 @@ def effects():
     t = times(.5); air = band(r.standard_normal(len(t)), 500, 1900) * np.sin(np.pi * t / .5) ** 2
     save("look", room(air / abs(air).max() * .5 + .5 * np.pad(celesta(86, .3, r)[:int(.4 * RATE)], (int(.1 * RATE), 0))[:len(t)], .6, .3), -18)
     v = np.zeros(1)
-    for k, (note, at) in enumerate(((62, 0), (69, .13), (74, .26), (78, .39), (81, .52), (86, .70))): v = add(add(v, guitar(note, 1, r) * .5, at), musicbox(note + 12, 1, r) * (.4 if k < 5 else .6), at)
-    for note in (74, 78, 81): v = add(v, celesta(note, 1, r) * .28, .70)
+    for k, (note, at) in enumerate(((62, 0), (69, .13), (74, .26), (76, .39), (81, .52), (86, .70))): v = add(add(v, guitar(note, 1, r) * .5, at), musicbox(note + 12, 1, r) * (.4 if k < 5 else .6), at)
+    for note in (74, 76, 81): v = add(v, celesta(note, 1, r) * .28, .70)
     save("done", room(v, 1.6, .35, 5000)[:int(3.0 * RATE)], -14)
     v = np.zeros(1)
     for k, note in enumerate((69, 64, 62, 57)): v = add(v, felt(note, 1, r) * .7, k * .17)
@@ -319,5 +330,4 @@ def effects():
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True); which = sys.argv[1:] or ["music", "effects"]
     if "effects" in which: effects()
-    for name, play in WORLDS.items():
-        if "music" in which or name in which: play()
+    with Pool(4) as pool: pool.map(arrange, [w for w in BAND if "music" in which or w in which], chunksize=1)

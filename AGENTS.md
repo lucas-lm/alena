@@ -46,7 +46,10 @@ Use the words of `docs/glossary.md`, and add to it when something new gets a nam
 - Space does nothing. E and Q shift, and on computers the shift buttons show these letters. Enter accepts in the menus, and so does
   A on a gamepad, which does not shift. ([0020](docs/decisions/0020-no-space-key.md), [0021](docs/decisions/0021-one-key-for-each-shift.md))
 - There is one song, and every world plays it with its own instruments. A shift goes on at the same place in the song.
-  ([0028](docs/decisions/0028-one-song-for-all-worlds.md))
+  ([0028](docs/decisions/0028-one-song-for-all-worlds.md)) It is an old castle by candlelight, soft and in a minor key: never like a boss fight.
+  ([0039](docs/decisions/0039-the-castle-by-candlelight.md))
+- Alena is gothic, not girly: a dark cloak with its hood up, and the red of the rift only in small places. Her first clothes, with a bow and
+  a scarf, stay hidden: only the start word `--scarf` shows them. ([0038](docs/decisions/0038-alena-in-a-dark-cloak.md))
 - Music and sound effects each have a volume and a switch, on the page Audio. Both are on until the player turns them off.
   ([0034](docs/decisions/0034-music-and-sound-effects-apart.md))
 - The credits open from the title screen, with the licences behind them. Those have to stay in the game.
@@ -177,6 +180,7 @@ It is the only page: prototypes go there for the owner to try before anything is
   `<meta name="claude:search">` line from the live page, and change them if they no longer fit.
 
 To open a web export at a certain stage, put `"args":["--","--stage=5"]` in `GODOT_CONFIG` in its `index.html`.
+`--scarf` there shows Alena in her first clothes.
 
 ## Things that went wrong before
 

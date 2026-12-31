@@ -3,6 +3,7 @@
     pip install numpy scipy pillow
     python3 tools/art.py            # everything
     python3 tools/art.py garden     # one world
+    python3 tools/art.py alena      # only Alena
 
 The game does not need this file. It is here so that a world can be redrawn or added with the same light and
 the same way of shading. Repainting the PNG files by hand works just as well.
@@ -619,7 +620,8 @@ def window(name, R):
 
 N = 44
 HAIR = ramp("5a4f9a", "8079c4", "a9a5e2", "cbc9f5", "ebe9ff"); RED, RED1, RED2 = "d8304a", "f2656f", "a01f3e"      # the red of the rift
-def alena(view="d", step=0, sway=0, blink=False):
+def alena_scarf(view="d", step=0, sway=0, blink=False):
+    """In her first clothes, with a red bow and scarf. The game only shows them when it is started with --scarf."""
     p = Pic(N, N); i, j = p.x, p.y; put = p.put; s = sway
     def poly(*pts):
         im = Image.new("L", (N * 8, N * 8)); ImageDraw.Draw(im).polygon([(x * 8, y * 8) for x, y in pts], fill=255); return np.asarray(im.resize((N, N), Image.BOX)) > 127
@@ -672,6 +674,60 @@ def alena(view="d", step=0, sway=0, blink=False):
         top = (oval(22, 14.5, 12.2, 12) & (j < 15)) | poly((9.8, 14), (14.4, 14), (13.4, 20), (12.4, 25), (10.2, 29), (9, 22)) | poly((34.2, 14), (29.6, 14), (30.6, 20), (31.6, 25), (33.8, 29), (35, 22)) \
             | poly((12, 12), (20, 12), (17, 18.4), (15.5, 16), (12.8, 20)) | poly((18, 12), (27, 12), (22.6, 17.8), (20.6, 15.4), (18.4, 17.4)) | poly((24, 12), (32, 12), (31.4, 20), (28.6, 16), (27, 17.8))
         gleam(top); put(top & (j < 14) & (j > 8) & np.isin(i, [17, 24, 28]), HAIR[1]); put(top & (j > 13) & ~np.roll(top, -1, 0) & (i > 13) & (i < 31), HAIR[1]); bow(30, 7)
+    return outlined(p)
+
+
+COAL, COAL1, COAL2, EDGE = "2b2438", "4d4362", "17111f", "7d709c"; WINE, WINE1 = "8c1f38", "56122a"; DARK_HAIR = ramp("3a3354", "59507a", "7c739f", "a099c0", "c9c4e0")
+def alena(view="d", step=0, sway=0, blink=False):
+    """In a dark cloak with its hood up. The hem is torn, and its edge catches a little light, or she would be lost among dark walls."""
+    p = Pic(N, N); i, j = p.x, p.y; put, oval = p.put, p.oval; s = sway; side = view == "r"
+    def poly(*pts):
+        im = Image.new("L", (N * 8, N * 8)); ImageDraw.Draw(im).polygon([(x * 8, y * 8) for x, y in pts], fill=255); return np.asarray(im.resize((N, N), Image.BOX)) > 127
+    def leg(x, up=0, fwd=0):
+        x += fwd; w = 4 + side; put((i >= x) & (i < x + 4) & (j >= 33) & (j < 40 - up), COAL2)
+        put((i >= x) & (i < x + w) & (j >= 38 - up) & (j < 43 - up), COAL); put((i == x) & (j >= 38 - up) & (j < 42 - up), COAL1); put((i >= x) & (i < x + w) & ((j == 42 - up) | (j == 39 - up)), COAL2)
+    def legs():
+        if side: leg(20, 2 * (step == 1), -4 * (step == 1) + 3 * (step == 2)); leg(20, 2 * (step == 2), 3 * (step == 1) - 4 * (step == 2))
+        else: leg(17, 3 * (step == 1)); leg(23, 3 * (step == 2))
+    def cloak():
+        w = {0: 0, 1: 1, 2: -1}[step] + s; c = 23 if side else 22
+        q = poly((c - 6, 24), (c + 6, 24), (c + 9.5 - side * 2, 32), (c + 11.5 - side * 2.5 + w * .6, 41), (c - 12 + side * 2 + w * .6, 41), (c - 9.6 + side * 2, 32)); q &= ~((j >= 40) & ((i + step) % 5 < 2)) & ~((j == 39) & ((i + step) % 5 == 0))
+        put(q, COAL); put(q & (i < c - 3) & (j > 27), COAL1); put(q & (i > c + 4), COAL2)
+        if view == "d": put(q & (i == c) & (j > 28), COAL2); put(q & (i == c + 1) & (j > 32), WINE1); put(q & (i == c + 2) & (j > 36), WINE)      # its red lining
+        put(q & ~np.roll(q, 1, 1) & (j > 27) & (j < 38) & (i < c), EDGE)
+        for x in (c - 6, c + 6): put(q & (i == x + (j > 35) * w) & (j > 31), COAL2)
+    def eye(x):
+        if blink: put((i >= x) & (i < x + 3) & (j == 21), "3a2a48"); return
+        put((i >= x) & (i < x + 3) & (j >= 18) & (j < 22), "1d6f78"); put((i >= x) & (i < x + 3) & (j == 18), "1a1228")       # heavy lids
+        put((i >= x) & (i < x + 3) & (j >= 20) & (j < 22), "7af0dc"); p.px(x, 19, "e9e4f2")
+    def face(x, wide, high):
+        f = oval(x, 18.4 if side else 18.6, wide, high); put(f, "f3ddd6"); put(f & ((j > 23) | (j < 18)), "cfaeb2")
+    def fringe(m, cx, dark):
+        L = (-(i - cx) * .5 - (j - 9) * .75) / 9; put(m, DARK_HAIR[2]); put(m & (L > .1), DARK_HAIR[3]); put(m & ((L < -.6) | (i > cx + 8)), DARK_HAIR[1]); put(m & (j < dark), DARK_HAIR[1])
+    def hood(hole=None):
+        """It ends in a point that falls back. The clasp below it has the red of the rift."""
+        c = 21 if side else 22; m = oval(c, 15, 13.6, 13.4) | poly((c - 13.4, 14), (c + 13.4, 14), (c + 11, 26), (c - 11, 26))
+        if side: m |= poly((14, 3), (22, 1.4), (12, 12), (5.4, 9 + s))
+        if hole is not None: m &= ~hole
+        put(m, COAL); L = -(i - c) * .5 - (j - 12) * .8; put(m & (L > 5.5), COAL1); put(m & (L < -6), COAL2); put(m & ~(np.roll(m, 1, 0) & np.roll(m, 1, 1)) & (L > 0) & (j < 24), EDGE)
+        if hole is None: put(m & (i == c) & (j > 4), COAL2); put(m & (abs(i - c) == 6) & (j > 18), COAL2); return
+        rim = m & nd.binary_dilation(hole); put(rim, COAL2); put(rim & (j < 14), WINE1)
+        x = 27 if side else 22; put(oval(x, 28.4, 2.2, 2.1), "7f7f98"); put(oval(x, 28.4, 1.3, 1.3), RED); p.px(x - 1, 27, RED1)
+    legs(); cloak()
+    if view == "u": hood()
+    elif side:
+        face(25.4, 7.4, 7.2); eye(28); p.px(30, 23, "6e3a4c")
+        top = (oval(21.6, 14.4, 12, 11.9) & ((j < 13) | (i < 22) & (j < 23))) | poly((20, 12), (33.4, 12), (32.8, 19), (31, 16), (29, 18.6), (26.6, 15.4), (24.4, 22), (22.6, 28), (19.6, 29), (18.6, 20))
+        fringe(top & (i > 19) & (j > 7), 21, 14); hood(poly((21, 9), (34, 8), (36, 16), (35, 25.6), (22, 25.6), (19.6, 17)))
+    else:
+        face(22, 9.3, 7.4); eye(16); eye(25); put((i >= 21) & (i < 23) & (j == 24), "6e3a4c")
+        top = (oval(22, 14.5, 12.2, 12) & (j < 15)) | poly((9.8, 14), (14.6, 14), (14, 20), (13, 26), (10.6, 31), (9, 23)) | poly((34.2, 14), (29.4, 14), (30.2, 20), (31.2, 26), (33.4, 31), (35, 23)) \
+            | poly((12, 12), (19, 12), (15.6, 20), (14.4, 17), (12.6, 21)) | poly((16, 12), (25, 12), (20.4, 20), (19, 16.4), (17, 18)) | poly((23, 12), (32, 12), (31.6, 21), (29, 17.6), (27.4, 19), (25, 16), (23.6, 17.6))
+        fringe(top & (i > 11) & (i < 33) & (j > 7), 22, 13); hood(oval(22, 18, 10.4, 10.6) & (j < 26))
+    return outlined(p)
+
+
+def outlined(p):
     a = p.a > 0; o = np.zeros_like(a); oc = np.zeros((N, N, 3))       # an outline in a dark shade of what it surrounds
     for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)): m = np.roll(a, (dy, dx), (0, 1)); n = m & ~a & ~o; oc[n] = np.roll(p.c, (dy, dx), (0, 1))[n]; o |= n
     p.c = np.where(o[..., None], oc * .30 + np.array([26, 16, 44]) * .75, p.c); p.a = (a | o) * 1.
@@ -700,9 +756,13 @@ def main(names):
     f = Image.new("RGBA", (192, 64 * 3)); [f.paste(fog(i), (0, 64 * i)) for i in range(3)]; f.save(ART / "fog.png")
     d = Image.new("RGBA", (44 * 5, 54)); [d.paste(door(n), (i * 44, 0)) for i, n in enumerate(WORLDS)]; d.save(ART / "doors.png")
     w = Image.new("RGBA", (112 * 5, 202)); [w.paste(window(n, R), (i * 112, y)) for i, n in enumerate(WORLDS) for R, y in ((54, 0), (43, 112))]; w.save(ART / "windows.png")
-    h = Image.new("RGBA", (N * 3, N * 5))
-    for x, v in enumerate("dur"):
-        for y, k in enumerate((dict(), dict(step=1), dict(step=2, sway=1), dict(sway=1), dict(blink=True))): h.paste(alena(v, **k), (x * N, y * N))
-    h.save(ART / "alena.png")
+    girl()
 
-if __name__ == "__main__": main(sys.argv[1:])
+def girl():
+    for name, draw in (("alena", alena), ("alena_scarf", alena_scarf)):
+        h = Image.new("RGBA", (N * 3, N * 5))
+        for x, v in enumerate("dur"):
+            for y, k in enumerate((dict(), dict(step=1), dict(step=2, sway=1), dict(sway=1), dict(blink=True))): h.paste(draw(v, **k), (x * N, y * N))
+        h.save(ART / f"{name}.png")
+
+if __name__ == "__main__": girl() if sys.argv[1:] == ["alena"] else main(sys.argv[1:])
