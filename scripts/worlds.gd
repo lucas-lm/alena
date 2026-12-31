@@ -33,13 +33,12 @@ const THINGS := preload("res://art/things.png")
 const DOORS := preload("res://art/doors.png")
 const DOOR := Vector2(44, 54)
 ## The exits to choose from, a prototype: "-- --exits" shows a button for them, and "-- --exit=2" starts with one.
-## All but the arch are drawn by warp_light.gd: old stones with a golden light, and what floats above them.
-## time: seconds until she is gone and the panel may come.
+## All but the arch are drawn by warp_light.gd: old stones with a light. time: seconds until she is gone and the panel may come.
 const EXITS: Array[Dictionary] = [
 	{ name = "Arch", sheet = DOORS, time = 0.85 },
-	{ name = "Crystal", kind = "crystal", sheet = preload("res://art/exit_crystal.png"), time = 1.35 },
 	{ name = "Beam", kind = "beam", sheet = preload("res://art/exit_beam.png"), time = 1.35 },
-	{ name = "Fireflies", kind = "flies", sheet = preload("res://art/exit_flies.png"), time = 1.35 },
+	{ name = "Bifrost", kind = "bifrost", sheet = preload("res://art/exit_bifrost.png"), time = 1.45 },
+	{ name = "Rainbow bridge", kind = "bridge", sheet = preload("res://art/exit_bridge.png"), time = 1.7 },
 ]
 static var exit := 0            ## in EXITS
 const WINDOWS := preload("res://art/windows.png")

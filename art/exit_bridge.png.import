@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://g4f4rrrqx4ec"
-path="res://.godot/imported/exit_flies.png-edba0ba4a2434adc78ac957fd53d46b8.ctex"
+uid="uid://d4aco8l1sd2go"
+path="res://.godot/imported/exit_bridge.png-b234e2dc40c63a36708bf25d6f7e21ce.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/exit_flies.png"
-dest_files=["res://.godot/imported/exit_flies.png-edba0ba4a2434adc78ac957fd53d46b8.ctex"]
+source_file="res://art/exit_bridge.png"
+dest_files=["res://.godot/imported/exit_bridge.png-b234e2dc40c63a36708bf25d6f7e21ce.ctex"]
 
 [params]
 

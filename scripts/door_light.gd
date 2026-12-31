@@ -63,7 +63,7 @@ func _draw_warp() -> void:
 	var there := _there * (1.0 - smoothstep(WarpLight.SHUTS.x, WarpLight.SHUTS.x + WarpLight.SHUTS.y, won))
 	var breath := 0.5 + 0.5 * sin(_time * 1.5) + WarpLight.beat()
 	var swell := smoothstep(0.1, 0.5, won) * 0.12
-	var warm := Color(1, 0.74, 0.32)
+	var warm := WarpLight.glow()
 	_glow(middle - Vector2(0, 3), Vector2(52, 42) * (1.0 + 0.10 * WarpLight.beat()), Color(warm, (0.13 + 0.05 * breath + swell) * there))
 	for i in 5:
 		var way := _time * 0.13 + i * 0.2
@@ -71,7 +71,7 @@ func _draw_warp() -> void:
 		var n := floorf(way) * 5 + i
 		var spot := middle + Vector2((fposmod(n * 0.618034, 1.0) - 0.5) * 12.0 + sin(_time * 0.9 + i * 2.0) * 1.2, 1.0 - life * 18.0)
 		spot = (spot * 2.0).round() / 2.0
-		draw_rect(Rect2(spot, Vector2(0.5, 0.5)), Color(1, 0.9, 0.6, pow(sin(life * PI), 1.5) * 0.9 * there))
+		draw_rect(Rect2(spot, Vector2(0.5, 0.5)), Color(warm.lerp(Color.WHITE, 0.6), pow(sin(life * PI), 1.5) * 0.9 * there))
 
 
 func _glow(middle: Vector2, box: Vector2, color: Color) -> void:
