@@ -1,7 +1,7 @@
 extends SceneTree
 ## Saves a picture of a stage after some steps. Needs a display; AGENTS.md shows how to do without a monitor.
 ## godot --path . --resolution 780x1328 -s tests/screenshot.gd -- STAGE MOVES FILE [PART] [touch] [peek] [map] [pt]
-##   STAGE  a number, or "title", "stages", "credits", "licences", "audio" or "languages" for those screens
+##   STAGE  a number, or "title", "stages", "credits", "licences", "audio", "settings", "menu" or "guide" for those screens
 ##   MOVES  l r u d walk, U D shift up or down; "-" for none. On the title, each letter is one shift
 ##   PART   0 to 1: stop that far into the last step, to look at an animation
 ##   peek   hold the shift button to look into the next world;  map  tap the minimap of her own world
@@ -41,9 +41,13 @@ func _run() -> void:
 		main.show_title()
 		main.show_credits()
 		main.get_node("%Credits")._show_page(args[0] == "licences")
-	elif args[0] == "languages":
+	elif args[0] == "settings":
 		main.show_title()
-		main._show_languages()
+		main._show_settings()
+	elif args[0] in ["menu", "guide"]:
+		main.open_stage(0)
+		main.get_node("%Play").move("l")
+		main.call("_show_help" if args[0] == "menu" else "_show_elements")
 	elif args[0] == "audio":
 		main.open_stage(0)
 		main._show_audio()

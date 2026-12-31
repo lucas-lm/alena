@@ -6,6 +6,7 @@ extends Control
 
 static var records := "user://records.cfg"
 const INK := Color("2b2233")
+const UNDO := false      ## Undo is put away for now: its button, its key and what the texts say about it. play.gd can still do it
 
 var touch := DisplayServer.is_touchscreen_available()
 var stage := 0
@@ -46,8 +47,7 @@ func _ready() -> void:
 		_pass_through()
 		_play.restart())
 	%AudioButton.pressed.connect(_show_audio)
-	%Title.sound_pressed.connect(_show_audio)
-	%Title.language_pressed.connect(_show_languages)
+	%Title.settings_pressed.connect(_show_settings)
 	%MusicVolume.changed.connect(_on_volume.bind(%MusicVolume, "music"))
 	%SoundVolume.changed.connect(_on_volume.bind(%SoundVolume, "sounds"))
 	%Title.play_pressed.connect(func() -> void: open_stage(_next_stage()))
@@ -109,7 +109,7 @@ func _first_stage() -> int:
 
 ## "--exits" shows a button that goes through Worlds.EXITS, and so does X. "--exit=2" starts with the second one.
 func _choose_exits() -> void:
-	Worlds.exit = Worlds.BIFROST
+	Worlds.exit = Worlds.LIGHT_PORTAL
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--exit="):
 			Worlds.exit = clampi(int(arg.trim_prefix("--exit=")) - 1, 0, Worlds.EXITS.size() - 1)
@@ -141,13 +141,12 @@ func _choose_exits() -> void:
 		show_name.call()
 		_board.refresh())
 	%Hud.add_child(next)
-	var place := func() -> void:      # below Restart, and beside Undo where the hint is below it
-		if size.x < 500:
-			next.position = Vector2(size.x - EDGE - next.size.x, %Restart.position.y + BUTTON + 6)
-		else:
-			next.position = Vector2(%Undo.position.x - 6 - next.size.x, %Undo.position.y)
+	var place := func() -> void:      # below the name of the stage, and at the bottom where the hint is up there
+		var top: float = %Menu.position.y + BUTTON + 6
+		next.position = Vector2(size.x - EDGE - next.size.x, top) if size.x < 500 else Vector2((size.x - next.size.x) / 2, size.y - EDGE - next.size.y)
 	next.resized.connect(place)
-	%Undo.item_rect_changed.connect(place)
+	%Menu.item_rect_changed.connect(place)
+	resized.connect(place)
 	show_name.call()
 
 
@@ -286,7 +285,6 @@ func _load_volumes() -> void:
 func _use_volumes() -> void:
 	_sound.music_volume = %MusicVolume.volume if %MusicVolume.on else 0
 	_sound.sound_volume = %SoundVolume.volume if %SoundVolume.on else 0
-	%Title.set_sound(_sound.music_volume + _sound.sound_volume > 0)
 
 
 ## what: "music" or "sounds", as in the records. A footstep tells how loud the sounds are now.
@@ -396,6 +394,8 @@ func _notification(what: int) -> void:
 
 
 func _undo() -> void:
+	if not UNDO:
+		return
 	if not _play.past.is_empty():
 		_sound.say("undo")
 	_play.undo()
@@ -470,10 +470,10 @@ func _layout() -> void:
 	_board.clear = Rect2((size.x - band) / 2, 0, band, size.y) if _wide else Rect2((size.x - band) / 2, over, band, size.y - over - under)
 
 	_put(%Menu, Vector2(EDGE, top), Vector2(BUTTON, BUTTON))
-	_put(%Restart, Vector2(size.x - EDGE - BUTTON, top), Vector2(BUTTON, BUTTON))
-	_put(%Undo, Vector2(size.x - EDGE - BUTTON * 2 - 6, top), Vector2(BUTTON, BUTTON))
+	%Undo.visible = UNDO
+	_put(%Undo, Vector2(size.x - EDGE - BUTTON, top), Vector2(BUTTON, BUTTON))
 	var name_at := EDGE + BUTTON + 10
-	_put(%StageName, Vector2(name_at, top), Vector2(%Undo.position.x - name_at - 6, 24))
+	_put(%StageName, Vector2(name_at, top), Vector2((%Undo.position.x - 6 if UNDO else size.x - EDGE) - name_at, 24))
 	_put(%Steps, Vector2(name_at, top + 23), Vector2(140, 20))
 	_put(%DPad, Vector2(EDGE, bottom - %DPad.custom_minimum_size.y), %DPad.custom_minimum_size)
 	_put(%ShiftPad, Vector2(size.x - EDGE, bottom) - %ShiftPad.custom_minimum_size, %ShiftPad.custom_minimum_size)
@@ -585,12 +585,16 @@ func _keys_text(maze: Maze) -> String:
 		if shifts:
 			lines.append(tr("Tap a round button to shift. Hold it to only look: let go, and you are back."))
 			lines.append(tr("Tap a minimap to see that world."))
-		lines.append(tr("At the top right are Undo, one step at a time, and Restart."))
+		if UNDO:
+			lines.append(tr("At the top right is Undo, one step at a time."))
+		lines.append(tr("Restart is in the menu."))
 		return "\n".join(lines)
 	lines.append(tr("Arrows or WASD walk, hold to keep going."))
 	if shifts:
 		lines.append(tr("E shifts to the world above, Q to the one below; hold a round button to only look."))
-	lines.append(tr("Z undoes, R restarts. Or click where to go."))
+	if UNDO:
+		lines.append(tr("Z undoes."))
+	lines.append(tr("R restarts. Or click where to go."))
 	return " ".join(lines)
 
 
@@ -611,7 +615,7 @@ func _toast(words: String, tint := Color.WHITE) -> void:
 		_tint = tint
 		%Toast.queue_redraw()
 		%Toast.size = Vector2(minf(ceilf(need.x) + frame.x + 2, room), ceilf(need.y) + frame.y)
-		var at := Vector2(size.x - EDGE - %Toast.size.x, %Restart.position.y + BUTTON + 8)
+		var at := Vector2(size.x - EDGE - %Toast.size.x, %Menu.position.y + (BUTTON + 8 if UNDO else 0.0))
 		if not _wide:   # just above the controls
 			at = Vector2((size.x - %Toast.size.x) / 2, %ShiftPad.position.y - 6 - %Toast.size.y)
 		%Toast.position = at.round()
@@ -640,6 +644,7 @@ func _show_say() -> void:
 	for c in %SayButtons.get_children():
 		%SayButtons.remove_child(c)
 		c.queue_free()
+	%SayText.visible = now.won or UNDO
 	if now.won:
 		%SayTitle.text = "Out of the maze"
 		%SayText.text = _result()
@@ -653,7 +658,8 @@ func _show_say() -> void:
 	else:
 		%SayTitle.text = "The poison won" if now.dead == "poison" else "Ouch, spikes"
 		%SayText.text = "Undo as far back as you like."
-		_say_button("Undo", _play.undo)
+		if UNDO:
+			_say_button("Undo", _play.undo)
 		_say_button("Restart", _ask_restart)
 	_place_say()
 	if not was:
@@ -703,6 +709,10 @@ func _on_paper(b: Button, first: bool) -> void:
 		var box: StyleBoxFlat = get_theme_stylebox(s, "Button").duplicate()
 		box.bg_color = INK if first else Color("e4d6bd")
 		b.add_theme_stylebox_override(s, box)
+	var off := StyleBoxFlat.new()
+	off.bg_color = Color("e4d6bd", 0.45)
+	b.add_theme_stylebox_override("disabled", off)
+	b.add_theme_color_override("font_disabled_color", Color(INK, 0.35))
 	if not first:
 		b.add_theme_color_override("font_color", INK)
 		b.add_theme_color_override("font_hover_color", INK)
@@ -719,7 +729,7 @@ func _place_say() -> void:
 
 ## What the tiles in this stage do.
 var _option := 0           ## the option of the menu that Enter presses
-@onready var _options: VBoxContainer = %MenuBox     ## the options on the sheet now: the menu, the question before a restart, or the languages
+@onready var _options: VBoxContainer = %MenuBox     ## the options on the sheet now: the menu, or the question before a restart
 
 ## The menu during a stage: a list of options on a sheet of paper.
 func _show_help() -> void:
@@ -729,11 +739,13 @@ func _show_help() -> void:
 	_open_sheet(_options)
 
 
-## Restarting loses the steps for good, so it asks first, unless there is nothing to lose.
+## Restarting loses the steps for good, so it asks first, unless there is nothing to lose. Without Undo, a lost run is nothing to keep.
 func _ask_restart() -> void:
 	if _play.now.steps == 0:
 		return
-	if _play.now.won:
+	if _play.now.won or _play.now.over() and not UNDO:
+		%Help.hide()
+		_pass_through()
 		_play.restart()
 		return
 	_play.calm()
@@ -745,7 +757,10 @@ func _ask_restart() -> void:
 
 
 func _pick_option(n: int) -> void:
-	_option = clampi(n, 0, _options.get_child_count() - 1)
+	n = clampi(n, 0, _options.get_child_count() - 1)
+	while (_options.get_child(n) as Button).disabled:      # Restart, before the first step. It is never the first or the last one
+		n += -1 if n < _option else 1
+	_option = n
 	for i in _options.get_child_count():
 		_on_paper(_options.get_child(i), i == _option)
 
@@ -755,10 +770,15 @@ func _help_input(event: InputEvent) -> void:
 	var back := event.is_action_pressed("ui_cancel")
 	var way := int(event.is_action_pressed("walk_down", true)) - int(event.is_action_pressed("walk_up", true))
 	if %AudioBox.visible:
-		var bar: VolumeBar = [%MusicVolume, %SoundVolume, null][_option]
+		var bar: VolumeBar = [%MusicVolume, %SoundVolume, null, null][_option]
+		var languages: bool = _option == 2 and %LanguageBox.visible
 		var more := int(event.is_action_pressed("walk_right", true)) - int(event.is_action_pressed("walk_left", true))
-		if back or yes and bar == null:
+		if back or yes and bar == null and not languages:
 			_leave_page()
+		elif languages and (yes or more != 0):      # left and right go to the one beside it, and Enter goes around
+			var at := Language.ALL.keys().find(Language.now()) + (1 if yes else more)
+			var many := Language.ALL.size()
+			_choose_language(Language.ALL.keys()[at % many if yes else clampi(at, 0, many - 1)])
 		elif yes:
 			bar.flip()
 		elif more != 0 and bar:
@@ -777,22 +797,32 @@ func _help_input(event: InputEvent) -> void:
 		_pick_option(_option + way)
 
 
-## A page of the menu, which the title screen opens too: how loud the music and the sounds are.
+## A page of the menu: how loud the music and the sounds are.
 func _show_audio() -> void:
 	%HelpTitle.text = "Audio"
-	_pick_volume(0)
 	_open_sheet(%AudioBox)
+	_pick_volume(0)
 
 
-## What the keys change: the music, the sounds, or the button below them. Fingers do not need to see which one it is.
+## The page of the title screen: the same volumes, and the languages below them.
+func _show_settings() -> void:
+	%HelpTitle.text = "Settings"
+	_open_sheet(%AudioBox, %LanguageBox)
+	_pick_volume(0)
+
+
+## What the keys change: the music, the sounds, on the title screen the language, or the button below them.
+## Fingers do not need to see which one it is.
 func _pick_volume(n: int) -> void:
-	_option = clampi(n, 0, 2)
+	var last := 3 if %LanguageBox.visible else 2
+	_option = clampi(n, 0, last)
 	%MusicVolume.picked = _option == 0 and not touch
 	%SoundVolume.picked = _option == 1 and not touch
-	_on_paper(%ElementsBack, _option == 2 or touch)
+	%LanguageBox.queue_redraw()
+	_on_paper(%ElementsBack, _option == last or touch)
 
 
-# ---- The language: a page that opens from the title screen ----
+# ---- The language: a part of the settings on the title screen ----
 
 func _make_languages() -> void:
 	for code: String in Language.ALL:
@@ -801,21 +831,22 @@ func _make_languages() -> void:
 		b.auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
 		b.focus_mode = FOCUS_NONE
 		b.custom_minimum_size = Vector2(0, 48)
-		b.draw.connect(func() -> void:      # a tick at the one in use
-			if code == Language.now():
-				IconButton.draw_picture(b, "tick", Vector2(28, b.size.y / 2), 2.0, b.get_theme_color("font_color")))
+		b.size_flags_horizontal = SIZE_EXPAND_FILL
 		b.pressed.connect(_choose_language.bind(code))
-		%LanguageBox.add_child(b)
+		%Languages.add_child(b)
+	%LanguageBox.draw.connect(func() -> void:
+		if _option == 2 and not touch:
+			%LanguageBox.draw_rect(Rect2(Vector2.ZERO, %LanguageBox.size).grow(4), Color(VolumeBar.PALE, 0.55)))
+	_mark_language()
 
 
-func _show_languages() -> void:
-	%HelpTitle.text = "Language"
-	_options = %LanguageBox
-	_pick_option(Language.ALL.keys().find(Language.now()))
-	_open_sheet(_options)
+## The one in use is dark.
+func _mark_language() -> void:
+	for i in Language.ALL.size():
+		_on_paper(%Languages.get_child(i), Language.ALL.keys()[i] == Language.now())
 
 
-## The device decides until the player has picked one. The new words come through a rift, like a new screen.
+## The device decides until the player has picked one. The new words come through a rift, like a new screen, and the page stays open.
 func _choose_language(code: String) -> void:
 	_best.set_value("game", "language", code)
 	_best.save(records)
@@ -823,7 +854,7 @@ func _choose_language(code: String) -> void:
 		_pass_through()
 		_use_language(code)
 		%Title.name_next(_next_words())
-	%Help.hide()
+		_mark_language()
 
 
 func _use_language(code: String) -> void:
@@ -871,13 +902,13 @@ func _show_elements() -> void:
 	_open_sheet(%HelpTiles)
 
 
-## page: %MenuBox, %AskBox, %AudioBox, %LanguageBox or %HelpTiles.
-func _open_sheet(page: Control) -> void:
+## page: %MenuBox, %AskBox, %AudioBox or %HelpTiles. more: what stands below it.
+func _open_sheet(page: Control, more: Control = null) -> void:
 	var elements := page == %HelpTiles
 	%MenuBox.visible = page == %MenuBox
 	%AskBox.visible = page == %AskBox
 	%AudioBox.visible = page == %AudioBox
-	%LanguageBox.visible = page == %LanguageBox
+	%LanguageBox.visible = more == %LanguageBox
 	%AskText.visible = %AskBox.visible
 	%HelpTiles.visible = elements
 	%About.visible = elements and %AboutText.text != ""
