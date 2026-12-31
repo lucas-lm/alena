@@ -28,6 +28,7 @@ var face := "d"
 var flip := false
 var goal := Vector2i(-1, -1)
 var past: Array[Rules.State] = []   ## her steps so far, for the footprints in the snow. Empty for none
+var door_open := 0.0            ## 0 ajar to 1 open, for the exits that open when she comes near
 var own_light := false          ## DoorLight draws the light of the door
 var puffs: Array[Dictionary] = []   ## dust from her feet. Each: at in tiles, way, age from 0 to 1, seed
 
@@ -61,6 +62,10 @@ func _draw() -> void:
 		draw_rect(Rect2(goal * T + Vector2i(2, 2), Vector2(T - 4, T - 4)), Color("fff6e0"), false, 1.0)
 
 
+func door_frame() -> int:
+	return 0 if door_open < 0.2 else (1 if door_open < 0.75 else 2)
+
+
 func _draw_lamp(at: Vector2, big: float, color: Color) -> void:
 	var box := Vector2(72, 58) * big
 	draw_texture_rect(Worlds.LAMP, Rect2(at * T - box / 2, box), false, color)
@@ -73,9 +78,9 @@ func _draw_tile(w: int, x: int, y: int) -> void:
 		_draw_flow(w, x, y)
 		return
 	if c == "E":      # stands with its foot on the lower edge of the tile, and its light breathes a little
-		draw_texture_rect_region(Worlds.DOORS, Rect2(Vector2(x * T + 8, y * T + 16) - Vector2(11, 27), Worlds.DOOR / 2), Worlds.door_region(w))
+		draw_texture_rect_region(Worlds.door_sheet(), Rect2(Vector2(x * T + 8, y * T + 16) - Vector2(11, 27), Worlds.DOOR / 2), Worlds.door_region(w, door_frame()))
 		if not own_light:
-			_draw_lamp(Vector2(x + 0.5, y + 0.6), 0.7, Color(1, 0.8, 0.4, 0.10 + 0.05 * sin(tick * 0.9)))
+			_draw_lamp(Vector2(x + 0.5, y + 0.6), 0.7, Color(Worlds.EXITS[Worlds.exit].warm, 0.10 + 0.05 * sin(tick * 0.9)))
 		return
 	if c == "x":
 		frame = 0 if state.pos == Vector3i(x, y, z) else state.steps % 3

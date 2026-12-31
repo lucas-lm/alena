@@ -39,9 +39,15 @@ func _draw() -> void:
 	var home := clampf(won / Leaving.TIME, 0.0, 1.0)
 	var swell := sin(home * PI) * 0.9 + home * 0.1
 	var breath := 0.5 + 0.5 * sin(_time * 1.7)
-	var warm := Color(1, 0.76, 0.36)
+	var looks := Worlds.EXITS[Worlds.exit]
+	var warm: Color = looks.warm
+	var core: Color = looks.core
 	_glow(foot - Vector2(0, 5), Vector2(58, 50) * (1.0 + breath * 0.08 + swell * 0.8), Color(warm, (0.13 + 0.07 * breath + swell * 0.20) * _there))
-	_glow(foot - Vector2(0, 9), Vector2(20, 30) * (1.0 + swell * 0.5), Color(1, 0.9, 0.62, (0.12 + 0.10 * breath + swell * 0.30) * _there))
+	_glow(foot - Vector2(0, 9), Vector2(20, 30) * (1.0 + swell * 0.5), Color(core, (0.12 + 0.10 * breath + swell * 0.30) * _there))
+	if looks.get("candles", false):       # each flame flickers in its own time
+		for i in 2:
+			var flicker := 0.8 + 0.12 * sin(_time * 7.3 + i * 2.1) + 0.08 * sin(_time * 12.7 + i * 4.4)
+			_glow(foot + Vector2(-9.75 if i == 0 else 9.75, -5.5), Vector2(15, 15) * flicker, Color(1, 0.72, 0.32, 0.42 * flicker * _there))
 	var many := 7 + int(swell * 14.0)
 	for i in many:
 		var a := fposmod(i * 0.618034, 1.0)
@@ -50,7 +56,7 @@ func _draw() -> void:
 		var spot := foot + Vector2((a - 0.5) * 13.0 + sin(_time * 1.3 + i * 2.0) * 1.6, -2.0 - life * (24.0 + b * 10.0 + swell * 10.0))
 		spot = (spot * 2.0).round() / 2.0
 		var strong := sin(life * PI) * _there
-		draw_rect(Rect2(spot, Vector2.ONE * (1.0 if b > 0.5 else 0.5)), Color(1, 0.88, 0.55, strong * 0.9))
+		draw_rect(Rect2(spot, Vector2.ONE * (1.0 if b > 0.5 else 0.5)), Color(core, strong * 0.9))
 		_glow(spot + Vector2(0.5, 0.5), Vector2(7, 7), Color(warm, strong * 0.22))
 
 

@@ -116,6 +116,8 @@ func _check_sceneries(main: Control) -> void:
 	check(Scenery.SHEETS.size() == Worlds.ALL.size() and Scenery.LOOKS.size() == Worlds.ALL.size(), "every world has a picture and a light")
 	check(WorldLayer.FEET * 2 + 2 <= Scenery.T - Scenery.UP, "she and her shadow are on the ground, not on the wall in front")
 	check(Worlds.DOORS.get_size() == Vector2(Worlds.DOOR.x * Worlds.ALL.size(), Worlds.DOOR.y), "every world has a door")
+	for looks: Dictionary in Worlds.EXITS.slice(1):
+		check(looks.sheet.get_size() == Vector2(Worlds.DOOR.x * Worlds.ALL.size(), Worlds.DOOR.y * (Worlds.FRONT + 1)), "%s has every picture of every world" % looks.name)
 	for data: StageData in main.stages:
 		for world in Worlds.ALL.size():
 			var maze := Maze.parse(data.map)

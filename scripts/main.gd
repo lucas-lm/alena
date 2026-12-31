@@ -76,6 +76,7 @@ func _ready() -> void:
 	_load_volumes()
 	if "--cloak" in OS.get_cmdline_user_args():      # hidden: Alena in a dark cloak
 		Worlds.ALENA = load("res://art/alena_cloak.png")
+	_choose_exits()
 	if _first_stage() < 0:
 		show_title()
 	else:
@@ -101,6 +102,46 @@ func _first_stage() -> int:
 		if arg.begins_with("--stage="):
 			return clampi(int(arg.trim_prefix("--stage=")) - 1, 0, stages.size() - 1)
 	return -1
+
+
+## A prototype: "--exits" shows a button that goes through Worlds.EXITS, and so does X. "--exit=2" starts with the second one.
+func _choose_exits() -> void:
+	Worlds.exit = 0
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--exit="):
+			Worlds.exit = clampi(int(arg.trim_prefix("--exit=")) - 1, 0, Worlds.EXITS.size() - 1)
+	if not "--exits" in OS.get_cmdline_user_args():
+		return
+	var next := Button.new()
+	next.name = "NextExit"
+	next.focus_mode = Control.FOCUS_NONE
+	next.add_theme_font_override("font", preload("res://fonts/AtkinsonHyperlegible.ttf"))
+	next.add_theme_font_size_override("font_size", 15)
+	var back := StyleBoxFlat.new()
+	back.bg_color = Color("422e60")
+	back.border_color = Color("fff3d6")
+	back.set_border_width_all(2)
+	back.set_corner_radius_all(4)
+	back.set_content_margin_all(7)
+	for state: String in ["normal", "hover", "pressed"]:
+		next.add_theme_stylebox_override(state, back)
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_X
+	next.shortcut = Shortcut.new()
+	next.shortcut.events = [key]
+	next.shortcut_in_tooltip = false
+	var show_name := func() -> void:
+		next.text = "%d/%d  %s" % [Worlds.exit + 1, Worlds.EXITS.size(), Worlds.EXITS[Worlds.exit].name]
+		next.reset_size()
+	next.pressed.connect(func() -> void:
+		Worlds.exit = (Worlds.exit + 1) % Worlds.EXITS.size()
+		show_name.call()
+		_board.refresh())
+	%Hud.add_child(next)
+	var place := func() -> void: next.position = Vector2(size.x - EDGE - next.size.x, %Restart.position.y + BUTTON + 6)
+	next.resized.connect(place)
+	%Restart.item_rect_changed.connect(place)
+	show_name.call()
 
 
 # ---- Screens: the title, the album of the stages and a stage ----

@@ -234,6 +234,19 @@ func _live(delta: float) -> void:
 		_world.leaving = _won
 		_world.queue_redraw()
 	_door.won = _won
+	if _world.maze and _world.door_open != float(_door_opens(_world.maze, _world.z)):
+		var before := _world.door_frame()
+		_world.door_open = move_toward(_world.door_open, float(_door_opens(_world.maze, _world.z)), delta / 0.28)
+		if _world.door_frame() != before:
+			_world.queue_redraw()
+
+
+## A door that opens does so for her when she is two steps away, and closes behind her.
+func _door_opens(maze: Maze, z: int) -> bool:
+	if not Worlds.EXITS[Worlds.exit].get("opens", false) or _play.now.pos.z != z or _won > Leaving.TIME:
+		return false
+	var away := (_find_door(maze, z) - _flat(_play.now.pos)).abs()
+	return away.x + away.y <= 2.0
 
 
 ## Moves the camera this much of the way (0 to 1) to where it should be.
@@ -284,7 +297,7 @@ func _paint(maze: Maze, z: int) -> bool:
 		add_child(_sceneries[-1])
 	var scenery := _sceneries[z]
 	var tiles := Rect2i(-_around, Vector2i(maze.width, maze.height) + _around * 2)
-	var now := hash([maze.maps[z], maze.worlds[z]])
+	var now := hash([maze.maps[z], maze.worlds[z], Worlds.exit])
 	if _painted[z] == now and scenery.part.encloses(tiles):
 		return false
 	_painted[z] = now
@@ -294,6 +307,8 @@ func _paint(maze: Maze, z: int) -> bool:
 
 func _feed(layer: WorldLayer, maze: Maze, z: int) -> void:
 	_paint(maze, z)
+	if layer.maze != maze or layer.z != z:      # otherwise it goes on opening or closing, see _live()
+		layer.door_open = float(_door_opens(maze, z))
 	layer.scenery = _sceneries[z]
 	layer.maze = maze
 	layer.z = z

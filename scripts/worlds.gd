@@ -32,6 +32,17 @@ const HOME := { "*": 1, "~": 3, "x": 4 }   ## the world a tile's icon is shown i
 const THINGS := preload("res://art/things.png")
 const DOORS := preload("res://art/doors.png")
 const DOOR := Vector2(44, 54)
+## The exits to choose from, a prototype: "-- --exits" shows a button for them, and "-- --exit=2" starts with one.
+## The sheets have a row for each picture: ajar, half open, open, and only what stands in front of her. The arch has just one.
+const EXITS: Array[Dictionary] = [
+	{ name = "Arch", sheet = DOORS, warm = Color(1, 0.76, 0.36), core = Color(1, 0.9, 0.62) },
+	{ name = "Red door", sheet = preload("res://art/exit_red.png"), warm = Color(1, 0.80, 0.46), core = Color(1, 0.93, 0.74), opens = true },
+	{ name = "Grown by its world", sheet = preload("res://art/exit_grown.png"), warm = Color(1, 0.80, 0.46), core = Color(1, 0.93, 0.74) },
+	{ name = "Castle door", sheet = preload("res://art/exit_castle.png"), warm = Color(1, 0.76, 0.40), core = Color(1, 0.92, 0.70), opens = true, candles = true },
+	{ name = "Moon door", sheet = preload("res://art/exit_moon.png"), warm = Color(0.56, 0.60, 1.0), core = Color(0.80, 0.84, 1.0), night = true },
+]
+const FRONT := 3                ## the row with only the frame
+static var exit := 0            ## in EXITS
 const WINDOWS := preload("res://art/windows.png")
 const FOG := preload("res://art/fog.png")      ## three banks of fog, one below the other
 const LAMP := preload("res://art/lamp.png")
@@ -44,8 +55,13 @@ static func thing_region(tile: String, frame: int) -> Rect2:
 	return Rect2(frame * 32, ROWS.find(tile) * 40, 32, 40)
 
 
-static func door_region(world: int) -> Rect2:
-	return Rect2(Vector2(world * DOOR.x, 0), DOOR)
+static func door_sheet() -> Texture2D:
+	return EXITS[exit].sheet
+
+
+## frame: 0 ajar, 1 half open, 2 open, or FRONT
+static func door_region(world: int, frame := 0) -> Rect2:
+	return Rect2(Vector2(world, frame if exit > 0 else 0) * DOOR, DOOR)
 
 
 ## One of the pictures in alena.png. face: "d", "u" or "r"; row: 0 standing, 1 and 2 walking, 3 her hair moves, 4 she blinks.
@@ -74,6 +90,6 @@ static func draw_icon(on: CanvasItem, tile: String, at: Vector2, zoom: float, wo
 		elif tile == "=":
 			on.draw_texture_rect_region(sheet, Rect2(at + Vector2(0, 2) * zoom, Vector2(16, 18) * zoom), Rect2(Scenery.BRIDGE + Vector2(16, 12), Vector2(32, 36)))
 	elif tile == "E":
-		on.draw_texture_rect_region(DOORS, Rect2(at + Vector2(0.4, 0.4) * zoom, DOOR * 0.345 * zoom), door_region(w))
+		on.draw_texture_rect_region(door_sheet(), Rect2(at + Vector2(0.4, 0.4) * zoom, DOOR * 0.345 * zoom), door_region(w))
 	elif tile != ".":
 		on.draw_texture_rect_region(THINGS, Rect2(at, Vector2(16, 20) * zoom), thing_region(tile, 2 if tile == "x" else 0))
