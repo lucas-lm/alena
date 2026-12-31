@@ -1,6 +1,6 @@
 # 0038: Alena keeps her first clothes, and a dark cloak is hidden
 
-- Status: Accepted
+- Status: Accepted, but her bow and scarf are midnight blue and not red since [0046](0046-a-midnight-bow-and-scarf.md)
 - Date: 2026-12-31
 
 ## Why

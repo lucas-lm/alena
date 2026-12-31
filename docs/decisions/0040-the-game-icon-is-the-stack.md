@@ -1,6 +1,6 @@
 # 0040: The game icon is Alena on the stack of worlds
 
-- Status: Accepted
+- Status: Accepted, but her bow and scarf are blue since [0046](0046-a-midnight-bow-and-scarf.md)
 - Date: 2026-12-31
 
 ## Why

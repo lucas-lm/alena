@@ -52,8 +52,8 @@ Use the words of `docs/glossary.md`, and add to it when something new gets a nam
 - There is one song, and every world plays it with its own instruments. A shift goes on at the same place in the song.
   ([0028](docs/decisions/0028-one-song-for-all-worlds.md)) It is an old castle by candlelight, soft and in a minor key: never like a boss fight.
   ([0039](docs/decisions/0039-the-castle-by-candlelight.md))
-- Alena keeps her purple dress, red bow and red scarf, because they fit the mood of the game. A dark cloak with a hood is kept but hidden:
-  only the start word `--cloak` shows it. ([0038](docs/decisions/0038-alena-keeps-her-first-clothes.md))
+- Alena has a purple dress, and a bow and a scarf in midnight blue. A dark cloak with a hood is kept but hidden:
+  only the start word `--cloak` shows it. ([0038](docs/decisions/0038-alena-keeps-her-first-clothes.md), [0046](docs/decisions/0046-a-midnight-bow-and-scarf.md))
 - The game icon is Alena on a stack of three worlds: frost, garden and cave. ([0040](docs/decisions/0040-the-game-icon-is-the-stack.md))
 - Music and sound effects each have a volume and a switch, on the page Audio. Both are on until the player turns them off.
   ([0034](docs/decisions/0034-music-and-sound-effects-apart.md))

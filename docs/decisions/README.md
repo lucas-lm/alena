@@ -42,14 +42,15 @@ Each file here is one decision about Alena, whether about the game, its look or 
 | [0035](0035-everything-moves-softly.md) | Everything moves softly | Accepted, changed in part by 0042 |
 | [0036](0036-the-rift-opens-tile-by-tile.md) | The rift opens tile by tile | Accepted, changed in part by 0037 and 0042 |
 | [0037](0037-big-maps-hide-nothing.md) | Big maps hide nothing | Accepted |
-| [0038](0038-alena-keeps-her-first-clothes.md) | Alena keeps her first clothes, and a dark cloak is hidden | Accepted |
+| [0038](0038-alena-keeps-her-first-clothes.md) | Alena keeps her first clothes, and a dark cloak is hidden | Accepted, changed in part by 0046 |
 | [0039](0039-the-castle-by-candlelight.md) | The song is a castle by candlelight | Accepted |
-| [0040](0040-the-game-icon-is-the-stack.md) | The game icon is Alena on the stack of worlds | Accepted |
+| [0040](0040-the-game-icon-is-the-stack.md) | The game icon is Alena on the stack of worlds | Accepted, changed in part by 0046 |
 | [0041](0041-english-and-portuguese.md) | The game speaks English and Portuguese | Accepted, changed in part by 0044 |
 | [0042](0042-the-exit-is-the-bifrost.md) | The exit is the Bifrost | Accepted, changed in part by 0043 |
 | [0043](0043-the-exit-is-the-light-portal.md) | The exit is the light portal | Accepted |
 | [0044](0044-settings-behind-a-gear.md) | Settings behind a gear on the title screen | Accepted |
 | [0045](0045-undo-is-put-away.md) | Undo is put away, and Restart is in the pause menu | Accepted |
+| [0046](0046-a-midnight-bow-and-scarf.md) | Her bow and scarf are midnight blue | Accepted |
 
 ## When to write one
 
