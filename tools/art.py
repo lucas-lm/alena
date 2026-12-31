@@ -1,9 +1,11 @@
-"""Draws the pictures of the worlds, the doors, the round windows, the light of a lamp and Alena into art/.
+"""Draws the pictures of the worlds, the doors, the round windows, the light of a lamp and Alena into art/,
+and the icon of the game.
 
     pip install numpy scipy pillow
     python3 tools/art.py            # everything
     python3 tools/art.py garden     # one world
     python3 tools/art.py alena      # only Alena
+    python3 tools/art.py icon       # only the icon of the game, icon.png
 
 The game does not need this file. It is here so that a world can be redrawn or added with the same light and
 the same way of shading. Repainting the PNG files by hand works just as well.
@@ -727,10 +729,41 @@ def alena_cloak(view="d", step=0, sway=0, blink=False):
 
 
 def outlined(p):
-    a = p.a > 0; o = np.zeros_like(a); oc = np.zeros((N, N, 3))       # an outline in a dark shade of what it surrounds
+    a = p.a > 0; o = np.zeros_like(a); oc = np.zeros_like(p.c)       # an outline in a dark shade of what it surrounds
     for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)): m = np.roll(a, (dy, dx), (0, 1)); n = m & ~a & ~o; oc[n] = np.roll(p.c, (dy, dx), (0, 1))[n]; o |= n
     p.c = np.where(o[..., None], oc * .30 + np.array([26, 16, 44]) * .75, p.c); p.a = (a | o) * 1.
     return p.image()
+
+
+def icon():
+    """Her face between two worlds, the garden by day and the marsh by night. It is drawn in 32 x 32 dots, because a browser tab shows
+    it with 32 or 16: so the eyes, the bow and the scarf are large, and the eyes start on even dots."""
+    p = Pic(32, 33); i, j = p.x, p.y; put = p.put; oval = p.oval       # one row more, for the outline that is cut off below
+    def poly(*pts):
+        im = Image.new("L", (p.w * 8, p.h * 8)); ImageDraw.Draw(im).polygon([(x * 8, y * 8) for x, y in pts], fill=255); return np.asarray(im.resize((p.w, p.h), Image.BOX)) > 127
+    def box(x, y, w, h): return (i >= x) & (i < x + w) & (j >= y) & (j < y + h)
+    back = oval(16, 15.4, 12.4, 12.4) | poly((3.6, 15), (28.4, 15), (29.6, 26), (30, 32), (2, 32), (2.4, 26))
+    put(back, HAIR[1]); put(back & (i < 7), HAIR[2]); put(back & (i > 25), HAIR[0]); put(poly((8, 27), (24, 27), (27, 32), (5, 32)), "5f3f96")
+    f = oval(16, 17.6, 10.2, 8.8); put(f, "fde6d8"); put(f & (j < 14), "efc7bd"); put(f & (j > 23), "f2cdbd")
+    for x in (8, 20):
+        put(box(x, 14, 4, 6), "17616e"); put(box(x, 14, 4, 1), "2a1f45"); put(box(x, 18, 4, 2), "3fd0c0"); put(box(x, 15, 2, 2), "ffffff"); p.px(x + 3, 19, "a5f5e0")
+    for x in (8, 23): p.px(x, 14, "efc7bd"); p.px(x, 19, "fde6d8")
+    for x in (7, 22): put(box(x, 20, 3, 2), "f7a8a8")
+    p.px(14, 22, "b8586a"); p.px(17, 22, "b8586a"); put(box(15, 23, 2, 1), "b8586a")
+    scarf = poly((7, 24), (25, 24), (27, 27), (25, 30), (7, 30), (5, 27)); put(scarf, RED); put(scarf & box(8, 24, 16, 1), RED1); put(scarf & (j == 29), RED2); put(box(9, 27, 11, 1), RED2)
+    t = poly((21, 28), (26, 28), (27, 32), (22, 32)); put(t, RED); put(t & (i > 24), RED2)
+    top = (oval(16, 15, 12.4, 12) & (j < 12)) | poly((3.8, 11), (8, 11), (7, 17), (6, 24), (3.6, 28), (3, 20)) | poly((28.2, 11), (24, 11), (25, 17), (26, 24), (28.4, 28), (29, 20)) \
+        | poly((5, 9), (15, 9), (11, 14.6), (9, 12.6), (6, 17)) | poly((11, 9), (21, 9), (16.6, 15), (14.4, 12.4), (12, 14)) | poly((18, 9), (27, 9), (26, 17), (23, 12.6), (20.4, 14.6))
+    put(top, HAIR[2]); put(top & (-(i - 16) * .5 - (j - 8) * .8 > .5), HAIR[3]); put(top & (i > 25), HAIR[1])
+    put(top & (np.abs(np.hypot((i - 16) * .85, j - 18) - 11.4) < 1.1) & (j < 11) & (i < 19), HAIR[4]); put(top & (j > 10) & ~np.roll(top, -1, 0) & (i > 6) & (i < 26), HAIR[1])
+    for sg in (-1, 1): put(poly((23, 7), (23 + sg * 5.6, 3), (23 + sg * 5.6, 11)), RED if sg < 0 else RED2)
+    put(oval(23, 7, 1.6, 1.6), RED1)
+    q = Pic(32, 32); x, y = q.x // 4, q.y // 4
+    q.put(q.y >= 0, q.quant(q.y / 32, ramp("3f88a8", "58a4ba", "86c6bf", "f3deb0"), .3))
+    q.put(x + np.array([0, 1, 0, -1])[y % 4] >= 4, q.quant(q.y / 32, ramp("2a1c52", "43286f", "6e3f86", "b85f8c"), .3))      # tile by tile, like the rift
+    q.a[np.minimum(q.x, 31 - q.x) + np.minimum(q.y, 31 - q.y) < 3] = 0
+    mask = q.image(); im = mask.copy(); im.alpha_composite(outlined(p).crop((0, 0, 32, 32))); im.putalpha(mask.getchannel("A"))
+    return im.resize((256, 256), Image.NEAREST)
 
 
 def noise_map():
@@ -755,7 +788,7 @@ def main(names):
     f = Image.new("RGBA", (192, 64 * 3)); [f.paste(fog(i), (0, 64 * i)) for i in range(3)]; f.save(ART / "fog.png")
     d = Image.new("RGBA", (44 * 5, 54)); [d.paste(door(n), (i * 44, 0)) for i, n in enumerate(WORLDS)]; d.save(ART / "doors.png")
     w = Image.new("RGBA", (112 * 5, 202)); [w.paste(window(n, R), (i * 112, y)) for i, n in enumerate(WORLDS) for R, y in ((54, 0), (43, 112))]; w.save(ART / "windows.png")
-    girl()
+    girl(); icon().save(ROOT / "icon.png")
 
 def girl():
     for name, draw in (("alena", alena), ("alena_cloak", alena_cloak)):
@@ -764,4 +797,7 @@ def girl():
             for y, k in enumerate((dict(), dict(step=1), dict(step=2, sway=1), dict(sway=1), dict(blink=True))): h.paste(draw(v, **k), (x * N, y * N))
         h.save(ART / f"{name}.png")
 
-if __name__ == "__main__": girl() if sys.argv[1:] == ["alena"] else main(sys.argv[1:])
+if __name__ == "__main__":
+    if sys.argv[1:] == ["alena"]: girl()
+    elif sys.argv[1:] == ["icon"]: icon().save(ROOT / "icon.png")
+    else: main(sys.argv[1:])
