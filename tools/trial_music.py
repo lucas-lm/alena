@@ -1,15 +1,15 @@
-"""PROTOTYPE: three darker, more chaotic songs, each with five arrangements, into audio/try_<song>_<world>.ogg.
+"""PROTOTYPE: three songs in the spirit of the online role-playing games of about 2000, each with five arrangements, into audio/try_<song>_<world>.ogg.
 
     python3 tools/trial_music.py                 # all
-    python3 tools/trial_music.py waltz garden    # one
+    python3 tools/trial_music.py castle garden   # one
 
-dark    the song of the game in D minor, at twice the speed
-waltz   a waltz with a beat too many, which gets faster until it trips
-parade  a tiptoe march that runs wild
+road    a road through fields: flute, guitar and electric piano over a broken beat
+castle  an old castle: organ, choir and harpsichord over a fast, cut-up break
+fair    a dance on the market square, faster and faster
 
-As in sound.py, the five arrangements of a song have the same length, speed, chords and melody. What the owner does not choose goes.
+The tunes are our own. As in sound.py, the five arrangements of a song have the same length, speed, chords and melody. What the owner does not choose goes.
 """
-import re, sys
+import sys
 from multiprocessing import Pool
 import numpy as np
 import pyloudnorm
@@ -27,7 +27,8 @@ def line(text):
 
 CHORD = dict(Dm=("D2", "A3 D4 F4 A4"), Dmc=("C#2", "A3 D4 F4 A4"), Dmb=("C2", "A3 D4 F4 A4"), Bo=("B1", "A3 D4 F4 A4"), Gm=("G2", "G3 Bb3 D4 G4"), A7=("A1", "G3 C#4 E4 A4"),
     Bb=("Bb1", "F3 Bb3 D4 F4"), Eb=("Eb2", "G3 Bb3 Eb4 G4"), F=("F2", "A3 C4 F4 A4"), C7=("C2", "G3 Bb3 E4 G4"), D7=("D2", "A3 C4 Eb4 F#4"), E7=("E2", "G#3 B3 D4 E4"), Ed=("E2", "G3 Bb3 D4 E4"),
-    Fd=("F#2", "A3 C4 Eb4 F#4"), As=("A1", "A3 D4 E4 A4"))
+    Fd=("F#2", "A3 C4 Eb4 F#4"), As=("A1", "A3 D4 E4 A4"), Am=("A1", "G3 C4 E4 A4"), C=("C2", "G3 C4 E4 G4"), Dm9=("D2", "F3 C4 E4 A4"), Bb7=("Bb1", "F3 A3 D4 F4"), C9=("C2", "G3 B3 D4 E4"), Am7=("A1", "G3 B3 C4 E4"),
+    Gm9=("G1", "F3 A3 Bb3 D4"), F7=("F1", "G3 A3 C4 E4"), Ce=("E2", "G3 C4 D4 G4"), Fa=("A1", "F3 A3 C4 G4"), Dma=("A1", "A3 D4 F4 A4"), Ebm=("Eb2", "G3 Bb3 D4 G4"))
 def chord(name): low, notes = CHORD[name]; return [pitch(n) for n in notes.split()], pitch(low)
 
 
@@ -68,61 +69,34 @@ class Song:
         beat %= s.beats; return [l for l in s.levels if l[0] <= beat + .01][-1]
     def quiet(s, beat): return any(a <= beat % s.beats < b for a, b in s.stops)
 
-def dark():
-    s = Song(swing=.6); flat = {66: 65, 78: 77, 59: 58, 71: 70, 83: 82, 85: 85}
-    bars = "Dm Bb Gm As,A7 Dm F Gm As,A7 Dm Bb Ed As,A7 Dm Gm Ed,A7 Dm Gm A7 F Bb Gm Ed Dm,Bb Ed,A7".split(); tune = []; at = 0.
-    for a, beats, note in S.TUNE:
-        if a > at: tune.append((None, a - at))
-        n = flat.get(note, note); tune.append((n - 1 if n % 12 == 1 and int(a // 4) in (5, 18) else n, beats)); at = a + beats
-    if at < 96: tune.append((None, 96 - at))
-    def piece(a, b):
-        out = []; at = 0.
-        for n, beats in tune:
-            if a <= at < b: out.append((n, beats))
-            at += beats
-        return out
-    for level, speed in ((0, 126), (1, 140)):
-        for i, (a, b) in enumerate(((0, 32), (32, 64), (64, 96))): s.part(min(level + (i > 0), 2), speed + i * 4, 4, " ".join(bars[a // 4:b // 4]), piece(a, b), who=(0, 1, 0)[i])
-    for top in (0, 96):
-        s.run(top + 16, "E5", "D6"); s.run(top + 32, "A5", "D5", .25); s.run(top + 64, "C#5", "D6", .125); s.run(top + 80, "D6", "G5", .25)
-        s.stops.append((top + 93.9, top + 95.99)); s.jokes.append(top + 94)
-    s.run(96, "A4", "D5", .25); s.run(192, "D6", "A4", .125)
-    return s.ready()
-
-def waltz():
+def road():
     s = Song()
-    head = "D5 F5 A5 | G#5:.5 A5:.5 F5 D5 | Bb5:1.5 A5:.5 G5 | G5:.5 A5:.5 G5:.5 F5:.5 E5"
-    a1 = head + "| F5 E5:.5 F5:.5 A5 | D6 Bb5 F5 | G5 Eb5 C#5 | D5:2 -"
-    a2 = head + "| A5:.5 Bb5:.5 A5:.5 G#5:.5 A5 | C6 Eb6 D6:.5 C6:.5 | Bb5 G5 C#5 | D5 D6 -"
-    b = "C6:1.5 A5:.5 F5 | Bb5:1.5 G5:.5 E5 | A5 C6 F6 | Eb6 D6:.5 C6:.5 F#5 | G5 Bb5 D6 | A5:1.5 F5:.5 D5 | E5:.5 F5:.5 G#5 B5 | C#6 A5 -"
-    ca, cb = "Dm Bb Gm A7 Dm Bb Eb:2,A7:1 Dm", "Dm Bb Gm A7 Dm Fd Gm:2,A7:1 Dm"; ca, cb = ca.replace("Dm Bb Gm", "Dm Dm Gm", 1), cb.replace("Dm Bb Gm", "Dm Dm Gm", 1)
-    def turn(n, *four): return " ".join(f"{x}:.5" for x in (n, *four))
-    low = [turn(n, "A5", "F5", "A5", n, "A5") for n in ("D5", "C#5", "C5", "B4")]
-    c1 = " ".join(low) + " " + turn("Bb4", "Bb5", "F5", "D5", "F5", "Bb5") + " " + turn("A5", "G5", "E5", "C#5", "E5", "G5") + " F5 D5 A4 E5:.5 F5:.5 E5:.5 D5:.5 C#5:.5 E5:.5"
-    c2 = " ".join(low) + " " + turn("Bb4", "Bb5", "F5", "D6", "Bb5", "F5") + " " + turn("A5", "Bb5", "B5", "C6", "C#6", "D6") + " " + turn("Eb6", "D6", "C#6", "D6", "Eb6", "E6") + " C#6 - -"
-    s.part(0, 150, 3, ca, a1, extra=1); s.part(1, 156, 3, cb, a2, extra=1); s.part(0, 144, 3, "F C7 F D7 Gm Dm E7 A7", b, who=1); s.part(1, 160, 3, ca, a1, extra=1)
-    s.part(1, 166, 3, "Dm Dmc Dmb Bo Bb A7 Dm A7", c1); s.part(2, 196, 3, "Dm Dmc Dmb Bo Bb A7 Eb A7", c2, extra=2)
-    s.speeds[-2:] = [(s.beats - 10, 226), (s.beats - 5, 200), (s.beats - 3, 120)]; s.stops.append((s.beats - 4.01, s.beats - 2))
-    s.run(25, "D5", "D6", .125); s.run(50, "C#5", "C6", .125); s.run(74, "E5", "D6", .25); s.run(99, "A5", "D5", .25); s.run(123, "G#4", "D5", .25)
-    s.run(s.beats, "G#5", "D5", .25)
-    return s.ready()
+    a = "A5:1.5 F5:.5 E5:.5 D5:.5 E5 | F5:1.5 D5:.5 A4 C5 | E5:1.5 G5:.5 C6 G5 | A5:3 - | A5:.5 C6:.5 D6 C6:.5 A5:.5 G5 | A5:1.5 F5:.5 D5 F5 | G5:.5 A5:.5 Bb5 A5 F5 | E5:2 C#5 E5"
+    b = "C6:2 A5 F5 | G5:1.5 E5:.5 C5 E5 | F5:.5 E5:.5 F5 A5 D6 | C6:2.5 -:.5 A5 | D6:1.5 C6:.5 A5 F5 | C6:1.5 A5:.5 F5 A5 | Bb5 A5:.5 G5:.5 F5 D5 | E5:1.5 G5:.5 C#6 -"
+    c = "D6:3 - | E6:2 D6 C6 | C6:3 - | A5 F5 E5 D5 | D6:3 - | E6:2 C6 G5 | D6 Bb5 G5 E5 | C#6:3 -"
+    ca, cb, cc = "Dm9 Bb7 C9 Am7 Dm9 Bb7 Gm9 As,A7", "F7 Ce Dm9 Am7 Bb7 Fa Gm9 A7", "Bb7 C9 Am7 Dm9 Bb7 C9 Ed A7"
+    s.part(0, 106, 4, ca, a); s.part(1, 108, 4, cb, b, who=1); s.part(0, 106, 4, cc, c); s.part(2, 110, 4, ca, a); s.part(2, 112, 4, cb, b, who=1)
+    s.run(32, "E5", "C6", .125); s.run(96, "C#5", "A5", .125); s.stops.append((94.9, 95.9)); return s.ready()
 
-def parade():
-    s = Song(swing=.53)
-    a = "D5:.5 -:.5 F5:.5 -:.5 A5:.5 G#5:.5 A5 | F5:.5 E5:.5 F5:.5 G#5:.5 A5 - | Bb5:.5 -:.5 G5:.5 -:.5 D6:.5 C#6:.5 D6 | Bb5:.5 A5:.5 G5:.5 E5:.5 C#5 - |" \
-        "D5:.5 -:.5 F5:.5 -:.5 A5:.5 G#5:.5 A5 | D6:.5 C6:.5 Bb5:.5 A5:.5 Bb5 F5 | E5:.5 G#5:.5 B5:.5 D6:.5 C#6:.5 Bb5:.5 G5:.5 E5:.5 | D5 A5:.5 A5:.5 D5 -"
-    b = "C#6:1.5 Bb5:.5 A5 - | A5:.25 Bb5:.25 C#6:.5 D6:.5 C#6:.5 Bb5:.5 A5:.5 G5 | F5:.5 A5:.5 Bb5:.5 D6:.5 F6 D6 | E6:.5 D6:.5 C#6:.5 Bb5:.5 A5:2 |" \
-        "G5:.5 Bb5:.5 D6:.5 Bb5:.5 G5 D6 | C#6:.5 D6:.5 C#6:.5 Bb5:.5 A5 E5 | D6:.5 C6:.5 Bb5:.5 A5:.5 G5:.5 F5:.5 E5:.5 D5:.5 | C#5:.5 E5:.5 G5:.5 Bb5:.5 A5 -"
-    c = "A5:2 -:2 | A5 G#5:.5 A5:.5 F5 - | A5:2 G5:.5 F5:.5 E5 | B4:.5 D5:.5 G#5 F5 - | D5:.5 F5:.5 Bb5 A5 G5 | E5:.5 G5:.5 C#6 Bb5 - | A5:.5 -:3.5 | -:4"
-    ca, cb = "Dm Dm Gm A7 Dm Bb E7,A7 Dm", "A7 A7 Bb A7 Gm A7 Bb A7"
-    s.part(0, 138, 4, ca, a); s.part(1, 144, 4, ca, a); s.part(1, 146, 4, cb, b, who=1); s.part(1, 134, 4, "Dm Dmc Dmb Bo Bb A7 Dm A7", c)
-    s.part(2, 160, 4, ca, a); s.part(2, 166, 4, cb, b, who=1); s.part(2, 176, 4, ca, a)
-    s.levels[3] = (96., 0, 1); s.stops += [(120.6, 126.9), (s.beats - 1.01, s.beats)]; s.jokes += [122, 124]
-    s.run(32, "A4", "D5", .25); s.run(64, "D5", "C#6", .125); s.run(80, "A5", "C#5", .25); s.run(128, "A4", "D6", .125); s.run(144, "E5", "D6", .125); s.run(160, "D5", "C#6", .125)
-    s.run(176, "D6", "G5", .25); s.run(192, "C#5", "D6", .125); s.run(208, "E5", "D6", .125)
-    return s.ready()
+def castle():
+    s = Song(); half = lambda x: " ".join(n + ":.5" for n in x.split())
+    a = "D5:2 A5:2 | G5 F5 E5 F5 | D5:3 F5 | E5:2 C#5 A4 | D5:2 F5 A5 | Bb5:3 A5 | G5:2 Bb5:2 | A5:2 G5 E5"
+    b = "D6:3 C6 | A5:2 C6:2 | G5:3 A5:.5 Bb5:.5 | Bb5:2 D6:2 | F6:3 D6 | A5:2 D6 F6 | E6 D6 Bb5 G5 | C#6:4"
+    c = half("D5 F5 A5 D6 A5 F5 D5 A4 D5 G5 Bb5 D6 Bb5 G5 D5 Bb4 C#5 E5 G5 A5 G5 E5 C#5 A4 D5 F5 A5 F5") + " D5:2 " + half("D5 F5 Bb5 D6 Bb5 F5 D5 Bb4 Eb5 G5 Bb5 Eb6 Bb5 G5 Eb5 Bb4 E5 G5 Bb5 C#6 E6 C#6 Bb5 G5") + " A5:4"
+    ca, cb, cc = "Dm Dmc Bb A7 Dm Gm Eb A7", "Dm F C7 Gm Bb Dma Ed A7", "Dm Gm A7 Dm Bb Eb Ed A7"
+    s.part(0, 152, 4, cc, c, who=1); s.part(1, 160, 4, ca, a); s.part(1, 160, 4, cb, b); s.part(2, 164, 4, cc, c, who=1); s.part(2, 166, 4, ca, a); s.part(2, 168, 4, cb, b)
+    s.run(32, "D5", "D6", .125); s.run(128, "A4", "D6", .125); s.run(192, "D6", "D5", .25); s.stops += [(30, 31.9), (126.9, 127.9)]; return s.ready()
 
-SONGS = dict(dark=dark, waltz=waltz, parade=parade)
+def fair():
+    s = Song()
+    a = "D5:.5 E5:.5 F5:.5 A5 G5:.5 | G5 E5:.5 C5 E5:.5 | F5:.5 E5:.5 D5:.5 A5 F5:.5 | E5:1.5 A4:1.5 | D5:.5 E5:.5 F5:.5 A5 D6:.5 | C6 G5:.5 E5 G5:.5 | Bb5:.5 A5:.5 G5:.5 F5:.5 G5:.5 E5:.5 | D5:1.5 -:1.5"
+    b = "A5 C6:.5 F6 C6:.5 | G5 C6:.5 E6 C6:.5 | D6:.5 C6:.5 Bb5:.5 G5 Bb5:.5 | A5:1.5 F5:1.5 | D6 Bb5:.5 F5 Bb5:.5 | E6 C6:.5 G5 E5:.5 | C#6:.5 D6:.5 E6:.5 C#6 A5:.5 | D6:1.5 -:1.5"
+    c = "A5:3 | Bb5:1.5 G5:1.5 | A5:3 | G5:1.5 Eb5:1.5 | F5 G5:.5 A5 F5:.5 | G5:1.5 D5:1.5 | E5 G5:.5 Bb5 G5:.5 | A5:3"
+    ca, cb, cc = "Dm C Dm Am Dm C Gm Dm", "F C Gm Dm Bb C A7 Dm", "Dm Eb Dm Eb Bb Gm Ed A7"
+    for level, speed, chords, tune, who in ((0, 176, ca, a, 0), (1, 180, ca, a, 0), (1, 182, cb, b, 1), (1, 182, cb, b, 1), (0, 172, cc, c, 0), (1, 176, cc, c, 0), (2, 192, ca, a, 0), (2, 194, ca, a, 0), (2, 198, cb, b, 1), (2, 202, cb, b, 1)): s.part(level, speed, 3, chords, tune, who=who)
+    s.run(48, "D5", "A5", .25); s.run(144, "C#5", "A5", .25); s.run(240, "D6", "D5", .125); s.stops.append((141.4, 142)); return s.ready()
+
+SONGS = dict(road=road, castle=castle, fair=fair)
 
 
 # ---- More instruments. All are as loud as each other ----
@@ -155,105 +129,146 @@ def ghost(n, held, r, before=None):
     t = times(held + .2); f = hertz(n) * 2 ** (((before or n - 1) - n) * np.exp(-t * 22) / 12); turn = np.cumsum(f * (1 + .011 * np.clip(t / .2, 0, 1) * np.sin(2 * np.pi * 6.1 * t))) / RATE
     return (np.sin(2 * np.pi * turn) + .13 * np.sin(4 * np.pi * turn) + .05 * np.sin(6 * np.pi * turn)) * np.minimum(t / .05, 1) * np.clip((t[-1] - t) / .18, 0, 1) ** 1.4
 
-def drum(r, kind):
-    t = times(.4); n = r.standard_normal(len(t))
-    if kind == "thud": return np.sin(2 * np.pi * np.cumsum(62 + 80 * np.exp(-t * 32)) / RATE) * np.exp(-t * 13) + .05 * band(n, 500, 2500) * np.exp(-t * 90)
-    if kind == "brush": return band(n, 1800, 7500) * np.exp(-t * 24) * np.minimum(t * 180, 1)
-    if kind == "snare": return band(n, 1200, 6500) * np.exp(-t * 20) + modes([(190, .8, .1), (330, .4, .07)], .4)
-    if kind == "jingle": return sum(band(n, 5200, 11000) * np.exp(-((t - .012 - i * .021) / .010) ** 2) * (1 - i * .22) for i in range(4))
-    if kind == "clack": return modes([(1750, 1, .05), (2900, .5, .03), (870, .4, .04)], .4)
-    if kind == "clock": return modes([(1150, 1, .05), (610, .8, .05)], .4)
-    if kind == "clop": return modes([(820, 1, .06), (430, .9, .07)], .4)
-    if kind == "ice": return modes([(3300, 1, .10), (5150, .6, .07)], .4)
-    if kind == "anvil": return modes([(1240, 1, .30), (2110, .7, .22), (3420, .4, .12)], .4)
+def epiano(n, held, r):
+    """An electric piano: a soft tone with a little tine at its start."""
+    t = times(min(held, 2.5) + .25); f = hertz(n); w = 2 * np.pi * f * t; v = np.sin(w + 1.1 * np.exp(-t * 3.2) * np.sin(w)) + .10 * np.exp(-t * 16) * np.sin(14 * w if f * 14 < 9000 else 7 * w)
+    return v * np.exp(-t * 1.5) * np.minimum(t / .004, 1) * np.clip((t[-1] - t) / .2, 0, 1)
+def panflute(n, held, r):
+    t = times(.05); return S.add(S.blown(n, held, r, [(1, 1), (2, .10), (3, .13), (5, .03)], .16, .05, .006), .25 * band(r.standard_normal(len(t)), hertz(n) * 1.5, 6000) * np.exp(-t * 60))
+def fretless(n, held, r):
+    t = times(min(held, 1.4) + .12); f = hertz(n); turn = 2 * np.pi * np.cumsum(f * (1 - .03 * np.exp(-t * 30))) / RATE
+    return (np.sin(turn) + .55 * np.sin(2 * turn) * np.exp(-t * 3) + .30 * np.sin(3 * turn) * np.exp(-t * 5) + .12 * np.sin(5 * turn) * np.exp(-t * 9)) * np.exp(-t * 1.3) * np.minimum(t / .006, 1) * np.clip((t[-1] - t) / .1, 0, 1)
+def zither(n, held, r):
+    """Silk strings: plucked hard, and bent up to the note."""
+    t = times(1.5); f = hertz(n); turn = 2 * np.pi * np.cumsum(f * (1 - .035 * np.exp(-t * 26) + .004 * np.sin(2 * np.pi * 5.5 * t) * np.clip((t - .2) * 4, 0, 1))) / RATE
+    return sum(abs(np.sin(np.pi * k * .11)) / k ** .7 * np.sin(k * turn) * np.exp(-t * (2.2 + k * .9)) for k in range(1, 13) if f * k < 9000) * np.minimum(t / .002, 1) * np.clip((1.5 - t) * 10, 0, 1)
+def saws(n, held, r, bright=2200, attack=.05, voices=3):
+    t = times(held + .22); f = hertz(n); v = np.zeros(len(t))
+    for i in range(voices):
+        q = f * 2 ** ((i - (voices - 1) / 2) * 9 / 1200); phase = r.random() * 6.28
+        for k in range(1, 22):
+            if q * k > 7500: break
+            v += np.sin(2 * np.pi * q * k * t + phase * k) / k * np.exp(-(q * k / bright) ** 1.3)
+    return v * np.minimum(t / attack, 1) * np.clip((t[-1] - t) / .2, 0, 1) ** 1.3
+def strings(n, held, r): return saws(n, held, r, 2100, .09)
+def synth(n, held, r):
+    t = times(held + .22); return saws(n, held, r, 2600, .012, 2) * (.75 + .25 * np.exp(-t * 6))
+def squelch(n, held, r):
+    """A saw whose tone closes as it fades."""
+    t = times(.32); f = hertz(n); cut = 380 + 2400 * np.exp(-t * 15); return sum(np.sin(2 * np.pi * f * k * t) / k * (np.exp(-(f * k / cut) ** 2) + .5 * np.exp(-((f * k - cut) / 260) ** 2)) for k in range(1, 26) if f * k < 7000) * np.exp(-t * 8) * np.minimum(t / .003, 1)
+def dulcimer(n, held, r): return S.add(struck(n, [(1, 1, 1.0), (2.002, .6, .8), (3.01, .35, .5), (4.02, .22, .35), (6.05, .1, .2)], .001, .1, r), .6 * struck(n + .06, [(1, 1, .9), (2, .5, .6)], .001))
 
-def joke(world, r):
-    """What is heard where everybody else has stopped."""
-    if world == "garden":        # an owl
-        t = times(.62); f = 392 * (1 - .05 * t); call = np.exp(-((t - .10) / .055) ** 2) * .8 + np.exp(-((t - .40) / .11) ** 2); return (np.sin(2 * np.pi * f * t) + .12 * np.sin(4 * np.pi * f * t)) * call
-    if world == "marsh":         # a frog
-        t = times(.34); return band(np.sign(np.sin(2 * np.pi * 96 * t)) * (.55 + .45 * np.sin(2 * np.pi * 27 * t)), 280, 1100) * np.sin(np.pi * t / .34) ** 1.2
-    if world == "frost": return S.add(S.add(glassbell(93, 1, r), glassbell(92, 1, r) * .8, .11), glassbell(87, 1, r) * .7, .22)
-    if world == "cave":          # two drops
-        t = times(.12); d = lambda f: np.sin(2 * np.pi * f * t * (1 + t * 2)) * np.exp(-t * 38); return S.add(d(900), d(1300) * .8, .19)
-    t = times(.5); return np.sin(2 * np.pi * np.cumsum(700 + 900 * np.sin(np.pi * t / .5) ** 2) / RATE) * np.sin(np.pi * t / .5) ** .7      # sky: a slide whistle
+def drum(r, kind, deep=1.):
+    t = times(.45); n = r.standard_normal(len(t))
+    if kind == "kick": return np.tanh(1.8 * np.sin(2 * np.pi * np.cumsum(deep * (50 + 130 * np.exp(-t * 42))) / RATE) * np.exp(-t * 11)) + .12 * band(n, 1500, 5000) * np.exp(-t * 180)
+    if kind == "snare": return np.tanh(1.5 * (.9 * band(n, 1100, 7500) * np.exp(-t * 19) + modes([(195 * deep, 1, .11), (335 * deep, .5, .07)], .45)))
+    if kind == "ghost": return .8 * band(n, 1300, 6000) * np.exp(-t * 45) + modes([(205 * deep, .7, .05)], .45)
+    if kind == "hat": return band(n, 6500, 14500) * np.exp(-t * 75)
+    if kind == "open": return band(n, 6000, 14000) * np.exp(-t * 13)
+    if kind == "crash": t = times(1.6); return band(r.standard_normal(len(t)), 3500, 13000) * np.exp(-t * 3.4)
+    if kind == "low": return np.sin(2 * np.pi * np.cumsum(deep * (105 + 40 * np.exp(-t * 30))) / RATE) * np.exp(-t * 10) + .1 * band(n, 600, 2500) * np.exp(-t * 80)          # drums for the hands
+    if kind == "slap": return modes([(310 * deep, 1, .09), (560 * deep, .5, .05)], .45) + .35 * band(n, 900, 4500) * np.exp(-t * 60)
+    if kind == "jingle": return sum(band(n, 5200, 11000) * np.exp(-((t - .012 - i * .021) / .010) ** 2) * (1 - i * .22) for i in range(4))
 
 
 # ---- Who plays in each world. A voice: instrument, up or down in half tones ----
 
 BAND = dict(
-    garden=dict(lead=[(toypiano, 12), (fiddle, 0)], also=(fiddle, 0), comp=(harpsichord, 0), bass=(S.pizz, 0), runs=(toypiano, 12), hits=("thud", "brush", "jingle"), pad=.8, room=(1.3, 5600), echo=.24),
-    frost=dict(lead=[(glassbell, 12), (ghost, 0)], also=(ghost, 0), comp=(S.celesta, 12), bass=(S.felt, 12), runs=(glassbell, 12), hits=("thud", "ice", "jingle"), pad=1.0, room=(2.6, 6800), echo=.42),
-    sky=dict(lead=[(calliope, 0), (accordion, 0)], also=(calliope, 12), comp=(S.harp, 0), bass=(tuba, 0), runs=(S.harp, 12), hits=("thud", "snare", "jingle"), pad=1.4, room=(1.8, 7000), echo=.32),
-    marsh=dict(lead=[(S.reed, -12), (accordion, 0)], also=(bones, 0), comp=(S.marimba, 0), bass=(bassoon, 0), runs=(S.reed, 0), hits=("thud", "clop", "clack"), pad=.55, room=(1.4, 4200), echo=.24),
-    cave=dict(lead=[(organ, 0), (bones, 0)], also=(bones, 0), comp=(S.felt, 0), bass=(organ, 0), runs=(bones, 0), hits=("thud", "clock", "anvil"), pad=.42, room=(2.8, 3800), echo=.42),
+    garden=dict(lead=[(panflute, 0), (epiano, 0)], also=(strings, 0), arp=(S.guitar, 0), comp=(epiano, 0), bass=(fretless, 0), deep=1., choir=0, pad=.9, room=(1.4, 5800), echo=.24, drums=1.5),
+    frost=dict(lead=[(S.musicbox, 12), (glassbell, 0)], also=(panflute, 0), arp=(S.celesta, 12), comp=(epiano, 12), bass=(fretless, 0), deep=1.25, choir=1, pad=1.1, room=(2.6, 6800), echo=.42, drums=-2.),
+    sky=dict(lead=[(synth, 0), (panflute, 0)], also=(strings, 0), arp=(S.harp, 12), comp=(epiano, 0), bass=(fretless, 0), deep=1.1, choir=1, pad=1.5, room=(2.0, 7000), echo=.34, drums=0.),
+    marsh=dict(lead=[(zither, 0), (S.reed, 0)], also=(panflute, 0), arp=(S.marimba, 0), comp=(epiano, 0), bass=(S.pizz, 0), deep=.9, choir=0, pad=.6, room=(1.5, 4600), echo=.26, drums=0., hands=True),
+    cave=dict(lead=[(organ, 0), (synth, -12)], also=(strings, 0), arp=(squelch, 0), comp=(organ, 0), bass=(fretless, 0), deep=.8, choir=1, pad=.7, room=(2.8, 4000), echo=.40, drums=0.),
 )
-LOUDNESS = dict(lead=-20, also=-26, comp=-24.5, bass=-25, runs=-25, hits=-29, pad=-30.5, bell=-28, joke=-24)       # in LUFS, each while it plays
+OTHER = dict(      # what is different in a song
+    castle=dict(garden=dict(lead=[(strings, 0), (harpsichord, 0)], also=(organ, 0), arp=(harpsichord, 0), comp=(organ, 0), choir=1), frost=dict(lead=[(glassbell, 0), (S.musicbox, 0)]), sky=dict(lead=[(strings, 0), (organ, 0)]), marsh=dict(lead=[(S.reed, 0), (zither, 0)]), cave=dict(lead=[(strings, 0), (organ, 0)])),
+    fair=dict(garden=dict(lead=[(panflute, 0), (fiddle, 0)], also=(fiddle, 0), arp=(S.guitar, 0), comp=(accordion, 0), hands=True), sky=dict(lead=[(calliope, 0), (accordion, 0)], comp=(accordion, 0)), frost=dict(lead=[(dulcimer, 0), (glassbell, 0)]), cave=dict(lead=[(bones, 0), (organ, 0)]), marsh=dict(lead=[(zither, 0), (S.reed, 0)])),
+)
+LOUDNESS = dict(lead=-20, also=-27, arp=-26, comp=-26.5, bass=-24.5, runs=-27, drums=-25, pad=-29, bell=-28)       # in LUFS, each while it plays
+
+# Sixteen or twelve steps in a bar. x hard, o softer, . nothing. Two bars each, and the breaks are cut up anew in every fourth bar
+BEATS = dict(
+    road=dict(kick=("x.....x..xo.....", "x..o..x...x....."), snare=("....x.......x...", "....x.......x..o"), ghost=(".......o.o.....o", ".......o.o....o."), hat=("x.o.x.o.x.o.x.o.", "x.o.x.oox.o.x.o."), open=("..............x.", "......x.........")),
+    castle=dict(kick=("x.x.......xx....", "x.x.......x..x.."), snare=("....x.......x...", "....x.........x."), ghost=(".......o.o.....o", ".o.....o.o..o..o"), hat=("x.x.x.x.x.x.x.x.", "x.x.x.x.x.x.x.x."), open=("................", "..........x.....")),
+    fair=dict(kick=("x.....o..x..", "x...o....x.."), snare=("......x.....", "......x....o"), ghost=("...oo....oo.", "..o..o...oo."), hat=("x.o.o.x.o.o.", "x.o.o.x.o.o."), open=("..........x.", "............")),
+)
+ARPS = dict(road=[0, None, 2, 1, 3, None, 2, 1, 0, None, 3, 1, 2, None, 1, 2], castle=[0, 1, 2, 3, 4, 3, 2, 1, 0, 1, 2, 3, 4, 3, 2, 1], fair=[0, None, 2, None, 1, None, 3, None, 2, None, 1, None])
+BASSES = dict(road=[(0, 0, 1.4), (1.75, 0, .25), (2.5, 7, .5), (3, 12, .5), (3.5, 7, .5)], castle=[(0, 0, .9), (1, 0, .4), (1.5, 12, .4), (2.5, 0, .4), (3, 7, .9)], fair=[(0, 0, 1.2), (1.5, 7, 1.2)])
 
 def arrange(name, world):
-    song = SONGS[name](); who = BAND[world]; r = np.random.default_rng(sum(map(ord, name + world))); S.LONG = song.long; stems = {k: np.zeros((2, 2, song.long), np.float32) for k in LOUDNESS}
-    def put(role, v, beat, loud=1., pan=0., echo=None, loose=.004):
+    song = SONGS[name](); who = BAND[world] | OTHER.get(name, {}).get(world, {}); r = np.random.default_rng(sum(map(ord, name + world))); S.LONG = song.long; stems = {k: np.zeros((2, 2, song.long), np.float32) for k in LOUDNESS}; made = {}
+    def put(role, v, beat, loud=1., pan=0., echo=None, loose=.003):
         if v.ndim == 1: v = np.array([v * np.cos((pan + 1) * np.pi / 4), v * np.sin((pan + 1) * np.pi / 4)]) * 1.2
-        where = np.arange(v.shape[1]) + int(song.at(beat) + r.normal(0, loose) * RATE); where %= song.long; e = who["echo"] if echo is None else echo
-        stems[role][0][:, where] += v * loud; stems[role][1][:, where] += v * loud * e
-    def play(role, voice, beat, beats, note, loud=1., **how):
-        if song.quiet(beat) and role not in ("runs", "joke"): return
-        v = voice[0](note + voice[1], song.seconds(beat, beats), r); put(role, v / abs(v).max(), beat, loud * (1 + r.normal(0, .08)), **how)
+        at = (int(song.at(beat) + r.normal(0, loose) * RATE)) % song.long; e = who["echo"] if echo is None else echo; v = (v * loud).astype(np.float32)
+        while v.shape[1]:            # what goes past the end comes in at the start
+            n = min(v.shape[1], song.long - at); stems[role][0][:, at:at + n] += v[:, :n]; stems[role][1][:, at:at + n] += v[:, :n] * e; v = v[:, n:]; at = 0
+    def note(voice, n, seconds):
+        """The same note is only made once or twice, which is much faster."""
+        key = (voice[0], n, round(seconds, 1), r.integers(2))
+        if key not in made: v = voice[0](n + voice[1], max(key[2], .08), r); made[key] = v / abs(v).max()
+        return made[key]
+    def play(role, voice, beat, beats, n, loud=1., **how):
+        if not song.quiet(beat) or role == "runs": put(role, note(voice, n, song.seconds(beat, beats)), beat, loud * (1 + r.normal(0, .07)), **how)
+    def soft(n, seconds, choir): return S.pad(n, seconds, r, bright=who["pad"] * (1.4 if choir else 1), vowel=choir)
 
-    before = None
-    for i, (at, beats, note) in enumerate(song.tune):
+    for at, beats, n in song.tune:
         _, level, part = song.level(at); voice = who["lead"][part]
-        if not song.quiet(at):
-            if voice[0] is ghost: v = ghost(note, song.seconds(at, beats * .97), r, before); put("lead", v / abs(v).max(), at, pan=.12, loose=0)
-            else: play("lead", voice, at, beats * (.92 if beats > .5 else .8), note, 1.12 if at % 1 == 0 else .92, pan=.12)
-            if beats >= 1 and level > 0 and r.random() < (.22, .3, .4)[level]: play("lead", voice, at - .14, .12, note - 1, .55, pan=.12)      # it slips on the way to a note
-            if level == 2: play("also", who["also"], at, beats * .9, note, pan=-.35)
-            elif level == 1 and beats >= 1.5: play("also", who["also"], at + .5, beats - .5, note - 12 if who["also"][1] <= 0 else note, .6, pan=-.4)       # it answers
-        before = note
+        play("lead", voice, at, beats * .95, n, 1.1 if at % 1 == 0 else .92, pan=.1)
+        if beats >= 1 and level and r.random() < .2: play("lead", voice, at - .12, .1, n - 1, .5, pan=.1)
+        if level == 2: play("also", who["also"], at, beats * .95, n - 12 if n > 81 else n, pan=-.35)
+        elif level == 1 and beats >= 1.5: play("also", who["also"], at + 1, beats - 1 or 1, n - 5, .7, pan=-.4)
     for at, beats, notes, low in song.chords:
         _, level, part = song.level(at)
-        if not song.quiet(at) and level < 2: 
-            for n in notes[:3]: put("pad", S.pad(n, song.seconds(at, beats), r, bright=who["pad"]), at, echo=.5, loose=0)
-        fifth = low + 7 if low < 41 else low - 5
-        if name == "waltz":
-            bassline = [(0, low, 1.)] + ([(2.5, low + 12, .5)] if level == 2 else []); chops = [(b, 1.) for b in (1, 2) if b < beats]
-        elif name == "dark":
-            bassline = [(0, low, 1.), (2, fifth, .85)] if beats > 2 else [(0, low, 1.)]
-            chops = [(b, 1.) for b in (1, 3) if b < beats] + ([(b + .5, .6) for b in (1, 3) if b < beats] if level else [])
-            if level == 2: bassline += [(b + .5, low + 12, .5) for b in range(0, int(beats), 2)]
-        else:
-            bassline = [(b, low if b % 4 == 0 else fifth, 1.) for b in range(0, int(beats), 2)]; chops = [(b + .5, 1.) for b in range(int(beats))] if level else [(b, .9) for b in (1, 3) if b < beats]
-            if level == 2: bassline += [(b, low + 12, .7) for b in range(1, int(beats), 2)]
-        for b, n, loud in bassline: play("bass", who["bass"], at + b, .7, n, loud, echo=.12)
-        for b, loud in chops:
-            for k, n in enumerate(notes[:3] if level < 2 else notes): play("comp", who["comp"], at + b + (k * .02), .4, n, loud * (.8 if k else 1), pan=-.4 + .12 * k)
-    thud, tick, shine = who["hits"]
-    def hit(kind, beat, loud, pan=0.):
-        if not song.quiet(beat): v = drum(r, kind); put("hits", v / abs(v).max(), beat, loud, pan=pan, echo=.2 if kind == "thud" else None)
+        for n in notes[:3] if level else notes:
+            key = ("pad", n, round(song.seconds(at, beats), 1))
+            if key not in made: made[key] = soft(n, key[2], who["choir"])
+            if not song.quiet(at): put("pad", made[key], at, echo=.5, loose=0)
+        for k, n in enumerate(notes):
+            if name == "fair":
+                for b in (.5, 1, 2, 2.5): play("comp", who["comp"], at + b, .3, n, .8, pan=-.4 + .15 * k)
+            elif name == "road":
+                for b in ((0, 1.5) if beats < 4 else (0, 1.5, 2.75) if level else (0,)): play("comp", who["comp"], at + b + k * .015, 1.2 if level else beats * .9, n, .9 if b else 1, pan=-.4 + .15 * k)
+            else: play("comp", who["comp"], at, beats * .95 if level < 2 else 1.4, n, pan=-.4 + .15 * k)
+        up = [*notes, notes[1] + 12]; steps = ARPS[name]
+        for i in range(int(beats * 4)):
+            k = steps[i % len(steps)]
+            if k is None or not level and i % 2 and name != "road": continue
+            play("arp", who["arp"], at + i / 4, .3, up[k] + (12 if name == "castle" and level == 2 else 0), 1. if i % 4 == 0 else .75, pan=.45 - .1 * k)
+        for b, up_by, long in BASSES[name]:
+            if b < beats and (level or b == 0): play("bass", who["bass"], at + b, long if level else beats * .8, low + up_by + (12 if low < 32 else 0), 1. if b == 0 else .8, echo=.08)
+
+    kit = {k: [drum(r, k, who["deep"]) for _ in range(3)] for k in ("kick", "snare", "ghost", "hat", "open", "crash", "low", "slap", "jingle")}
+    if who.get("hands"): kit |= dict(kick=[a + .5 * b for a, b in zip(kit["low"], kit["kick"])], ghost=kit["slap"], snare=[.8 * a + .6 * b for a, b in zip(kit["slap"], kit["snare"])], open=kit["jingle"])
+    where = dict(kick=0, snare=.05, ghost=-.2, hat=.35, open=.4, crash=-.3); force = dict(kick=1.1, snare=.9, ghost=.38, hat=.22, open=.24, crash=.35)
+    def hit(kind, beat, loud=1.):
+        if not song.quiet(beat): v = kit[kind][r.integers(3)]; put("drums", v / abs(v).max(), beat + (.02 if beat * 4 % 2 == 1 else 0), loud * force[kind] * (1 + r.normal(0, .08)), pan=where[kind], echo=.05 if kind == "kick" else .14, loose=.0015)
     for bar, (at, meter) in enumerate(song.bars):
-        _, level, part = song.level(at)
-        hit(thud, at, (.6, 1., 1.2)[level])
-        if name == "waltz":
-            for b in (1, 2): hit(tick, at + b, (.25, .45, .7)[level], .3)
-            if level and bar % 2: hit(shine, at + 2.5, .35, .5)
-            if level == 2: hit(shine, at + 1.5, .4, .5); hit(tick, at + .5, .35, -.3)
-        else:
-            if level or name == "parade": hit(thud, at + 2, (.4, .8, 1.)[level])
-            for b in (1, 3): hit(tick, at + b, (.3, .6, .8)[level], .3)
-            for b in range(4):
-                if level == 2 or level and b % 2: hit(shine, at + b + .5, .4, .5)
-            if level == 2 and bar % 4 == 3:
-                for i in range(6): hit(tick, at + 2.5 + i * .25, .3 + i * .08, -.5 + i * .2)       # a roll that stumbles into the next bar
-        if bar % 8 == 0 and (world in ("cave", "frost") or level == 2): play("bell", (bell, 0), at, 4, 62 if world != "cave" else 50, pan=-.2, echo=.6)
-    for at, note, way in song.runs: play("runs", who["runs"], at, .12, note, .6 + .5 * way, pan=(way - .5) * 1.5, loose=.002)
-    for at in song.jokes: v = joke(world, r); put("joke", v / abs(v).max(), at, pan=.3, echo=.6)
-    m = S.Mix.__new__(S.Mix); m.dry = np.zeros((2, song.long)); m.wet = np.zeros((2, song.long)); m.rng = r; meter = pyloudnorm.Meter(RATE); told = []
+        _, level, part = song.level(at); steps = int(meter * 4); beats = BEATS[name]; last = bar % 8 == 7
+        if level and any(abs(l[0] - at) < .1 for l in song.levels): hit("crash", at)
+        if level == 0:
+            for i in range(0, steps, 4 if name != "fair" else 6): hit("hat", at + i / 4, .8)
+            if last:                 # it wakes up
+                for i in range(steps // 2, steps): hit("snare" if i % 4 == 0 else "ghost", at + i / 4, .4 + .6 * i / steps)
+            continue
+        order = list(range(steps))
+        if level == 2 and bar % 4 == 3 or last:         # the break is cut up: pieces of it come again, or in another order
+            piece = 3 if name == "fair" else 4; cuts = [list(range(a, a + piece)) for a in range(0, steps, piece)]; order = cuts[0] + [x for _ in range(len(cuts) - 1) for x in cuts[r.integers(len(cuts))]]
+        for i, from_ in enumerate(order):
+            for kind, lines in beats.items():
+                c = lines[bar % 2][from_]
+                if c != ".": hit(kind, at + i / 4, 1. if c == "x" else .65)
+        if last and level == 2:      # a roll into the next part
+            for i in range(8): hit("snare", at + meter - 1 + i / 8, .3 + i * .08)
+        if bar % 8 == 0 and name == "castle": play("bell", (bell, 0), at, 4, 50, pan=-.2, echo=.6)
+    for at, n, way in song.runs: play("runs", who["arp"], at, .12, n, .6 + .5 * way, pan=(way - .5) * 1.5, loose=.002)
+
+    m = S.Mix.__new__(S.Mix); m.dry = np.zeros((2, song.long)); m.wet = np.zeros((2, song.long)); meter = pyloudnorm.Meter(RATE); told = []
     for role, (dry, wet) in stems.items():
         if not dry.any(): continue
-        is_loud = meter.integrated_loudness(dry.T.astype(float)); g = 10 ** ((LOUDNESS[role] - is_loud) / 20); told.append(f"{role} {is_loud:.0f}")
+        if role == "drums": high = abs(dry).max() * .55; dry[:] = np.tanh(dry / high) * high; wet[:] = np.tanh(wet / high) * high       # pressed together, like an old sampler
+        is_loud = meter.integrated_loudness(dry.T.astype(float)); g = 10 ** ((LOUDNESS[role] + (who["drums"] if role == "drums" else 0) - is_loud) / 20); told.append(f"{role} {is_loud:.0f}")
         m.dry += dry * g; m.wet += wet * g
-    v = m.done(*who["room"], f"try_{name}_{world}")
-    print(f"{name:7}{world:7}{song.long / RATE:6.1f} s  peak {abs(v).max():.2f}  {', '.join(told)}", flush=True)
+    v = m.done(*who["room"], f"try_{name}_{world}"); print(f"{name:7}{world:7}{song.long / RATE:6.1f} s  peak {abs(v).max():.2f}  {', '.join(told)}", flush=True)
 
 if __name__ == "__main__":
     songs = [n for n in sys.argv[1:] if n in SONGS] or list(SONGS); worlds = [n for n in sys.argv[1:] if n in BAND] or list(BAND)
