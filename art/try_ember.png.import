@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dp1im43nwqbjy"
-path="res://.godot/imported/try_maskup.png-6e7ece30f7375a222045f37af71b7f45.ctex"
+uid="uid://c57dcb7pse1fk"
+path="res://.godot/imported/try_ember.png-f822b7c10d8828d76146904c6071ae5e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/try_maskup.png"
-dest_files=["res://.godot/imported/try_maskup.png-6e7ece30f7375a222045f37af71b7f45.ctex"]
+source_file="res://art/try_ember.png"
+dest_files=["res://.godot/imported/try_ember.png-f822b7c10d8828d76146904c6071ae5e.ctex"]
 
 [params]
 

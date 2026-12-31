@@ -7,15 +7,15 @@ extends RefCounted
 const ROWS: Array[Array] = [
 	["song", "Music", ["As it is now", "Castle by candlelight"],
 		["Calm, in a bright key", "Yours so far: slow and soft, with clarinet, harp and piano"]],
-	["look", "Alena", ["As she is now", "Hooded cloak", "Hood and mask", "Mask at the side", "Runaway puppet", "Hooded puppet", "Lost swordswoman"],
-		["Red bow and scarf", "Yours so far, now with a little light on its edge", "A smooth white mask with red strokes, her eyes shine behind it", "The same mask, pushed up so that her face shows",
-		"After Celine Kimi: thorns, one red eye, torn cloth and strings", "Your hood in the colours of the puppet", "After Ygnizem: worn armour, empty eyes, wisps of mist"]],
+	["look", "Alena", ["As she is now", "Hooded cloak", "Hood on strings", "Hooded ghost knight", "Hooded ember knight"],
+		["Red bow and scarf", "Your winner, unchanged", "Your cloak with thorns at the back, hair over one eye, strings and mist", "The same, open over worn armour, with a belt and a sword",
+		"The knight in the colours of the puppet: dark red hair, a red eye, copper"]],
 	["world", "Hear and see it in", ["Sky", "Frost", "Garden", "Marsh", "Cave"],
 		["", "", "", "", ""]],
 ]
 const SONGS: Array[String] = ["", "try_candle_"]
-const LOOKS: Array[String] = ["alena", "try_hood", "try_mask", "try_maskup", "try_doll", "try_dollhood", "try_lost"]
-const FIRST := { song = 1, look = 2 }       ## what the owner meets first
+const LOOKS: Array[String] = ["alena", "try_hood", "try_veil", "try_knight", "try_ember"]
+const FIRST := { song = 1, look = 3 }       ## what the owner meets first
 
 static var pick := { song = 0, look = 0, world = 2 }
 static var sheet := true        ## tests turn it off

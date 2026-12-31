@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cly3oa7587jp5"
-path="res://.godot/imported/try_mask.png-e6b932e9ffd125a5e284ec51daf83885.ctex"
+uid="uid://cbrchoj8ehck6"
+path="res://.godot/imported/try_knight.png-0d738af0bd7dc075aca0ea6e965f266b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/try_mask.png"
-dest_files=["res://.godot/imported/try_mask.png-e6b932e9ffd125a5e284ec51daf83885.ctex"]
+source_file="res://art/try_knight.png"
+dest_files=["res://.godot/imported/try_knight.png-0d738af0bd7dc075aca0ea6e965f266b.ctex"]
 
 [params]
 

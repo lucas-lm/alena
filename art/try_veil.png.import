@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://77wqp8ego7y8"
-path="res://.godot/imported/try_dollhood.png-82e06491391cb1a454f12b4178bd63b8.ctex"
+uid="uid://bskb21yv5gwn5"
+path="res://.godot/imported/try_veil.png-548a09356aab555ba48511bf98c95144.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/try_dollhood.png"
-dest_files=["res://.godot/imported/try_dollhood.png-82e06491391cb1a454f12b4178bd63b8.ctex"]
+source_file="res://art/try_veil.png"
+dest_files=["res://.godot/imported/try_veil.png-548a09356aab555ba48511bf98c95144.ctex"]
 
 [params]
 
