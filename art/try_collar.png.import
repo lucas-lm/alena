@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d0wnfpfvogxaa"
-path="res://.godot/imported/try_raven.png-5ab4968162e8f20c4555bfff7a89766f.ctex"
+uid="uid://bgst4mgfy4s2"
+path="res://.godot/imported/try_collar.png-c7f0ae92d644d2925e005d79637bdc04.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/try_raven.png"
-dest_files=["res://.godot/imported/try_raven.png-5ab4968162e8f20c4555bfff7a89766f.ctex"]
+source_file="res://art/try_collar.png"
+dest_files=["res://.godot/imported/try_collar.png-c7f0ae92d644d2925e005d79637bdc04.ctex"]
 
 [params]
 

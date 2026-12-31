@@ -1,10 +1,12 @@
-"""PROTOTYPE: three songs in the spirit of the online role-playing games of about 2000, each with five arrangements, into audio/try_<song>_<world>.ogg.
+"""PROTOTYPE: songs in the spirit of the online role-playing games of about 2000, each with five arrangements, into audio/try_<song>_<world>.ogg.
 
     python3 tools/trial_music.py                 # all
     python3 tools/trial_music.py castle garden   # one
 
 road    a road through fields: flute, guitar and electric piano over a broken beat
 castle  an old castle: organ, choir and harpsichord over a fast, cut-up break
+walk    the old castle as an ordinary song, with a verse and a chorus, at the pace of a walk
+candle  the same song in the evening: slower and softer, with brushes instead of drums
 fair    a dance on the market square, faster and faster
 
 The tunes are our own. As in sound.py, the five arrangements of a song have the same length, speed, chords and melody. What the owner does not choose goes.
@@ -36,7 +38,7 @@ def chord(name): low, notes = CHORD[name]; return [pitch(n) for n in notes.split
 
 class Song:
     def __init__(s, swing=.5):
-        s.tune, s.chords, s.bars, s.levels, s.speeds, s.runs, s.stops, s.jokes = [], [], [], [], [], [], [], []; s.beats = 0.; s.swing = swing
+        s.tune, s.chords, s.bars, s.levels, s.speeds, s.runs, s.stops, s.jokes = [], [], [], [], [], [], [], []; s.beats = 0.; s.swing = swing; s.calm = False
     def part(s, level, speed, meter, chords, tune, who=0, extra=0):
         """level: 0 calm, 1 livelier, 2 wild. chords: bars, each with one chord or more, such as "Eb:2,A7". extra: beats too many at the end."""
         at = s.beats; s.levels.append((at, level, who)); s.speeds.append((at, speed))
@@ -96,7 +98,21 @@ def fair():
     for level, speed, chords, tune, who in ((0, 176, ca, a, 0), (1, 180, ca, a, 0), (1, 182, cb, b, 1), (1, 182, cb, b, 1), (0, 172, cc, c, 0), (1, 176, cc, c, 0), (2, 192, ca, a, 0), (2, 194, ca, a, 0), (2, 198, cb, b, 1), (2, 202, cb, b, 1)): s.part(level, speed, 3, chords, tune, who=who)
     s.run(48, "D5", "A5", .25); s.run(144, "C#5", "A5", .25); s.run(240, "D6", "D5", .125); s.stops.append((141.4, 142)); return s.ready()
 
-SONGS = dict(road=road, castle=castle, fair=fair)
+def _calm(speed, swing, bridge):
+    """The leap and the harpsichord of the castle, but it breathes: warm chords, rests, a verse and a chorus."""
+    s = Song(swing=swing); s.calm = True; half = lambda x: " ".join(n + ":.5" for n in x.split())
+    verse = "D5 A5:1.5 -:.5 G5:.5 F5:.5 | D5:1.5 E5:.5 F5:1.5 -:.5 | A5 C6:1.5 -:.5 Bb5:.5 A5:.5 | G5:2 E5 - | D5 A5:1.5 -:.5 C6:.5 A5:.5 | Bb5:1.5 A5:.5 G5 F5 | F5:.5 G5:.5 A5 D5 F5 | E5:2.5 -:1.5"
+    chorus = "D6:1.5 C6:.5 A5 F5 | G5:1.5 A5:.5 G5 E5 | C6:1.5 A5:.5 G5 E5 | F5:.5 E5:.5 D5 A5:2 | D6:1.5 C6:.5 A5 D6 | E6:1.5 D6:.5 C6 G5 | Bb5 A5:.5 G5:.5 F5 D5 | E5:2 C#5 -"
+    one = half("D5 F5 A5 C6 A5 F5 D5 A4 D5 G5 Bb5 D6 Bb5 G5 D5 Bb4 C5 E5 G5 C6 G5 E5 C5 G4 C5 F5 A5 C6") + " A5:2"
+    two = half("D5 F5 Bb5 D6 Bb5 F5 D5 Bb4 D5 G5 Bb5 D6 Bb5 G5 D5 Bb4 C#5 E5 G5 A5 G5 E5 C#5 A4") + " A5:2 -:2"
+    cv, cc, c1, c2 = "Dm9 Bb7 F7 C9 Dm9 Gm9 Bb7 As,Am7", "Bb7 C9 Am7 Dm9 Bb7 C9 Gm9 As,A7", "Dm9 Gm C F", "Bb Gm A7 As"
+    s.part(0, speed, 4, c1, one, who=2); s.part(1, speed, 4, cv, verse); s.part(1, speed + 2, 4, cc, chorus, who=1)
+    if bridge: s.part(0, speed, 4, c1 + " " + c2, one + " " + two, who=2)
+    s.part(1, speed, 4, cv, verse); s.part(2, speed + 2, 4, cc, chorus, who=1); return s.ready()
+def walk(): return _calm(102, .5, True)
+def candle(): return _calm(86, .57, False)
+
+SONGS = dict(road=road, castle=castle, fair=fair, walk=walk, candle=candle)
 
 
 # ---- More instruments. All are as loud as each other ----
@@ -181,6 +197,8 @@ BAND = dict(
     cave=dict(lead=[(organ, 0), (synth, -12)], also=(strings, 0), arp=(squelch, 0), comp=(organ, 0), bass=(fretless, 0), deep=.8, choir=1, pad=.7, room=(2.8, 4000), echo=.40, drums=0.),
 )
 OTHER = dict(      # what is different in a song
+    walk=dict(garden=dict(lead=[(panflute, 0), (strings, 0)], also=(epiano, 0), arp=(harpsichord, 0), comp=(S.guitar, 0), drums=0.), frost=dict(also=(S.celesta, 12), arp=(S.harp, 12), choir=0, drums=-3.), sky=dict(lead=[(S.flute, 0), (strings, 0)], also=(S.harp, 0), arp=(harpsichord, 0), drums=-1.), marsh=dict(lead=[(S.reed, 0), (zither, 0)], also=(panflute, 0), drums=-1.), cave=dict(lead=[(S.chime, 0), (organ, 0)], also=(S.chime, 0), arp=(harpsichord, 0), comp=(epiano, 0), drums=-2.)),
+    candle=dict(garden=dict(lead=[(S.reed, 0), (fiddle, 0)], also=(S.felt, 0), arp=(S.harp, 0), comp=(S.felt, 0), drums=-4.), frost=dict(lead=[(S.celesta, 0), (S.musicbox, 0)], also=(ghost, 0), arp=(S.harp, 12), choir=0, drums=-5.), sky=dict(lead=[(S.flute, 0), (fiddle, 0)], also=(S.harp, 0), arp=(S.guitar, 0), comp=(S.felt, 0), drums=-4.), marsh=dict(lead=[(S.reed, -12), (panflute, 0)], also=(S.marimba, 0), drums=-3.), cave=dict(lead=[(S.felt, 0), (organ, 0)], also=(S.chime, 0), arp=(S.harp, 0), comp=(S.felt, 0), choir=1, drums=-4.)),
     castle=dict(garden=dict(lead=[(strings, 0), (harpsichord, 0)], also=(organ, 0), arp=(harpsichord, 0), comp=(organ, 0), choir=1), frost=dict(lead=[(glassbell, 0), (S.musicbox, 0)]), sky=dict(lead=[(strings, 0), (organ, 0)]), marsh=dict(lead=[(S.reed, 0), (zither, 0)]), cave=dict(lead=[(strings, 0), (organ, 0)])),
     fair=dict(garden=dict(lead=[(panflute, 0), (fiddle, 0)], also=(fiddle, 0), arp=(S.guitar, 0), comp=(accordion, 0), hands=True), sky=dict(lead=[(calliope, 0), (accordion, 0)], comp=(accordion, 0)), frost=dict(lead=[(dulcimer, 0), (glassbell, 0)]), cave=dict(lead=[(bones, 0), (organ, 0)]), marsh=dict(lead=[(zither, 0), (S.reed, 0)])),
 )
@@ -188,12 +206,14 @@ LOUDNESS = dict(lead=-20, also=-27, arp=-26, comp=-26.5, bass=-24.5, runs=-27, d
 
 # Sixteen or twelve steps in a bar. x hard, o softer, . nothing. Two bars each, and the breaks are cut up anew in every fourth bar
 BEATS = dict(
+    walk=dict(kick=("x......x..x.....", "x......o..x..o.."), snare=("....x.......x...", "....x.......x..."), ghost=(".......o.......o", ".......o.o......"), hat=("x.o.x.o.x.o.x.oo", "x.o.x.o.x.o.x.o."), open=("................", "..............x.")),
+    candle=dict(kick=("x.........o.....", "x......o..o....."), snare=("....o.......o...", "....o.......o..."), ghost=("..........o.....", ".......o........"), hat=("x...x..ox...x..o", "x...x..ox...x..."), open=("................", "................")),
     road=dict(kick=("x.....x..xo.....", "x..o..x...x....."), snare=("....x.......x...", "....x.......x..o"), ghost=(".......o.o.....o", ".......o.o....o."), hat=("x.o.x.o.x.o.x.o.", "x.o.x.oox.o.x.o."), open=("..............x.", "......x.........")),
     castle=dict(kick=("x.x.......xx....", "x.x.......x..x.."), snare=("....x.......x...", "....x.........x."), ghost=(".......o.o.....o", ".o.....o.o..o..o"), hat=("x.x.x.x.x.x.x.x.", "x.x.x.x.x.x.x.x."), open=("................", "..........x.....")),
     fair=dict(kick=("x.....o..x..", "x...o....x.."), snare=("......x.....", "......x....o"), ghost=("...oo....oo.", "..o..o...oo."), hat=("x.o.o.x.o.o.", "x.o.o.x.o.o."), open=("..........x.", "............")),
 )
-ARPS = dict(road=[0, None, 2, 1, 3, None, 2, 1, 0, None, 3, 1, 2, None, 1, 2], castle=[0, 1, 2, 3, 4, 3, 2, 1, 0, 1, 2, 3, 4, 3, 2, 1], fair=[0, None, 2, None, 1, None, 3, None, 2, None, 1, None])
-BASSES = dict(road=[(0, 0, 1.4), (1.75, 0, .25), (2.5, 7, .5), (3, 12, .5), (3.5, 7, .5)], castle=[(0, 0, .9), (1, 0, .4), (1.5, 12, .4), (2.5, 0, .4), (3, 7, .9)], fair=[(0, 0, 1.2), (1.5, 7, 1.2)])
+ARPS = dict(walk=[0, None, 2, None, 1, None, 3, 2, 0, None, 2, None, 3, None, 1, None], candle=[0, None, None, None, 1, None, 2, None, 3, None, None, None, 2, None, 1, None], road=[0, None, 2, 1, 3, None, 2, 1, 0, None, 3, 1, 2, None, 1, 2], castle=[0, 1, 2, 3, 4, 3, 2, 1, 0, 1, 2, 3, 4, 3, 2, 1], fair=[0, None, 2, None, 1, None, 3, None, 2, None, 1, None])
+BASSES = dict(walk=[(0, 0, 1.3), (1.5, 0, .4), (2, 7, 1.2), (3.5, 12, .4)], candle=[(0, 0, 1.8), (2, 7, 1.6)], road=[(0, 0, 1.4), (1.75, 0, .25), (2.5, 7, .5), (3, 12, .5), (3.5, 7, .5)], castle=[(0, 0, .9), (1, 0, .4), (1.5, 12, .4), (2.5, 0, .4), (3, 7, .9)], fair=[(0, 0, 1.2), (1.5, 7, 1.2)])
 
 def arrange(name, world):
     song = SONGS[name](); who = BAND[world] | OTHER.get(name, {}).get(world, {}); r = np.random.default_rng(sum(map(ord, name + world))); S.LONG = song.long; stems = {k: np.zeros((2, 2, song.long), np.float32) for k in LOUDNESS}; made = {}
@@ -212,7 +232,7 @@ def arrange(name, world):
     def soft(n, seconds, choir): return S.pad(n, seconds, r, bright=who["pad"] * (1.4 if choir else 1), vowel=choir)
 
     for at, beats, n in song.tune:
-        _, level, part = song.level(at); voice = who["lead"][part]
+        _, level, part = song.level(at); voice = [*who["lead"], (harpsichord, 0)][part]
         play("lead", voice, at, beats * .95, n, 1.1 if at % 1 == 0 else .92, pan=.1)
         if beats >= 1 and level and r.random() < .2: play("lead", voice, at - .12, .1, n - 1, .5, pan=.1)
         if level == 2: play("also", who["also"], at, beats * .95, n - 12 if n > 81 else n, pan=-.35)
@@ -226,13 +246,13 @@ def arrange(name, world):
         for k, n in enumerate(notes):
             if name == "fair":
                 for b in (.5, 1, 2, 2.5): play("comp", who["comp"], at + b, .3, n, .8, pan=-.4 + .15 * k)
-            elif name == "road":
+            elif name in ("road", "walk", "candle"):
                 for b in ((0, 1.5) if beats < 4 else (0, 1.5, 2.75) if level else (0,)): play("comp", who["comp"], at + b + k * .015, 1.2 if level else beats * .9, n, .9 if b else 1, pan=-.4 + .15 * k)
             else: play("comp", who["comp"], at, beats * .95 if level < 2 else 1.4, n, pan=-.4 + .15 * k)
         up = [*notes, notes[1] + 12]; steps = ARPS[name]
         for i in range(int(beats * 4)):
             k = steps[i % len(steps)]
-            if k is None or not level and i % 2 and name != "road": continue
+            if k is None or not level and i % 2 and name != "road" and not song.calm: continue
             play("arp", who["arp"], at + i / 4, .3, up[k] + (12 if name == "castle" and level == 2 else 0), 1. if i % 4 == 0 else .75, pan=.45 - .1 * k)
         for b, up_by, long in BASSES[name]:
             if b < beats and (level or b == 0): play("bass", who["bass"], at + b, long if level else beats * .8, low + up_by + (12 if low < 32 else 0), 1. if b == 0 else .8, echo=.08)
@@ -244,20 +264,21 @@ def arrange(name, world):
         if not song.quiet(beat): v = kit[kind][r.integers(3)]; put("drums", v / abs(v).max(), beat + (.02 if beat * 4 % 2 == 1 else 0), loud * force[kind] * (1 + r.normal(0, .08)), pan=where[kind], echo=.05 if kind == "kick" else .14, loose=.0015)
     for bar, (at, meter) in enumerate(song.bars):
         _, level, part = song.level(at); steps = int(meter * 4); beats = BEATS[name]; last = bar % 8 == 7
-        if level and any(abs(l[0] - at) < .1 for l in song.levels): hit("crash", at)
+        if level and not song.calm and any(abs(l[0] - at) < .1 for l in song.levels): hit("crash", at)
         if level == 0:
             for i in range(0, steps, 4 if name != "fair" else 6): hit("hat", at + i / 4, .8)
-            if last:                 # it wakes up
+            if last and not song.calm:                 # it wakes up
                 for i in range(steps // 2, steps): hit("snare" if i % 4 == 0 else "ghost", at + i / 4, .4 + .6 * i / steps)
             continue
         order = list(range(steps))
-        if level == 2 and bar % 4 == 3 or last:         # the break is cut up: pieces of it come again, or in another order
+        if last and song.calm: order[12:] = [8, 9, 6, 7]      # one small stumble
+        elif level == 2 and bar % 4 == 3 or last:         # the break is cut up: pieces of it come again, or in another order
             piece = 3 if name == "fair" else 4; cuts = [list(range(a, a + piece)) for a in range(0, steps, piece)]; order = cuts[0] + [x for _ in range(len(cuts) - 1) for x in cuts[r.integers(len(cuts))]]
         for i, from_ in enumerate(order):
             for kind, lines in beats.items():
                 c = lines[bar % 2][from_]
                 if c != ".": hit(kind, at + i / 4, 1. if c == "x" else .65)
-        if last and level == 2:      # a roll into the next part
+        if last and level == 2 and not song.calm:      # a roll into the next part
             for i in range(8): hit("snare", at + meter - 1 + i / 8, .3 + i * .08)
         if bar % 8 == 0 and name == "castle": play("bell", (bell, 0), at, 4, 50, pan=-.2, echo=.6)
     for at, n, way in song.runs: play("runs", who["arp"], at, .12, n, .6 + .5 * way, pan=(way - .5) * 1.5, loose=.002)

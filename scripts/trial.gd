@@ -5,16 +5,16 @@ extends RefCounted
 
 ## what, its name, the choices, and a line about each
 const ROWS: Array[Array] = [
-	["song", "Music", ["As it is now", "Open road", "Old castle", "Market fair"],
-		["Calm, in a bright key", "Flute, guitar and electric piano over a broken beat", "Organ, choir and harpsichord over fast, cut-up drums", "A folk dance that gets faster and faster"]],
-	["look", "Alena", ["As she is now", "Long coat", "Raven", "Hooded cloak"],
-		["Red bow and scarf", "Ash hair, a torn black coat and a wine-red scarf", "Black hair with a white lock, red eyes, jacket and boots", "Her face in the shade of a black hood, a red clasp"]],
+	["song", "Music", ["As it is now", "Castle walk", "Castle by candlelight", "Old castle, as before", "Open road", "Market fair"],
+		["Calm, in a bright key", "The castle as a regular song, at the pace of a walk", "The same song in the evening, slower and softer", "The fast one that sounds like a boss", "Flute, guitar and electric piano over a broken beat", "A folk dance that gets faster and faster"]],
+	["look", "Alena", ["As she is now", "Coat, red scarf", "Coat, ash scarf", "Coat, violet scarf", "Coat, no scarf", "Hooded cloak"],
+		["Red bow and scarf", "The one from last time", "A faded grey scarf, with no strong colour", "A dark scarf in the violet of the night", "A collar that stands up, with a silver moon on it", "Her face in the shade of a black hood, a red clasp"]],
 	["world", "Hear and see it in", ["Sky", "Frost", "Garden", "Marsh", "Cave"],
 		["", "", "", "", ""]],
 ]
-const SONGS: Array[String] = ["", "try_road_", "try_castle_", "try_fair_"]
-const LOOKS: Array[String] = ["alena", "try_coat", "try_raven", "try_hood"]
-const FIRST := { song = 2, look = 2 }       ## what the owner meets first
+const SONGS: Array[String] = ["", "try_walk_", "try_candle_", "try_castle_", "try_road_", "try_fair_"]
+const LOOKS: Array[String] = ["alena", "try_coat", "try_ash", "try_violet", "try_collar", "try_hood"]
+const FIRST := { song = 1, look = 4 }       ## what the owner meets first
 
 static var pick := { song = 0, look = 0, world = 2 }
 static var sheet := true        ## tests turn it off

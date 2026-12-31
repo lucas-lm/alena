@@ -619,12 +619,13 @@ def window(name, R):
 
 N = 44
 HAIR = ramp("5a4f9a", "8079c4", "a9a5e2", "cbc9f5", "ebe9ff"); RED, RED1, RED2 = "d8304a", "f2656f", "a01f3e"      # the red of the rift
-# PROTOTYPE: darker, and without bows, frills and pink cheeks. "coat": ash hair and a long coat. "raven": black hair with a white lock and
-# a jacket with straps. "hood": a cloak with its hood up
-LOOKS = ("", "coat", "raven", "hood")
+# PROTOTYPE: darker, and without bows, frills and pink cheeks. "coat", "ash" and "violet": ash hair and a long
+# coat, with a scarf in another colour each. "collar": the same coat without a scarf. "hood": a cloak with its hood up
+LOOKS = ("", "coat", "ash", "violet", "collar", "hood")
+SCARF = dict(coat=("8c1f38", "b8354c", "56122a"), ash=("756e8c", "9c95b4", "4b4462"), violet=("51307a", "7449a6", "331b52"))
 COAL, COAL1, COAL2 = "2b2438", "4d4362", "17111f"; WINE, WINE1, WINE2 = "8c1f38", "b8354c", "56122a"; STEEL, STEEL1 = "c9ccdc", "7f7f98"
-HAIRS = dict(coat=ramp("251f3a", "3d3459", "5a5080", "7f76a6", "aaa3cc"), raven=ramp("0f0b18", "1f1830", "332a4a", "4e4368", "84789f"), hood=ramp("3a3354", "59507a", "7c739f", "a099c0", "c9c4e0"))
-EYES = dict(coat=("17616e", "2fb4a8"), raven=("7a1230", "e8405a"), hood=("1d6f78", "7af0dc"))
+HAIRS = dict(coat=ramp("251f3a", "3d3459", "5a5080", "7f76a6", "aaa3cc"), hood=ramp("3a3354", "59507a", "7c739f", "a099c0", "c9c4e0"))
+EYES = dict(coat=("17616e", "2fb4a8"), hood=("1d6f78", "7af0dc"))
 def alena(view="d", step=0, sway=0, blink=False, look=""):
     if look: return dark_alena(view, step, sway, blink, look)
     p = Pic(N, N); i, j = p.x, p.y; put = p.put; s = sway
@@ -683,13 +684,13 @@ def alena(view="d", step=0, sway=0, blink=False, look=""):
 
 
 def dark_alena(view, step, sway, blink, look):
-    p = Pic(N, N); i, j = p.x, p.y; put, oval = p.put, p.oval; s = sway; side = view == "r"; HAIR = HAIRS[look]; cloak = look == "hood"
+    p = Pic(N, N); i, j = p.x, p.y; put, oval = p.put, p.oval; s = sway; side = view == "r"; kind = look; look = "hood" if look == "hood" else "coat"; HAIR = HAIRS[look]; cloak = look == "hood"
     def poly(*pts):
         im = Image.new("L", (N * 8, N * 8)); ImageDraw.Draw(im).polygon([(x * 8, y * 8) for x, y in pts], fill=255); return np.asarray(im.resize((N, N), Image.BOX)) > 127
     def leg(x, up=0, fwd=0):
-        x += fwd; w = 4 + side; put((i >= x) & (i < x + 4) & (j >= 33) & (j < 40 - up), COAL2 if look != "raven" else "3a3350")
+        x += fwd; w = 4 + side; put((i >= x) & (i < x + 4) & (j >= 33) & (j < 40 - up), COAL2)
         put((i >= x) & (i < x + w) & (j >= 38 - up) & (j < 43 - up), COAL); put((i == x) & (j >= 38 - up) & (j < 42 - up), COAL1); put((i >= x) & (i < x + w) & (j == 42 - up), COAL2)
-        put((i >= x) & (i < x + w) & (j == 39 - up), STEEL1 if look == "raven" else COAL2)       # a buckle
+        put((i >= x) & (i < x + w) & (j == 39 - up), COAL2)
     def legs():
         if side: leg(20, 2 * (step == 1), -4 * (step == 1) + 3 * (step == 2)); leg(20, 2 * (step == 2), 3 * (step == 1) - 4 * (step == 2))
         else: leg(17, 3 * (step == 1)); leg(23, 3 * (step == 2))
@@ -698,19 +699,13 @@ def dark_alena(view, step, sway, blink, look):
         w = {0: 0, 1: 1, 2: -1}[step] + s; c = 23 if side else 22
         if look == "coat":
             q = poly((c - 5, 25), (c + 4, 25), (c + 6, 31), (c + 8.5 - side * 2 + w * .5, 40), (c - 9 + side + w * .5, 40), (c - 7 + side, 31)); q &= ~((j == 39) & ((i + step) % 4 == 0)) & ~((j >= 38) & (abs(i - c - w) < 1.2) & (view != "u"))
-        elif look == "raven": q = poly((c - 5, 25), (c + 4.4, 25), (c + 6.4, 31), (c + 6.4 - side, 36), (c - 6.6 + side, 36), (c - 6.6 + side, 31))
         else:
             q = poly((c - 6, 24), (c + 6, 24), (c + 9.5 - side * 2, 32), (c + 11.5 - side * 2.5 + w * .6, 41), (c - 12 + side * 2 + w * .6, 41), (c - 9.6 + side * 2, 32)); q &= ~((j >= 40) & ((i + step) % 5 < 2)) & ~((j == 39) & ((i + step) % 5 == 0))
-        put(q, COAL); put(q & (i < c - 3) & (j > 27), COAL1 if look != "raven" else COAL); put(q & (i > c + 4), COAL2)
+        put(q, COAL); put(q & (i < c - 3) & (j > 27), COAL1); put(q & (i > c + 4), COAL2)
         if look == "coat":
             put(q & ((i == c - 5) | (i == c + 5)) & (j > 32), COAL2); put(q & (j == 32), COAL2)
             if view == "d": put(q & (i == c) & (j > 28), COAL2); [p.px(c - 2, y, STEEL) for y in (30, 33, 36)]
             if side: p.px(c + 3, 31, STEEL); p.px(c + 3, 34, STEEL)
-        elif look == "raven":
-            put(q & (i < c - 4), COAL1)
-            if view == "d": put(q & (abs(i - c + .5) < 2) & (j < 34), "8f88a6"); put(q & (abs(i - c + .5) < 2) & (j < 34) & (j % 2 == 0), "5d5676"); put(q & ((i + j == c + 32) | (i + j == c + 33)) & (j > 27), COAL2); p.px(c + 1, 31, STEEL)
-            put(q & (j == 34), WINE2); put(q & (j == 34) & (i % 3 == 0), STEEL1)
-            if view == "d": put(q & (j == 34) & (abs(i - c + .5) < 1), STEEL)
         else:
             if view == "d": put(q & (i == c) & (j > 28), COAL2); put(q & (i == c + 1) & (j > 32), WINE2); put(q & (i == c + 2) & (j > 36), WINE)
             for x in (c - 6, c + 6): put(q & (i == x + (j > 35) * w) & (j > 31), COAL2)
@@ -721,19 +716,22 @@ def dark_alena(view, step, sway, blink, look):
         else:
             for sg in (-1, 1): put(poly((22 + sg * 4.5, 26), (22 + sg * 7, 27), (22 + sg * 9.3, 32), (22 + sg * 6.6, 33.4)), COAL1 if sg < 0 else COAL2); put(oval(22 + sg * 8.2, 33.6 - (step == (1 if sg > 0 else 2)), 1.7, 1.5), "ecd3cd" if look == "coat" else COAL2)
     def neck():
-        """Coat: its collar stands up, with a short scarf. Raven: a dark choker. Hood: a clasp."""
+        """Coat: a scarf, or its collar stands up with a silver moon on it. Hood: a clasp."""
         x = 28 if side else 22
-        if look == "coat":
-            c = 23 if side else 22; put(poly((c - 7, 25), (c + 6, 25), (c + 7, 28), (c + 3, 30), (c - 4, 30), (c - 8, 28)), WINE); put((j == 25) & (i >= c - 6) & (i < c + 6), WINE1); put((j == 28) & (i >= c - 6) & (i < c + 6), WINE2)
+        if kind == "collar":
+            c = 23 if side else 22; m = poly((c - 8.4, 22.6), (c - 5, 25.4), (c + 4.6, 25.4), (c + 8 - side * 1.4, 22.6), (c + 7 - side, 28), (c + 3, 30.4), (c - 4, 30.4), (c - 7.4, 28))
+            put(m, COAL); put(m & ~np.roll(m, 1, 0), COAL1); put(m & (i > c + 3), COAL2); put(m & ~np.roll(m, 1, 0) & (i > c + 3), COAL1); put((j == 26) & (abs(i - c + .5) < 4), COAL2)
+            for dx, dy in ((0, 28), (-1, 29), (-1, 30), (0, 31), (1, 31)): p.px(c + dx + side * 2, dy, STEEL)
+            p.px(c + 1 + side * 2, 29, EYES["coat"][1])
+        elif look == "coat":
+            WINE, WINE1, WINE2 = SCARF[kind]; c = 23 if side else 22; put(poly((c - 7, 25), (c + 6, 25), (c + 7, 28), (c + 3, 30), (c - 4, 30), (c - 8, 28)), WINE); put((j == 25) & (i >= c - 6) & (i < c + 6), WINE1); put((j == 28) & (i >= c - 6) & (i < c + 6), WINE2)
             t = poly((17, 27), (20.4, 28), (14 - s + step % 2, 35), (11 - s, 32.6)) if side else poly((25, 28), (28.6, 28), (30 + s, 36), (28 + s, 34.4), (26.6 + s, 36)); put(t, WINE); put(t & ((i < 14) if side else (i > 27)), WINE2)
-        elif look == "raven": put((j == 25) & (i >= 18 + side * 3) & (i < 26 + side * 4), COAL2); put((j == 26) & (i >= 19 + side * 3) & (i < 25 + side * 4), "dcc2c0"); p.px(x - 1 + side, 26, STEEL)
         else: put(oval(x - side, 28.4, 2.2, 2.1), STEEL1); put(oval(x - side, 28.4, 1.3, 1.3), "d8304a"); p.px(x - 1 - side, 27, "f2656f")
     def eye(x):
         d, l = EYES[look]
         if blink: put((i >= x) & (i < x + 3) & (j == 21), "3a2a48"); return
         put((i >= x) & (i < x + 3) & (j >= 18) & (j < 22), d); put((i >= x) & (i < x + 3) & (j == 18), "1a1228")       # heavy lids, no sparkle
         put((i >= x) & (i < x + 3) & (j >= 20) & (j < 22), l); p.px(x, 19, "e9e4f2")
-        if look == "raven": put((i >= x) & (i < x + 3) & (j == 22), "b98f9c")
     def gleam(m, cx=22):
         L = (-(i - cx) * .5 - (j - 9) * .75) / 9; put(m, HAIR[2]); put(m & (L > .1), HAIR[3]); put(m & (L < -.6), HAIR[1]); put(m & (i > cx + 8), HAIR[1])
         put(m & (np.abs(np.hypot((i - cx) * .9, j - 17) - 10.4) < .8) & (j < 10) & (i < cx + 3), HAIR[4])
@@ -753,28 +751,25 @@ def dark_alena(view, step, sway, blink, look):
         else:
             hair = oval(22, 14.8, 12.4, 12.4) | poly((9.6, 14), (34.4, 14), (35, 24), (35.4 + s, 30), (33.6 + s, 36), (31.4 + s, 31), (29 + s, 34), (26.5 + s, 30.5), (23 + s, 35.6), (20 + s, 31), (16.6 + s, 35), (14 + s, 31), (11 + s, 36), (8.6 + s, 30), (9, 24))
             gleam(hair); put(hair & (j > 21 - (i - 22) * .5) & (i < 27), HAIR[2]); put(hair & (j + i * .4 > 38), HAIR[1]); strands(hair, (14, 15, 33), (18, 12, 31), (22, 17, 34), (26, 13, 32), (30, 16, 34)); put(hair & (i > 32), HAIR[0])
-            if look == "raven": put(hair & (i >= 11) & (i < 13) & (j > 9), STEEL); put(hair & (i == 12) & (j > 20), STEEL1)
     elif side:
         if not cloak:
             back = oval(21, 15.2, 12, 12.4) | poly((9, 14), (22, 14), (22, 29), (18 + s, 36), (15.5 + s, 31.5), (12 + s, 37), (10.5 + s, 31), (7 + s, 33.6), (7 + s, 28), (8, 22)); put(back, HAIR[1]); put(back & (i < 14) & (j > 13), HAIR[2]); put(back & (j > 27) & ((i + j // 3) % 5 == 0), HAIR[0])
-        legs(); body(); arms(); f = oval(25.4, 18.4, 7.4, 7.2); put(f, skin); put(f & (j > 23), dim); put(f & (j < 18), dim); neck(); eye(28); p.px(30, 23, "6e3a4c" if look != "raven" else "4a1428")
+        legs(); body(); arms(); f = oval(25.4, 18.4, 7.4, 7.2); put(f, skin); put(f & (j > 23), dim); put(f & (j < 18), dim); neck(); eye(28); p.px(30, 23, "6e3a4c")
         top = (oval(21.6, 14.4, 12, 11.9) & ((j < 13) | (i < 22) & (j < 23))) | poly((20, 12), (33.4, 12), (32.8, 19), (31, 16), (29, 18.6), (26.6, 15.4), (24.4, 22), (22.6, 28), (19.6, 29), (18.6, 20))
         if cloak:
             top &= (i > 19) & (j > 7); gleam(top, 21); put(top & (j < 14), HAIR[1]); hood(poly((21, 9), (34, 8), (36, 16), (35, 25.6), (22, 25.6), (19.6, 17))); neck()
         else:
             gleam(top, 21); put(top & (i > 31), HAIR[1]); put(top & (j > 13) & ~np.roll(top, -1, 0) & (i > 21), HAIR[1])
-            if look == "raven": put(top & (i >= 21) & (i < 24) & (j > 8), STEEL); put(top & (i == 23) & (j > 14), STEEL1)
     else:
         if not cloak:
             back = oval(22, 15.5, 12.4, 12.4) | poly((9.6, 14), (34.4, 14), (35.4, 24), (36 + s, 30), (34.6 + s, 36), (32 + s, 32), (30.6 + s, 37), (28 + s, 33), (16 + s, 33), (13.4 + s, 37), (12 + s, 32), (9.4 + s, 36), (8 + s, 30), (8.6, 24)); put(back, HAIR[1]); put(back & (i < 13 + (j > 24) * s) & (j > 12), HAIR[2]); put(back & (j > 27) & ((i + j // 3) % 5 == 0), HAIR[0]); put(back & (i > 31), HAIR[0])
-        legs(); body(); arms(); f = oval(22, 18.6, 9.3, 7.4); put(f, skin); put(f & (j > 23), dim); put(f & (j < 18), dim); neck(); eye(16); eye(25); put((i >= 21) & (i < 23) & (j == 24), "6e3a4c" if look != "raven" else "4a1428")
+        legs(); body(); arms(); f = oval(22, 18.6, 9.3, 7.4); put(f, skin); put(f & (j > 23), dim); put(f & (j < 18), dim); neck(); eye(16); eye(25); put((i >= 21) & (i < 23) & (j == 24), "6e3a4c")
         # a fringe in uneven points, which comes down over one eye's corner
         top = (oval(22, 14.5, 12.2, 12) & (j < 15)) | poly((9.8, 14), (14.6, 14), (14, 20), (13, 26), (10.6, 31), (9, 23)) | poly((34.2, 14), (29.4, 14), (30.2, 20), (31.2, 26), (33.4, 31), (35, 23)) | poly((12, 12), (19, 12), (15.6, 20), (14.4, 17), (12.6, 21)) | poly((16, 12), (25, 12), (20.4, 20), (19, 16.4), (17, 18)) | poly((23, 12), (32, 12), (31.6, 21), (29, 17.6), (27.4, 19), (25, 16), (23.6, 17.6))
         if cloak:
             top &= (i > 11) & (i < 33) & (j > 7); gleam(top); put(top & (j < 13), HAIR[1]); hood(oval(22, 18, 10.4, 10.6) & (j < 26)); neck()
         else:
             gleam(top); put(top & (j < 14) & (j > 8) & np.isin(i, [17, 24, 28]), HAIR[1]); put(top & (j > 13) & ~np.roll(top, -1, 0) & (i > 13) & (i < 31), HAIR[1])
-            if look == "raven": put(top & (i >= 29) & (i < 32) & (j > 6), STEEL); put(top & (i == 31) & (j > 12), STEEL1)
     return outlined(p)
 
 
