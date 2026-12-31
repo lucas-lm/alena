@@ -51,4 +51,4 @@ func _draw() -> void:
 		2:
 			var frame := int(time / 0.45) % 2
 			draw_texture_rect_region(Worlds.THINGS, Rect2(middle - 70, foot + 2, 32, 40), Worlds.thing_region("+", frame))
-			draw_texture_rect_region(Worlds.DOORS, Rect2(Vector2(middle + 32, foot - 12), Worlds.DOOR), Worlds.door_region(2))
+			draw_texture_rect_region(Worlds.door_sheet(), Rect2(Vector2(middle + 32, foot - 12), Worlds.DOOR), Worlds.door_region(2))

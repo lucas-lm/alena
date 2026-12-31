@@ -14,6 +14,7 @@ uniform vec2 wind = vec2(6.0, 2.5);                // dots in a second
 uniform vec2 stretch = vec2(1.0);
 uniform float breath = 0.0;                        // 0: it only drifts, 1: it also comes and goes
 uniform float edge = 0.0;                          // how dark the corners of the screen are
+uniform vec3 source = vec3(0.0);                   // a strong light in the ground: its place in dots, and how much it keeps the shadows away
 varying vec2 spot;
 
 void vertex() {
@@ -44,6 +45,10 @@ void fragment() {
 	float other = steps(clamp(1.0 - abs(b - 0.5) * 9.0, 0.0, 1.0) * pulse, 6.0, dots) * second.a;
 	vec2 far = abs(spot - 0.5) * 2.0;
 	float rim = steps(smoothstep(0.75, 1.45, length(far)), 8.0, dots) * edge;
+	vec2 there = (p - source.xy + vec2(0.0, 12.0)) / vec2(44.0, 40.0);
+	float free = 1.0 - steps(1.0 - smoothstep(0.45, 1.0, length(there)), 8.0, dots) * source.z;
+	dark *= free;
+	rim *= free;
 	float cover = 1.0 - (1.0 - dark) * (1.0 - rim);
 	COLOR = vec4(shade.rgb * dark * (1.0 - rim) + bright.rgb * lit + second.rgb * other, cover);
 }

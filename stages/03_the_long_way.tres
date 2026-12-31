@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 title = "The long way"
-hint = "The door is just behind the hedge, but the way there is long. Hold a round button to look before you shift."
+hint = "The exit is just behind the hedge, but the way there is long. Hold a round button to look before you shift."
 map = "@ frost garden cave
 ###########
 #...#.....#

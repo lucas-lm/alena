@@ -272,7 +272,7 @@ func _draw_photo(p: Control, n: int) -> void:
 		for x in range(at.x, at.x + VIEW):
 			var c := maze.at(Vector3i(x, y, shot.z))
 			if c == "E":
-				p.draw_texture_rect_region(Worlds.DOORS, Rect2(Vector2(x + 0.5, y + 1) * t - Vector2(22, 54) * t / 32, Worlds.DOOR * t / 32), Worlds.door_region(maze.worlds[shot.z]))
+				p.draw_texture_rect_region(Worlds.door_sheet(), Rect2(Vector2(x + 0.5, y + 1) * t - Vector2(22, 54) * t / 32, Worlds.DOOR * t / 32), Worlds.door_region(maze.worlds[shot.z]))
 			elif c not in ".S#":
 				p.draw_texture_rect_region(Worlds.THINGS, Rect2(x * t, (y - 0.25) * t, t, t * 1.25), Worlds.thing_region(c, 2 if c == "x" else 0))
 		if n == _at and y == shot.her.y:

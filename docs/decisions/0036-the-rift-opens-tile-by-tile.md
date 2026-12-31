@@ -1,6 +1,7 @@
 # 0036: The rift opens tile by tile
 
-- Status: Accepted, but on a big map a look fills the screen since [0037](0037-big-maps-hide-nothing.md)
+- Status: Accepted, but on a big map a look fills the screen since [0037](0037-big-maps-hide-nothing.md),
+  and the exit is no longer a door since [0042](0042-the-exit-is-the-bifrost.md)
 - Date: 2026-12-30
 
 ## Why

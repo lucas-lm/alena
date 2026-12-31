@@ -304,8 +304,8 @@ msgstr "Segura para andar. Onde está quebrada, o mundo de cima ou de baixo pode
 
 # ---- The guided tour: big words, which have to stay short, and a line below them ----
 
-msgid "Reach the door"
-msgstr "Chegue à porta"
+msgid "Reach the exit"
+msgstr "Chegue à saída"
 
 msgid "Slide a finger to walk, or use the arrows."
 msgstr "Deslize o dedo para andar, ou use as setas."
@@ -337,11 +337,11 @@ msgstr "Ela não existe neste mundo."
 msgid "Now shift back"
 msgstr "Agora troque de volta"
 
-msgid "Tap once more. The door is in the garden."
-msgstr "Toque mais uma vez. A porta está no jardim."
+msgid "Tap once more. The exit is in the garden."
+msgstr "Toque mais uma vez. A saída está no jardim."
 
-msgid "The door is in the garden."
-msgstr "A porta está no jardim."
+msgid "The exit is in the garden."
+msgstr "A saída está no jardim."
 
 msgid "A stack of worlds"
 msgstr "Uma pilha de mundos"
@@ -372,8 +372,8 @@ msgstr "Segurar o botão é só para olhar."
 msgid "Behind the hedge"
 msgstr "Atrás da cerca-viva"
 
-msgid "Reach the glowing door, the way out of the maze. Walking is not enough: tap the round button to swap the world around you."
-msgstr "Chegue à porta brilhante, a saída do labirinto. Andar não basta: toque no botão redondo para trocar o mundo ao seu redor."
+msgid "Reach the glowing exit to leave the maze. Walking is not enough: tap the round button to swap the world around you."
+msgstr "Chegue à saída brilhante para deixar o labirinto. Andar não basta: toque no botão redondo para trocar o mundo ao seu redor."
 
 msgid "One by one"
 msgstr "Um por um"
@@ -384,20 +384,20 @@ msgstr "Sem saída! Mas os mundos ficam um em cima do outro, e você pode trocar
 msgid "The long way"
 msgstr "O caminho longo"
 
-msgid "The door is just behind the hedge, but the way there is long. Hold a round button to look before you shift."
-msgstr "A porta está logo atrás da cerca-viva, mas o caminho até lá é longo. Segure um botão redondo para olhar antes de trocar."
+msgid "The exit is just behind the hedge, but the way there is long. Hold a round button to look before you shift."
+msgstr "A saída está logo atrás da cerca-viva, mas o caminho até lá é longo. Segure um botão redondo para olhar antes de trocar."
 
 msgid "All the way down"
 msgstr "Até o fundo"
 
-msgid "A new world: the marsh. The door is down in the cave, at the very bottom. Tap a minimap to look for it."
-msgstr "Um mundo novo: o pântano. A porta está na caverna, lá no fundo. Toque em um minimapa para procurar por ela."
+msgid "A new world: the marsh. The exit is down in the cave, at the very bottom. Tap a minimap to look for it."
+msgstr "Um mundo novo: o pântano. A saída está na caverna, lá no fundo. Toque em um minimapa para procurar por ela."
 
 msgid "Out of sight"
 msgstr "Fora de vista"
 
-msgid "This maze is bigger than the screen. Tap a minimap to see a whole world, and find the door."
-msgstr "Este labirinto é maior que a tela. Toque em um minimapa para ver um mundo inteiro e achar a porta."
+msgid "This maze is bigger than the screen. Tap a minimap to see a whole world, and find the exit."
+msgstr "Este labirinto é maior que a tela. Toque em um minimapa para ver um mundo inteiro e achar a saída."
 
 msgid "The broken bridge"
 msgstr "A ponte quebrada"

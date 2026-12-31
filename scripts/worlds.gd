@@ -27,11 +27,21 @@ const TILES := {
 	"v": ["Cliff", "Too deep to climb down. It blocks walking and shifting. Look for a bridge."],
 	"=": ["Bridge", "Safe to walk on. Where it is broken, the world above or below may have the next piece. Over lava it is a ridge of rock."],
 }
-const ROWS := "S*~+x"         ## rows of art/things.png. The exit is in art/doors.png, one for each world
+const ROWS := "S*~+x"         ## rows of art/things.png. The exit is in EXITS, with one for each world
 const HOME := { "*": 1, "~": 3, "x": 4 }   ## the world a tile's icon is shown in
 const THINGS := preload("res://art/things.png")
 const DOORS := preload("res://art/doors.png")
 const DOOR := Vector2(44, 54)
+## What the exit looks like. The game has the last one, and the others are kept: "-- --exits" shows a button that goes through them,
+## and "-- --exit=1" starts with the first. All but the arch are drawn by warp_light.gd. time: seconds until she is gone and the panel may come.
+const EXITS: Array[Dictionary] = [
+	{ name = "Arch", sheet = DOORS, time = 0.85 },
+	{ name = "Dark portal", kind = "dark", sheet = preload("res://art/exit_dark.png"), time = 1.35 },
+	{ name = "Light portal", kind = "light", sheet = preload("res://art/exit_light.png"), time = 1.35 },
+	{ name = "Bifrost", kind = "bifrost", sheet = preload("res://art/exit_bifrost.png"), time = 1.45 },
+]
+const BIFROST := 3
+static var exit := BIFROST      ## in EXITS
 const WINDOWS := preload("res://art/windows.png")
 const FOG := preload("res://art/fog.png")      ## three banks of fog, one below the other
 const LAMP := preload("res://art/lamp.png")
@@ -42,6 +52,10 @@ const ON_WALL: Array[int] = [4, 5, 10, 9, 3] ## what stands on the icon of a wal
 
 static func thing_region(tile: String, frame: int) -> Rect2:
 	return Rect2(frame * 32, ROWS.find(tile) * 40, 32, 40)
+
+
+static func door_sheet() -> Texture2D:
+	return EXITS[exit].sheet
 
 
 static func door_region(world: int) -> Rect2:
@@ -74,6 +88,6 @@ static func draw_icon(on: CanvasItem, tile: String, at: Vector2, zoom: float, wo
 		elif tile == "=":
 			on.draw_texture_rect_region(sheet, Rect2(at + Vector2(0, 2) * zoom, Vector2(16, 18) * zoom), Rect2(Scenery.BRIDGE + Vector2(16, 12), Vector2(32, 36)))
 	elif tile == "E":
-		on.draw_texture_rect_region(DOORS, Rect2(at + Vector2(0.4, 0.4) * zoom, DOOR * 0.345 * zoom), door_region(w))
+		on.draw_texture_rect_region(door_sheet(), Rect2(at + Vector2(0.4, 0.4) * zoom, DOOR * 0.345 * zoom), door_region(w))
 	elif tile != ".":
 		on.draw_texture_rect_region(THINGS, Rect2(at, Vector2(16, 20) * zoom), thing_region(tile, 2 if tile == "x" else 0))
