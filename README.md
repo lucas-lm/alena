@@ -24,6 +24,7 @@ She can only shift to a neighbouring world, and only if that spot is open there.
 Restart asks first, because Undo cannot bring the steps back.
 In the menus, the arrows choose and Enter accepts, or A on a gamepad. Esc goes back.
 Under Audio, left and right change a volume, and Enter turns it off and on.
+The game is in English and Portuguese. It follows the language of the device, and the globe on the title screen changes it.
 Holding a direction keeps her walking, but she stops before ice, poison and spikes.
 
 ## Make a stage
@@ -64,6 +65,7 @@ Tap a minimap to see its whole world.
 1. Right-click `stages/` > Create New > Resource > `StageData`, and fill in the map in the inspector.
 2. Press **Check stage**. It says whether the stage can be solved, and fills in the steps of the shortest way.
 3. Open `main.tscn`, select `Main`, and drag the file into **Stages**. It gets its photo in the album by itself.
+4. Put its title and hint in `translations/pt.po`, with their translation. Without it they show in English, and the tests say so.
 
 ## Change things
 
@@ -80,6 +82,10 @@ Tap a minimap to see its whole world.
 - **Music and sounds:** change the melody, the chords or the instruments in `tools/sound.py` and run it (needs numpy, scipy, soundfile and pyloudnorm).
   How loud each kind of sound is stands in `LOUD` in `scripts/sound.gd`. Your own files work too: give them the same names, and for the
   music the same length in all five.
+- **Texts:** they are in English in the code, in `main.tscn` and in the stages. The Portuguese is in `translations/pt.po`, a text file: below each
+  English `msgid` stands the `msgstr` that players see. After changing an English text, change its `msgid` too.
+- **Another language:** copy `translations/pt.po`, add a line in `scripts/language.gd` and the file under Project > Project Settings > Localization,
+  and its few words in `TEXTS` in `addons/loading_screen/loading.html`.
 - **Light:** the hour of each world is a line in `LOOKS` in `scripts/scenery.gd`.
 
 ## Test it
@@ -123,6 +129,7 @@ GitHub Pages. It needs one setting, once: Settings > Pages > Source > **GitHub A
 | `scripts/dpad.gd`, `shift_pad.gd`, `map_button.gd`, `icon_button.gd` | The arrows, the round shift buttons, the minimaps, the buttons with a pixel icon |
 | `scripts/sound.gd`, `web_music.gd` | The music and the sounds, and how the music plays on the web |
 | `scripts/volume_bar.gd` | A volume with its switch, on the page Audio |
+| `scripts/language.gd`, `translations/` | The languages, and every text in Portuguese |
 | `audio/` | One song in five arrangements, one for each world, and the sounds |
 | `addons/loading_screen/` | The page of the web export, which shows the loading screen, and the plugin that puts the pictures into it |
 | `tools/art.py` | Draws the art of the worlds, the doors, the windows, Alena and the game icon |

@@ -196,6 +196,7 @@ func _run() -> void:
 	load("res://scripts/main.gd").records = "user://test_records.cfg"      # leave the player's own records alone
 	var main: Control = scene.instantiate()
 	root.add_child(main)
+	main._use_language("en")      # not that of this computer: the checks read the English texts
 	await process_frame
 	await process_frame
 	var play: Play = main.get_node("%Play")
@@ -219,7 +220,7 @@ func _run() -> void:
 		await _wait(0.05)
 		main._arrange()
 		await process_frame
-		var parts := [title._name_box, title.her_box(), title._play.get_rect(), title._stages.get_rect(), title._sound.get_rect(), title._about.get_rect()]
+		var parts := [title._name_box, title.her_box(), title._play.get_rect(), title._stages.get_rect(), title._sound.get_rect(), title._language.get_rect(), title._about.get_rect()]
 		for i in parts.size():
 			check(Rect2(Vector2.ZERO, title.size).encloses(parts[i]), "title on %s: part %d is on screen: %s" % [screen, i, parts[i]])
 			for j in i:
@@ -729,6 +730,7 @@ func _run() -> void:
 
 	await _check_motion(main)
 	await _check_tips(main)
+	await _check_language(main)
 	_check_sceneries(main)
 	_check_bridges()
 
@@ -912,7 +914,7 @@ func _check_tips(main: Control) -> void:
 	for m in "luU":
 		play.move(m)
 	_pause(tips)
-	check(main._said.begins_with("Blocked") and tips.modulate.a == 0.0, "the card makes room for a note: %s" % main._said)
+	check(main._said == TranslationServer.translate("Blocked by a snowy pine") and tips.modulate.a == 0.0, "the card makes room for a note: %s" % main._said)
 	main.open_stage(0)
 	for m in "UrrrD":
 		play.move(m)
@@ -943,7 +945,7 @@ func _check_tips(main: Control) -> void:
 	for n in range(2, main.stages.size()):
 		main.open_stage(n)
 		_pause(tips)
-		check(main._said == main.stages[n].hint and tips.tip.say == "", "stage %d has no tour, but shows its hint: %s" % [n + 1, main._said])
+		check(main._said == TranslationServer.translate(main.stages[n].hint) and tips.tip.say == "", "stage %d has no tour, but shows its hint: %s" % [n + 1, main._said])
 	main.touch = false
 	root.size = Vector2i(1000, 760)
 	await _wait(0.05)
@@ -1079,3 +1081,165 @@ func _check_credits(main: Control) -> void:
 	tap(KEY_ESCAPE)
 	await process_frame
 	check(not credits.visible and main.get_node("%Title").visible, "and then to the title screen")
+
+
+## The player's language, the page to pick one, and whether every text is translated and has room.
+func _check_language(main: Control) -> void:
+	for pair: Array in [["pt_BR", "pt"], ["pt_PT", "pt"], ["pt", "pt"], ["pt-BR", "pt"], ["en_US", "en"], ["fr_FR", "en"], ["", "en"]]:
+		check(Language.fitting(pair[0]) == pair[1], "a device in \"%s\" gets the game in %s, not %s" % [pair[0], pair[1], Language.fitting(pair[0])])
+	for code: String in Language.ALL:
+		if code != "en":
+			_check_translation(main, code)
+
+	# the page opens from the title screen, changes everything at once and is remembered
+	var title: TitleScreen = main.get_node("%Title")
+	var sheet: Control = main.get_node("%Help")
+	var play: Play = main.get_node("%Play")
+	var languages: Array = main.get_node("%LanguageBox").get_children()
+	check(languages.map(func(b: Button) -> String: return b.text) == Language.ALL.values(), "the page has every language")
+	main.get_node("%Board").still = true
+	main.show_title()
+	await process_frame
+	check(not main._best.has_section_key("game", "language"), "the device decides until the player has picked a language")
+	var world := title.world
+	click(title._language.get_global_rect().get_center())
+	await process_frame
+	check(sheet.visible and languages[0].is_visible_in_tree() and not main.get_node("%MenuBox").visible and main._option == 0, "the title screen opens the languages, with the one in use first")
+	tap(KEY_ESCAPE)
+	await process_frame
+	check(not sheet.visible and Language.now() == "en", "Esc changes nothing")
+	main._show_languages()
+	tap(KEY_DOWN)
+	tap(KEY_ENTER)
+	await process_frame
+	check(Language.now() == "pt" and not sheet.visible and title.visible and title.world == world, "the arrow keys and Enter pick Portuguese, and the title screen goes on")
+	check(title._play.small.ends_with(TranslationServer.translate(main.stages[main.stage].title)), "the button names the stage in the new language: %s" % title._play.small)
+	var saved := ConfigFile.new()
+	saved.load(main.records)
+	check(saved.get_value("game", "language", "") == "pt", "it is remembered")
+	main._show_languages()
+	check(main._option == 1, "and marked when the page opens again")
+	sheet.hide()
+
+	# everything has room in every language
+	for code: String in Language.ALL:
+		main._use_language(code)
+		for data: StageData in main.stages:
+			var words := TranslationServer.translate(data.title)
+			check(_wide(main, "Label", words, 14) <= 118, "%s: \"%s\" fits below its photo" % [code, words])      # the smallest photo is 104 wide
+			check(_wide(main, "Button", words, 19) <= 216, "%s: \"%s\" fits between the buttons" % [code, words])
+		for words: String in ["Out of every maze"]:
+			check(_wide(main, "Button", TranslationServer.translate(words), 40) <= 366, "%s: \"%s\" fits on the ending" % [code, words])
+		for world_of: Dictionary in Worlds.ALL:
+			check(_wide(main, "Button", TranslationServer.translate(world_of.name), 17) <= 80, "%s: \"%s\" fits on the shift button" % [code, world_of.name])
+		for screen: Vector2i in [Vector2i(360, 640), Vector2i(1080, 2340), Vector2i(844, 390), Vector2i(667, 375), Vector2i(768, 1024), Vector2i(1000, 760)]:
+			main.touch = screen != Vector2i(1000, 760)
+			root.size = screen
+			await _wait(0.05)
+			main._arrange()
+			for i in main.stages.size():
+				main.open_stage(i)
+				await process_frame
+				_check_controls(main, "%s %s stage %d" % [code, screen, i + 1])
+			play.open(Maze.parse("###########\n#S.*~+x=wE#\n###########"))
+			play.move("r")
+			for page: String in ["_ask_restart", "_show_help", "_show_audio", "_show_languages"]:
+				main.call(page)
+				await process_frame
+				var paper: Rect2 = main.get_node("%HelpPaper").get_global_rect()
+				check(main.get_global_rect().encloses(paper) and main.get_node("%HelpList").size.y <= main.get_node("%HelpScroll").size.y + 1, "%s %s: %s fits without scrolling: %s" % [code, screen, page, paper])
+				check(main.get_node("%HelpList").size.x <= main.get_node("%HelpScroll").size.x + 1, "%s %s: %s is not cut off at the side" % [code, screen, page])
+			sheet.hide()
+			play.open(Maze.parse("#######\n#S..xE#\n#######"))      # the panel with the longest buttons, and the one with the longest text
+			for moves: String in ["rrr", "rr"]:
+				play.restart()
+				for m in moves:
+					play.move(m)
+				if moves == "rr":
+					play.now.won = true
+					main._refresh()
+				await process_frame
+				var panel: Rect2 = main.get_node("%Say").get_global_rect()
+				check(main.get_node("%Say").visible and main.get_global_rect().encloses(panel) and panel.size.x <= 341, "%s %s: the panel fits: %s" % [code, screen, panel])
+	for code: String in Language.ALL:
+		if code != "en":
+			main._use_language(code)
+			await _check_tips(main)      # the cards of the tour are larger or smaller now
+	main._use_language("en")
+	main._best.erase_section_key("game", "language")
+
+
+func _wide(main: Control, type: String, words: String, tall: int) -> float:
+	return main.get_theme_font("font", type).get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, tall).x
+
+
+## Every English text has a translation with the same places for numbers, and no translation is left from a text that has changed.
+func _check_translation(main: Control, code: String) -> void:
+	var used := _texts(main)
+	var known := {}
+	var one := ""
+	var many := ""      # only for a text that counts something
+	for line in FileAccess.get_file_as_string("res://translations/%s.po" % code).split("\n"):
+		var words := line.substr(line.find("\"") + 1).trim_suffix("\"").c_unescape()
+		if line.begins_with("msgid_plural"):
+			many = words
+		elif line.begins_with("msgid"):
+			one = words
+			many = ""
+		elif line.begins_with("msgstr"):
+			known[many if line.begins_with("msgstr[1]") else one] = words
+	known.erase("")
+	var holes := RegEx.create_from_string("%[a-z]")
+	var find_holes := func(words: String) -> Array: return holes.search_all(words).map(func(m: RegExMatch) -> String: return m.get_string())
+	check(used.size() > 100, "the texts of the game are found, got %d" % used.size())
+	for words: String in used:
+		check(known.has(words), "%s has no translation for \"%s\"" % [code, words])
+	for words: String in known:
+		check(used.has(words), "%s translates \"%s\", which the game does not say" % [code, words])
+		var other: String = known[words]
+		check(other != "" and find_holes.call(other) == find_holes.call(words), "%s says \"%s\" for \"%s\"" % [code, other, words])
+		for font: Font in [main.get_theme_font("font", "Button"), main.get_theme_font("font", "Label")]:
+			for c in other.replace("\n", ""):
+				check(font.has_char(c.unicode_at(0)), "the fonts have the letter %s of \"%s\"" % [c, other])
+	main._use_language(code)
+	check(main.tr_n("%d step", "%d steps", 1) == known["%d step"] and main.tr_n("%d step", "%d steps", 2) == known["%d steps"], "%s counts one step and two steps" % code)
+	main._use_language("en")
+
+
+## All English texts for players: from the code, the scene, the stages, and the lists of worlds, tiles and credits.
+func _texts(main: Control) -> Dictionary:
+	var all := {}
+	var quoted := RegEx.create_from_string("\"((?:[^\"\\\\]|\\\\.)*[A-Za-z](?:[^\"\\\\]|\\\\.)*)\"")
+	var places := [      # where a text can stand in a script, and in the scene
+		RegEx.create_from_string("\\btr(?:_n)?\\(\"(?:[^\"\\\\]|\\\\.)*\"(?:, \"(?:[^\"\\\\]|\\\\.)*\")?[,)]"),
+		RegEx.create_from_string("\\.(?:text|words|tooltip_text) = .*"),
+		RegEx.create_from_string("\\b(?:_say_button|_say)\\(.*"),
+		RegEx.create_from_string("(?m)^(?:text|words|tooltip_text) = .*"),
+	]
+	for file in Array(DirAccess.get_files_at("res://scripts")).filter(func(f: String) -> bool: return f.ends_with(".gd")).map(func(f: String) -> String: return "res://scripts/" + f) + ["res://main.tscn"]:
+		var source := FileAccess.get_file_as_string(file)
+		for place: RegEx in places:
+			for found in place.search_all(source):
+				for text in quoted.search_all(found.get_string().get_slice("\t#", 0)):
+					var words := text.get_string(1).c_unescape()
+					if words.length() > 2 and words.left(1) >= "A" and words.left(1) <= "Z" or words.begins_with("%d "):      # not the names of controls and keys, such as "walk"
+						all[words] = true
+	for data: StageData in main.stages:
+		all[data.title] = true
+		all[data.hint] = true
+	for world: Dictionary in Worlds.ALL:
+		all[world.name] = true
+		all["Blocked by " + world.block] = true
+		all["Blocked by " + world.river] = true
+	for tile: String in Worlds.TILES:
+		all[Worlds.TILES[tile][0]] = true
+		all[Worlds.TILES[tile][1]] = true
+	for part in CreditsPage.MADE:
+		all[part[0]] = true
+		all[part[1]] = true
+	for words: String in ["Out of every maze", "Thank you for playing!",      # lists, whose lines are translated when they are drawn
+			"Thank you for playing.", "Alena is made with free software and fonts. These are their licences.", "Inside Godot Engine", "Godot itself uses these. Their licences are below."]:
+		all[words] = true
+	for name: String in ["Lucas Miranda", "Godot Engine\ngodotengine.org", "Blocked by %s"]:      # names stay as they are
+		all.erase(name)
+	return all

@@ -9,7 +9,7 @@ var z := 0
 var state: Rules.State
 var here := false
 var shown := false
-var detail := ""           ## what waits there
+var detail := ""           ## what waits there, translated
 
 
 func _init() -> void:
@@ -19,7 +19,7 @@ func _init() -> void:
 
 
 func refresh() -> void:
-	tooltip_text = Worlds.ALL[maze.worlds[z]].name + (". " + detail if detail != "" else "")
+	tooltip_text = tr(Worlds.ALL[maze.worlds[z]].name) + (". " + detail if detail != "" else "")
 	queue_redraw()
 
 

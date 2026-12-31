@@ -82,7 +82,7 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(PALE, 0.55))
 	var font := get_theme_font("font", "Button")
 	var pale := 1.0 if on else 0.4
-	draw_string(font, Vector2(10, 28), words, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, INK)
+	draw_string(font, Vector2(10, 28), tr(words), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, INK)
 	var at := Vector2(size.x - 8 - SWITCH.x, (LINE - SWITCH.y) / 2)
 	draw_string(font, Vector2(0, 28), "%d%%" % roundi(_slider.ratio * 100), HORIZONTAL_ALIGNMENT_RIGHT, at.x - 10, 17, Color(INK, pale))
 	_box(Rect2(at, SWITCH), INK)

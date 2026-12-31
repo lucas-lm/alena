@@ -19,6 +19,8 @@ var _passage := Passage.new()      ## the rift from one screen to the next
 
 func _ready() -> void:
 	_best.load(records)
+	_use_language(_best.get_value("game", "language", Language.fitting(Language.now())))
+	_make_languages()
 	_forget_numbers()
 	_board.setup(_play)
 	%Tips.setup(_play, _board, %DPad, %ShiftPad, %Maps)
@@ -45,6 +47,7 @@ func _ready() -> void:
 		_play.restart())
 	%AudioButton.pressed.connect(_show_audio)
 	%Title.sound_pressed.connect(_show_audio)
+	%Title.language_pressed.connect(_show_languages)
 	%MusicVolume.changed.connect(_on_volume.bind(%MusicVolume, "music"))
 	%SoundVolume.changed.connect(_on_volume.bind(%SoundVolume, "sounds"))
 	%Title.play_pressed.connect(func() -> void: open_stage(_next_stage()))
@@ -228,7 +231,12 @@ func show_title() -> void:
 	_make_maps()
 	_layout()
 	_refresh()
-	%Title.open(not _best.has_section("steps") and not _best.has_section_key("game", "last"), "%d  %s" % [stage + 1, stages[stage].title])
+	%Title.open(not _best.has_section("steps") and not _best.has_section_key("game", "last"), _next_words())
+
+
+## The stage that the big button goes to.
+func _next_words() -> String:
+	return "%d  %s" % [stage + 1, tr(stages[stage].title)]
 
 
 ## Opened from the title screen only: in a stage, the way on is the next stage.
@@ -545,22 +553,22 @@ func _refresh() -> void:
 		b.shown = b.z == view
 		b.here = b.z == now.pos.z
 		if b.z == now.pos.z:
-			b.detail = "Alena is here"
+			b.detail = tr("Alena is here")
 		elif b.shown:
-			b.detail = "Just looking"
+			b.detail = tr("Just looking")
 		else:
-			b.detail = "Too far to shift" if absi(b.z - now.pos.z) > 1 else _play.describe(b.z)
+			b.detail = tr("Too far to shift") if absi(b.z - now.pos.z) > 1 else _play.describe(b.z)
 		b.refresh()
 	%Keys.text = _keys_text(maze)
 
-	%Steps.text = "%d %s" % [now.steps, "step" if now.steps == 1 else "steps"]
+	%Steps.text = tr_n("%d step", "%d steps", now.steps) % now.steps
 	%Undo.disabled = _play.past.is_empty()
 	%Restart.disabled = now.steps == 0
 	var words := _play.note
 	if words == "" and now.poison > 0:
-		words = "Poison: %d %s left" % [now.poison, "step" if now.poison == 1 else "steps"]
+		words = tr_n("Poison: %d step left", "Poison: %d steps left", now.poison) % now.poison
 	elif words == "" and now.steps == 0 and not %Tips.on:
-		words = stages[stage].hint
+		words = tr(stages[stage].hint)
 	_toast("" if now.over() else words, Color("ffb3e6") if now.poison > 0 and _play.note == "" else Color.WHITE)
 	var rest := 0.3 if now.over() else 1.0
 	%DPad.modulate.a = rest
@@ -570,13 +578,20 @@ func _refresh() -> void:
 
 ## How to play, for the guide: with fingers or with keys.
 func _keys_text(maze: Maze) -> String:
+	var shifts := maze.maps.size() > 1
+	var lines: Array[String] = []
 	if touch:
-		return "Swipe to walk. Keep your finger down to go on, and slide it to turn. Or use the arrows, or tap a tile." \
-			+ ("\nTap a round button to shift. Hold it to only look: let go, and you are back." if maze.maps.size() > 1 else "") \
-			+ ("\nTap a minimap to see that world." if maze.maps.size() > 1 else "") \
-			+ "\nAt the top right are Undo, one step at a time, and Restart."
-	return "Arrows or WASD walk, hold to keep going. " + ("E shifts to the world above, Q to the one below; hold a round button to only look. " if maze.maps.size() > 1 else "") \
-		+ "Z undoes, R restarts. Or click where to go."
+		lines.append(tr("Swipe to walk. Keep your finger down to go on, and slide it to turn. Or use the arrows, or tap a tile."))
+		if shifts:
+			lines.append(tr("Tap a round button to shift. Hold it to only look: let go, and you are back."))
+			lines.append(tr("Tap a minimap to see that world."))
+		lines.append(tr("At the top right are Undo, one step at a time, and Restart."))
+		return "\n".join(lines)
+	lines.append(tr("Arrows or WASD walk, hold to keep going."))
+	if shifts:
+		lines.append(tr("E shifts to the world above, Q to the one below; hold a round button to only look."))
+	lines.append(tr("Z undoes, R restarts. Or click where to go."))
+	return " ".join(lines)
 
 
 var _said := ""            ## what the toast should say now
@@ -667,7 +682,7 @@ func _arrive(what: Control, wait := 0.0) -> void:
 func _result() -> String:
 	var steps := _play.now.steps
 	var shortest := stages[stage].shortest
-	return "%d steps, the shortest way there is." % steps if steps == shortest else "%d steps. The shortest way takes %d." % [steps, shortest]
+	return tr("%d steps, the shortest way there is.") % steps if steps == shortest else tr("%d steps. The shortest way takes %d.") % [steps, shortest]
 
 
 func _say_button(text: String, action: Callable) -> void:
@@ -704,7 +719,7 @@ func _place_say() -> void:
 
 ## What the tiles in this stage do.
 var _option := 0           ## the option of the menu that Enter presses
-@onready var _options: VBoxContainer = %MenuBox     ## the options on the sheet now: the menu, or the question before a restart
+@onready var _options: VBoxContainer = %MenuBox     ## the options on the sheet now: the menu, the question before a restart, or the languages
 
 ## The menu during a stage: a list of options on a sheet of paper.
 func _show_help() -> void:
@@ -777,6 +792,48 @@ func _pick_volume(n: int) -> void:
 	_on_paper(%ElementsBack, _option == 2 or touch)
 
 
+# ---- The language: a page that opens from the title screen ----
+
+func _make_languages() -> void:
+	for code: String in Language.ALL:
+		var b := Button.new()
+		b.text = Language.ALL[code]
+		b.auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
+		b.focus_mode = FOCUS_NONE
+		b.custom_minimum_size = Vector2(0, 48)
+		b.draw.connect(func() -> void:      # a tick at the one in use
+			if code == Language.now():
+				IconButton.draw_picture(b, "tick", Vector2(28, b.size.y / 2), 2.0, b.get_theme_color("font_color")))
+		b.pressed.connect(_choose_language.bind(code))
+		%LanguageBox.add_child(b)
+
+
+func _show_languages() -> void:
+	%HelpTitle.text = "Language"
+	_options = %LanguageBox
+	_pick_option(Language.ALL.keys().find(Language.now()))
+	_open_sheet(_options)
+
+
+## The device decides until the player has picked one. The new words come through a rift, like a new screen.
+func _choose_language(code: String) -> void:
+	_best.set_value("game", "language", code)
+	_best.save(records)
+	if code != Language.now():
+		_pass_through()
+		_use_language(code)
+		%Title.name_next(_next_words())
+	%Help.hide()
+
+
+func _use_language(code: String) -> void:
+	Language.use(code)
+	if OS.has_feature("web"):      # the loading screen comes before the records can be read, so the page remembers it too
+		var page := JavaScriptBridge.get_interface("loading")
+		if page:
+			page.speak(Language.now(), _best.has_section_key("game", "language"))
+
+
 ## Back from a page to the menu, or to the title screen.
 func _leave_page() -> void:
 	if _titled:
@@ -803,7 +860,7 @@ func _show_elements() -> void:
 		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		icon.draw.connect(func() -> void: Worlds.draw_icon(icon, tile, Vector2.ZERO, 2.0))
 		var text := Label.new()
-		text.text = "%s\n%s" % Worlds.TILES[tile]
+		text.text = "%s\n%s" % [tr(Worlds.TILES[tile][0]), tr(Worlds.TILES[tile][1])]
 		text.add_theme_color_override("font_color", INK)
 		text.add_theme_font_size_override("font_size", 15)
 		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -814,12 +871,13 @@ func _show_elements() -> void:
 	_open_sheet(%HelpTiles)
 
 
-## page: %MenuBox, %AskBox, %AudioBox or %HelpTiles.
+## page: %MenuBox, %AskBox, %AudioBox, %LanguageBox or %HelpTiles.
 func _open_sheet(page: Control) -> void:
 	var elements := page == %HelpTiles
 	%MenuBox.visible = page == %MenuBox
 	%AskBox.visible = page == %AskBox
 	%AudioBox.visible = page == %AudioBox
+	%LanguageBox.visible = page == %LanguageBox
 	%AskText.visible = %AskBox.visible
 	%HelpTiles.visible = elements
 	%About.visible = elements and %AboutText.text != ""

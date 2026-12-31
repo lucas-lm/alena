@@ -1,11 +1,12 @@
 extends SceneTree
 ## Saves a picture of a stage after some steps. Needs a display; AGENTS.md shows how to do without a monitor.
-## godot --path . --resolution 780x1328 -s tests/screenshot.gd -- STAGE MOVES FILE [PART] [touch] [peek] [map]
-##   STAGE  a number, or "title", "stages", "credits", "licences" or "audio" for those screens
+## godot --path . --resolution 780x1328 -s tests/screenshot.gd -- STAGE MOVES FILE [PART] [touch] [peek] [map] [pt]
+##   STAGE  a number, or "title", "stages", "credits", "licences", "audio" or "languages" for those screens
 ##   MOVES  l r u d walk, U D shift up or down; "-" for none. On the title, each letter is one shift
 ##   PART   0 to 1: stop that far into the last step, to look at an animation
 ##   peek   hold the shift button to look into the next world;  map  tap the minimap of her own world
 ##   touch  lay the screen out as on a touch screen (only matters when it is wider than tall)
+##   pt     in Portuguese, or the code of another language. Otherwise it is English
 
 
 func _initialize() -> void:
@@ -27,6 +28,10 @@ func _run() -> void:
 	root.add_child(main)
 	main.get_node("%Sound").music_volume = 0
 	main.get_node("%Sound").sound_volume = 0
+	var code := "en"
+	for arg in args.slice(3):
+		code = arg if Language.ALL.has(arg) else code
+	main._use_language(code)
 	await process_frame
 	if args[0] == "title":
 		main.show_title()
@@ -36,6 +41,9 @@ func _run() -> void:
 		main.show_title()
 		main.show_credits()
 		main.get_node("%Credits")._show_page(args[0] == "licences")
+	elif args[0] == "languages":
+		main.show_title()
+		main._show_languages()
 	elif args[0] == "audio":
 		main.open_stage(0)
 		main._show_audio()
