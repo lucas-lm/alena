@@ -62,10 +62,6 @@ func _draw() -> void:
 		draw_rect(Rect2(goal * T + Vector2i(2, 2), Vector2(T - 4, T - 4)), Color("fff6e0"), false, 1.0)
 
 
-func door_frame() -> int:
-	return 0 if door_open < 0.2 else (1 if door_open < 0.75 else 2)
-
-
 func _draw_lamp(at: Vector2, big: float, color: Color) -> void:
 	var box := Vector2(72, 58) * big
 	draw_texture_rect(Worlds.LAMP, Rect2(at * T - box / 2, box), false, color)
@@ -81,9 +77,9 @@ func _draw_tile(w: int, x: int, y: int) -> void:
 		if Worlds.exit == 0:
 			draw_texture_rect_region(Worlds.DOORS, Rect2(Vector2(x * T + 8, y * T + 16) - Vector2(11, 27), Worlds.DOOR / 2), Worlds.door_region(w))
 		elif leaving < 0.0:      # otherwise it is drawn together with her
-			Moments.rest(self, w, Vector2(x, y), door_frame())
+			Portals.rest(self, w, Vector2(x, y), door_open)
 		if not own_light:
-			_draw_lamp(Vector2(x + 0.5, y + 0.6), 0.7, Color(1, 0.8, 0.4, 0.10 + 0.05 * sin(tick * 0.9)))
+			_draw_lamp(Vector2(x + 0.5, y + 0.6), 0.7, Color(Worlds.EXITS[Worlds.exit].light, 0.10 + 0.05 * sin(tick * 0.9)))
 		return
 	if c == "x":
 		frame = 0 if state.pos == Vector3i(x, y, z) else state.steps % 3
@@ -176,7 +172,7 @@ func _draw_puffs(w: int) -> void:
 
 func _draw_hero() -> void:
 	if leaving >= 0.0 and Worlds.exit > 0:
-		Moments.draw(self, maze.worlds[z], hero_at, leaving)
+		Portals.draw(self, maze.worlds[z], hero_at, leaving)
 		return
 	if leaving >= 0.0:
 		Leaving.draw(self, maze.worlds[z], hero_at, leaving)

@@ -33,14 +33,14 @@ const THINGS := preload("res://art/things.png")
 const DOORS := preload("res://art/doors.png")
 const DOOR := Vector2(44, 54)
 ## The exits to choose from, a prototype: "-- --exits" shows a button for them, and "-- --exit=2" starts with one.
-## All but the arch are drawn by moments.gd. time: seconds until she is gone, or settled, and the panel may come.
+## All but the arch are drawn by portals.gd. time: seconds until she is gone and the panel may come.
 const EXITS: Array[Dictionary] = [
-	{ name = "Arch", sheet = DOORS, time = 0.85 },
-	{ name = "Gap in the photo", kind = "photo", sheet = preload("res://art/exit_photo.png"), time = 1.5 },
-	{ name = "Balloon", kind = "balloon", sheet = preload("res://art/exit_balloon.png"), time = 2.0 },
-	{ name = "Sleeping flower", kind = "flower", sheet = preload("res://art/exit_flower.png"), time = 1.4 },
-	{ name = "Big cat", kind = "cat", sheet = preload("res://art/exit_cat.png"), time = 1.9 },
-	{ name = "Music box", kind = "box", sheet = preload("res://art/exit_box.png"), time = 2.1 },
+	{ name = "Arch", sheet = DOORS, time = 0.85, light = Color(1, 0.76, 0.36) },
+	{ name = "Ring of sparks", kind = "ring", sheet = preload("res://art/exit_ring.png"), time = 1.1, light = Color(1, 0.55, 0.18) },
+	{ name = "Warp light", kind = "warp", sheet = preload("res://art/exit_warp.png"), time = 1.1, light = Color(0.36, 0.62, 1) },
+	{ name = "Hole", kind = "hole", sheet = preload("res://art/exit_hole.png"), time = 1.1, light = Color(1, 0.74, 0.62) },
+	{ name = "Rune gate", kind = "gate", sheet = preload("res://art/exit_gate.png"), time = 1.1, light = Color(0.78, 0.40, 1) },
+	{ name = "Crack in the air", kind = "crack", sheet = preload("res://art/exit_crack.png"), time = 1.1, light = Color(0.55, 0.92, 1) },
 ]
 static var exit := 0            ## in EXITS
 const WINDOWS := preload("res://art/windows.png")
@@ -63,7 +63,7 @@ static func door_sheet() -> Texture2D:
 static func door_region(world: int) -> Rect2:
 	if exit == 0:
 		return Rect2(Vector2(world * DOOR.x, 0), DOOR)
-	return Rect2(Vector2(world, 5) * Moments.CELL + Vector2(14, 50), DOOR)
+	return Rect2(Vector2(world, 16) * Portals.CELL + Vector2(14, 50), DOOR)
 
 
 ## One of the pictures in alena.png. face: "d", "u" or "r"; row: 0 standing, 1 and 2 walking, 3 her hair moves, 4 she blinks.

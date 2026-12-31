@@ -473,4 +473,4 @@ func _light_door() -> void:
 	for y in maze.height:
 		var x: int = maze.maps[z][y].find("E")
 		if x >= 0:
-			_lamps.push_front([Vector2(x * T + 16, y * T + 30), 74.0, WARM, 0.85 if LOOKS[maze.worlds[z]].tint < 0.2 else 1.1])
+			_lamps.push_front([Vector2(x * T + 16, y * T + 30), 74.0, WARM if Worlds.exit == 0 else Worlds.EXITS[Worlds.exit].light, 0.85 if LOOKS[maze.worlds[z]].tint < 0.2 else 1.1])

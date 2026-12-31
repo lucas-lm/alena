@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b3rvp01t0vd1s"
-path="res://.godot/imported/exit_balloon.png-306660880e79a03f07d46af91aaa902f.ctex"
+uid="uid://b6vppmx6hsxlm"
+path="res://.godot/imported/exit_crack.png-9dfb00c138d8bc7dfdec29b0cd7fd4cc.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/exit_balloon.png"
-dest_files=["res://.godot/imported/exit_balloon.png-306660880e79a03f07d46af91aaa902f.ctex"]
+source_file="res://art/exit_crack.png"
+dest_files=["res://.godot/imported/exit_crack.png-9dfb00c138d8bc7dfdec29b0cd7fd4cc.ctex"]
 
 [params]
 

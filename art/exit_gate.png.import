@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://0kwye8haeupt"
-path="res://.godot/imported/exit_box.png-4b98da6cef095e877e8669f2b2c0b039.ctex"
+uid="uid://7pf7qh7ikhr8"
+path="res://.godot/imported/exit_gate.png-642ffacceef6e50f7cd29c8e5bd60ce0.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/exit_box.png"
-dest_files=["res://.godot/imported/exit_box.png-4b98da6cef095e877e8669f2b2c0b039.ctex"]
+source_file="res://art/exit_gate.png"
+dest_files=["res://.godot/imported/exit_gate.png-642ffacceef6e50f7cd29c8e5bd60ce0.ctex"]
 
 [params]
 
