@@ -80,6 +80,18 @@ const ICONS := {
 		"....###....",
 		"...#####...",
 		"..........."],
+	"language": [
+		"...#####...",
+		".##.#.#.##.",
+		".#..#.#..#.",
+		"#..#...#..#",
+		"#..#...#..#",
+		"###########",
+		"#..#...#..#",
+		"#..#...#..#",
+		".#..#.#..#.",
+		".##.#.#.##.",
+		"...#####..."],
 	"sound": [
 		"...........",
 		"...#....#..",
@@ -111,7 +123,7 @@ const ICONS := {
 		picture = value
 		queue_redraw()
 @export var bare := false           ## without a plate, for on paper
-@export var words := "":            ## shown in place of the picture
+@export var words := "":            ## shown in place of the picture, translated
 	set(value):
 		words = value
 		_fit()
@@ -131,12 +143,17 @@ func _init() -> void:
 
 func _fit() -> void:
 	if words != "" and is_inside_tree():
-		custom_minimum_size = Vector2(get_theme_font("font", "Button").get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 26, 44)
+		custom_minimum_size = Vector2(get_theme_font("font", "Button").get_string_size(tr(words), HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 26, 44)
 	queue_redraw()
 
 
 func _enter_tree() -> void:
 	_fit()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED:
+		_fit()
 
 
 func _draw() -> void:
@@ -159,7 +176,7 @@ func _draw() -> void:
 	plate(self, Rect2(Vector2.ZERO, size), 0.92, lit, Color("ffd166") if strong else RIM)
 	var tall := 24 if strong else 17
 	var y := size.y / 2 + tall * 0.33 - (9.0 if small != "" else 0.0)
-	draw_string(get_theme_font("font", "Button"), Vector2(0, y), words, HORIZONTAL_ALIGNMENT_CENTER, size.x, tall, ink)
+	draw_string(get_theme_font("font", "Button"), Vector2(0, y), tr(words), HORIZONTAL_ALIGNMENT_CENTER, size.x, tall, ink)
 	if small != "":
 		draw_string(get_theme_font("font", "Label"), Vector2(0, y + 19), small, HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, ink)
 
@@ -181,7 +198,7 @@ func _draw_raised(down: bool) -> void:
 	var ink := Color("4a2330") if strong else CREAM
 	var tall := 26 if strong else 19
 	var y := top.get_center().y + tall * 0.33 - (8.0 if small != "" else 0.0)
-	draw_string(get_theme_font("font", "Button"), Vector2(0, y), words, HORIZONTAL_ALIGNMENT_CENTER, size.x, tall, ink)
+	draw_string(get_theme_font("font", "Button"), Vector2(0, y), tr(words), HORIZONTAL_ALIGNMENT_CENTER, size.x, tall, ink)
 	if small != "":
 		draw_string(get_theme_font("font", "Label"), Vector2(0, y + 18), small, HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, ink)
 

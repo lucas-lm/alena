@@ -109,7 +109,7 @@ func _draw() -> void:
 		if shut and not _play.now.over():
 			draw_line(at + Vector2(-13, -15) * zoom / 1.7, at + Vector2(13, 11) * zoom / 1.7, Color("e0301e"), 5.0, true)
 			draw_line(at + Vector2(13, -15) * zoom / 1.7, at + Vector2(-13, 11) * zoom / 1.7, Color("e0301e"), 5.0, true)
-		_draw_name(at + Vector2(0, s.z - 13), Worlds.ALL[w].name, 17 if big else 15, color)
+		_draw_name(at + Vector2(0, s.z - 13), tr(Worlds.ALL[w].name), 17 if big else 15, color)
 		_draw_arrow(at + Vector2(0, -s.z + 2 if dir == "U" else s.z + 4), dir, color)
 		if keys:
 			_draw_key(at + Vector2(0.74 if dir == "U" else -0.74, -0.74) * s.z, KEYS[dir], color)
@@ -151,7 +151,7 @@ func _draw_end(at: Vector2, radius: float, dir: String) -> void:
 	draw_circle(at, radius, Color(IconButton.INK, 0.4), true, -1, true)
 	for i in 12:
 		draw_arc(at, radius - 1.5, TAU * i / 12, TAU * (i + 0.5) / 12, 6, ink, 2.0, true)
-	draw_string(get_theme_font("font", "Button"), at + Vector2(-radius, 5), "Top" if dir == "U" else "Bottom",
+	draw_string(get_theme_font("font", "Button"), at + Vector2(-radius, 5), tr("Top") if dir == "U" else tr("Bottom"),
 		HORIZONTAL_ALIGNMENT_CENTER, radius * 2, 15, ink)
 
 

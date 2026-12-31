@@ -7,6 +7,7 @@ extends Control
 signal play_pressed
 signal stages_pressed
 signal sound_pressed
+signal language_pressed
 signal home_pressed
 signal about_pressed
 signal entered(world: int)       ## the ending comes to another world, or the title screen opens in the garden
@@ -40,6 +41,7 @@ var _front := Control.new()      ## Alena and the name
 var _play := IconButton.new()
 var _stages := IconButton.new()
 var _sound := IconButton.new()
+var _language := IconButton.new()
 var _home := IconButton.new()
 var _about := IconButton.new()
 
@@ -65,10 +67,12 @@ func _ready() -> void:
 	_stages.words = "Stages"
 	_about.picture = "about"
 	_about.tooltip_text = "Credits"
+	_language.picture = "language"
+	_language.tooltip_text = "Language"
 	_home.strong = true
 	_home.raised = true
 	_home.words = "Back to title"
-	for b: Array in [[_play, play_pressed], [_stages, stages_pressed], [_sound, sound_pressed], [_home, home_pressed], [_about, about_pressed]]:
+	for b: Array in [[_play, play_pressed], [_stages, stages_pressed], [_sound, sound_pressed], [_language, language_pressed], [_home, home_pressed], [_about, about_pressed]]:
 		b[0].pressed.connect(b[1].emit)
 		add_child(b[0])
 	resized.connect(_layout)
@@ -77,8 +81,12 @@ func _ready() -> void:
 ## next: what the big button says under "Play" or "Continue".
 func open(fresh: bool, next: String) -> void:
 	_play.words = "Play" if fresh else "Continue"
-	_play.small = next
+	name_next(next)
 	_begin(false, EVERY)
+
+
+func name_next(next: String) -> void:
+	_play.small = next
 
 
 ## After the last stage. result: a line about the steps.
@@ -90,7 +98,7 @@ func end(result: String) -> void:
 
 func _begin(ending: bool, wait: float) -> void:
 	_ending = ending
-	for b: IconButton in [_play, _stages, _sound, _about]:
+	for b: IconButton in [_play, _stages, _sound, _language, _about]:
 		b.visible = not ending
 	_home.visible = ending
 	_wait = wait
@@ -168,6 +176,8 @@ func _layout() -> void:
 	_home.size = _play.size
 	_sound.position = Vector2(size.x - 54, 10)
 	_sound.size = Vector2(44, 44)
+	_language.position = _sound.position - Vector2(50, 0)
+	_language.size = _sound.size
 	_about.position = Vector2(10, 10)
 	_about.size = Vector2(44, 44)
 
@@ -181,7 +191,7 @@ func _layout() -> void:
 	var over := her_box().position.y
 	var dot := 3.0 if size.x > 560 and over > 330 else 2.0
 	var box := Vector2(NAME.get_size()) * dot
-	var top := 8.0 if low else maxf((over - box.y) * 0.36, 58.0 if size.x < box.x + 120 else 16.0)
+	var top := 8.0 if low else maxf((over - box.y) * 0.36, 58.0 if size.x < box.x + 220 else 16.0)
 	_name_box = Rect2(Vector2((size.x - box.x) / 2, top).round(), box)
 	if _ending:
 		box = Vector2(366, 122) * (1.4 if dot == 3.0 else 1.0)
@@ -235,5 +245,6 @@ func _draw_words() -> void:
 		var font := get_theme_font("font", lines[i][1])
 		var tall := int(lines[i][2] * zoom)
 		var at := _name_box.position + Vector2(0, lines[i][3] * zoom)
-		_front.draw_string_outline(font, at, lines[i][0], HORIZONTAL_ALIGNMENT_CENTER, _name_box.size.x, tall, 4 + tall / 6, Color(Color("2b2233"), shown))
-		_front.draw_string(font, at, lines[i][0], HORIZONTAL_ALIGNMENT_CENTER, _name_box.size.x, tall, Color(Color("fff6e0"), shown))
+		var words := tr(lines[i][0])
+		_front.draw_string_outline(font, at, words, HORIZONTAL_ALIGNMENT_CENTER, _name_box.size.x, tall, 4 + tall / 6, Color(Color("2b2233"), shown))
+		_front.draw_string(font, at, words, HORIZONTAL_ALIGNMENT_CENTER, _name_box.size.x, tall, Color(Color("fff6e0"), shown))
