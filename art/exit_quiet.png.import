@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dxklf5dkftoh1"
-path="res://.godot/imported/exit_warp.png-36692e9d83374ec124f7306b2d9c62c5.ctex"
+uid="uid://c2uub25f66fco"
+path="res://.godot/imported/exit_quiet.png-c061443ec7a6b2b89de18e21d3859e80.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/exit_warp.png"
-dest_files=["res://.godot/imported/exit_warp.png-36692e9d83374ec124f7306b2d9c62c5.ctex"]
+source_file="res://art/exit_quiet.png"
+dest_files=["res://.godot/imported/exit_quiet.png-c061443ec7a6b2b89de18e21d3859e80.ctex"]
 
 [params]
 

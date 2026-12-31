@@ -41,7 +41,6 @@ var _grown := Vector2.ONE     ## how much larger the old world (x) and the new o
 var _gaze: Tween              ## a rift that opens or closes without a step: to look, and for Undo
 var _shown := [null, 0, 0, false]    ## the maze, the map on the screen, the one she is on and whether it was shown from above, when refresh() was called last
 var _won := -1.0              ## seconds since she reached the door
-var _turned := -1             ## the frame of the exit that was drawn last
 
 @onready var _window: Control = $Window
 @onready var _world: WorldLayer = $Window/World
@@ -128,6 +127,7 @@ func _place_lights(z: int) -> void:
 	_light.enter(maze.worlds[z])
 	_door.visible = _scrolls()
 	_door.modulate = Color.WHITE
+	_door.world = maze.worlds[z]
 	_door.place(_find_door(maze, z))
 	_world.own_light = _door.visible
 
@@ -165,6 +165,7 @@ func _gaze_at(p: float, up: bool, looks := false) -> void:
 
 ## The rift with her in front of it, ready to open or close.
 func _open_wide(old: int, new: int) -> void:
+	_door.world = _play.maze.worlds[old]
 	_door.place(_find_door(_play.maze, old))
 	_feed(_front, _play.maze, new)
 	_front.show_map = false
@@ -235,15 +236,13 @@ func _live(delta: float) -> void:
 		_world.leaving = _won
 		_world.queue_redraw()
 	_door.won = _won
-	if _world.maze and Worlds.exit > 0 and _find_door(_world.maze, _world.z).x >= 0:      # it turns all the time
-		var open := move_toward(_world.door_open, float(_door_opens(_world.maze, _world.z)), delta / 0.35)
-		if open != _world.door_open or Portals.frame() != _turned:
-			_world.door_open = open
-			_turned = Portals.frame()
-			_world.queue_redraw()
+	WarpLight.clock += delta
+	if _world.maze and Worlds.exit > 0 and _find_door(_world.maze, _world.z).x >= 0:      # its light moves all the time
+		_world.door_open = move_toward(_world.door_open, float(_door_opens(_world.maze, _world.z)), delta / 0.6)
+		_world.queue_redraw()
 
 
-## The new exits open wide for her when she is two steps away.
+## The warp light wakes up for her when she is two steps away.
 func _door_opens(maze: Maze, z: int) -> bool:
 	if Worlds.exit == 0 or _play.now.pos.z != z:
 		return false

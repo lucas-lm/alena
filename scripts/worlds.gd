@@ -33,14 +33,16 @@ const THINGS := preload("res://art/things.png")
 const DOORS := preload("res://art/doors.png")
 const DOOR := Vector2(44, 54)
 ## The exits to choose from, a prototype: "-- --exits" shows a button for them, and "-- --exit=2" starts with one.
-## All but the arch are drawn by portals.gd. time: seconds until she is gone and the panel may come.
+## All but the arch are drawn by warp_light.gd: colors has one for each world, low and high are how far the light stands up, in units.
+## time: seconds until she is gone and the panel may come. calm: how strong its light on the ground and the motes are.
 const EXITS: Array[Dictionary] = [
-	{ name = "Arch", sheet = DOORS, time = 0.85, light = Color(1, 0.76, 0.36) },
-	{ name = "Ring of sparks", kind = "ring", sheet = preload("res://art/exit_ring.png"), time = 1.1, light = Color(1, 0.55, 0.18) },
-	{ name = "Warp light", kind = "warp", sheet = preload("res://art/exit_warp.png"), time = 1.1, light = Color(0.36, 0.62, 1) },
-	{ name = "Hole", kind = "hole", sheet = preload("res://art/exit_hole.png"), time = 1.1, light = Color(1, 0.74, 0.62) },
-	{ name = "Rune gate", kind = "gate", sheet = preload("res://art/exit_gate.png"), time = 1.1, light = Color(0.78, 0.40, 1) },
-	{ name = "Crack in the air", kind = "crack", sheet = preload("res://art/exit_crack.png"), time = 1.1, light = Color(0.55, 0.92, 1) },
+	{ name = "Arch", sheet = DOORS, time = 0.85, calm = 1.0 },
+	{ name = "Quiet light", kind = "quiet", sheet = preload("res://art/exit_quiet.png"), time = 1.35, calm = 0.4, low = 8.0, high = 14.0,
+		colors = [Color("5c8fe0"), Color("3f7fd6"), Color("c2e8ff"), Color("a8dcff"), Color("c4e4ff")] },
+	{ name = "Ripples", kind = "world", sheet = preload("res://art/exit_world.png"), time = 1.35, calm = 0.4, low = 0.0, high = 7.0,
+		colors = [Color("d08a5a"), Color("3f78c4"), Color("fff2b4"), Color("8ff0c4"), Color("ffd2a0")] },
+	{ name = "Old stones", kind = "stone", sheet = preload("res://art/exit_stone.png"), time = 1.35, calm = 0.3, low = 0.0, high = 10.0,
+		colors = [Color("5c8fe0"), Color("3f7fd6"), Color("e2f6ff"), Color("a8f0e0"), Color("ffe0b8")] },
 ]
 static var exit := 0            ## in EXITS
 const WINDOWS := preload("res://art/windows.png")
@@ -59,11 +61,8 @@ static func door_sheet() -> Texture2D:
 	return EXITS[exit].sheet
 
 
-## The whole exit in a picture of the size of the arch, for icons, the album and the title screen.
 static func door_region(world: int) -> Rect2:
-	if exit == 0:
-		return Rect2(Vector2(world * DOOR.x, 0), DOOR)
-	return Rect2(Vector2(world, 16) * Portals.CELL + Vector2(14, 50), DOOR)
+	return Rect2(Vector2(world * DOOR.x, 0), DOOR)
 
 
 ## One of the pictures in alena.png. face: "d", "u" or "r"; row: 0 standing, 1 and 2 walking, 3 her hair moves, 4 she blinks.

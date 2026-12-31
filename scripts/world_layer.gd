@@ -77,9 +77,9 @@ func _draw_tile(w: int, x: int, y: int) -> void:
 		if Worlds.exit == 0:
 			draw_texture_rect_region(Worlds.DOORS, Rect2(Vector2(x * T + 8, y * T + 16) - Vector2(11, 27), Worlds.DOOR / 2), Worlds.door_region(w))
 		elif leaving < 0.0:      # otherwise it is drawn together with her
-			Portals.rest(self, w, Vector2(x, y), door_open)
+			WarpLight.rest(self, w, Vector2(x, y), door_open)
 		if not own_light:
-			_draw_lamp(Vector2(x + 0.5, y + 0.6), 0.7, Color(Worlds.EXITS[Worlds.exit].light, 0.10 + 0.05 * sin(tick * 0.9)))
+			_draw_lamp(Vector2(x + 0.5, y + 0.6), 0.7, Color(Color(1, 0.8, 0.4) if Worlds.exit == 0 else Worlds.EXITS[Worlds.exit].colors[w] as Color, (0.10 + 0.05 * sin(tick * 0.9)) * Worlds.EXITS[Worlds.exit].calm))
 		return
 	if c == "x":
 		frame = 0 if state.pos == Vector3i(x, y, z) else state.steps % 3
@@ -172,7 +172,7 @@ func _draw_puffs(w: int) -> void:
 
 func _draw_hero() -> void:
 	if leaving >= 0.0 and Worlds.exit > 0:
-		Portals.draw(self, maze.worlds[z], hero_at, leaving)
+		WarpLight.draw(self, maze.worlds[z], hero_at, leaving)
 		return
 	if leaving >= 0.0:
 		Leaving.draw(self, maze.worlds[z], hero_at, leaving)

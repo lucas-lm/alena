@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b6vppmx6hsxlm"
-path="res://.godot/imported/exit_crack.png-9dfb00c138d8bc7dfdec29b0cd7fd4cc.ctex"
+uid="uid://c2218ue4oy0ad"
+path="res://.godot/imported/exit_stone.png-2e4b90ecd8d30ca4e2d76547d76a74de.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/exit_crack.png"
-dest_files=["res://.godot/imported/exit_crack.png-9dfb00c138d8bc7dfdec29b0cd7fd4cc.ctex"]
+source_file="res://art/exit_stone.png"
+dest_files=["res://.godot/imported/exit_stone.png-2e4b90ecd8d30ca4e2d76547d76a74de.ctex"]
 
 [params]
 
