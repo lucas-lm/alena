@@ -32,7 +32,7 @@ Each file here is one decision about Alena, whether about the game, its look or 
 | [0025](0025-bridges-over-cliffs-too.md) | Bridges cross cliffs too, not only rivers | Accepted, changed in part by 0026 |
 | [0026](0026-a-swamp-and-a-ridge-over-lava.md) | A swamp in the marsh, a ridge of rock over the lava, and a calm last crossing | Accepted |
 | [0027](0027-bridges-of-their-world.md) | Every world has its own kind of bridge | Accepted |
-| [0028](0028-one-song-for-all-worlds.md) | One song, and every world plays it in its own way | Accepted, changed in part by 0034 and 0036 |
+| [0028](0028-one-song-for-all-worlds.md) | One song, and every world plays it in its own way | Accepted, changed in part by 0034, 0036 and 0039 |
 | [0029](0029-credits-from-the-title-screen.md) | The credits open from the title screen | Accepted |
 | [0030](0030-no-keys-and-doors.md) | No keys and doors at all | Accepted |
 | [0031](0031-no-stage-builder-in-the-game.md) | No stage builder in the game | Accepted |
@@ -42,6 +42,8 @@ Each file here is one decision about Alena, whether about the game, its look or 
 | [0035](0035-everything-moves-softly.md) | Everything moves softly | Accepted |
 | [0036](0036-the-rift-opens-tile-by-tile.md) | The rift opens tile by tile | Accepted, changed in part by 0037 |
 | [0037](0037-big-maps-hide-nothing.md) | Big maps hide nothing | Accepted |
+| [0038](0038-alena-keeps-her-first-clothes.md) | Alena keeps her first clothes, and a dark cloak is hidden | Accepted |
+| [0039](0039-the-castle-by-candlelight.md) | The song is a castle by candlelight | Accepted |
 
 ## When to write one
 
