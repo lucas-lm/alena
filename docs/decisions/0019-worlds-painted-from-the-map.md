@@ -1,6 +1,6 @@
 # 0019: The worlds are painted from the map, each at its own hour
 
-- Status: Accepted, but Alena wears a dark cloak since [0038](0038-alena-in-a-dark-cloak.md)
+- Status: Accepted
 - Date: 2026-12-28
 
 ## Why

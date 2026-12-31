@@ -73,8 +73,8 @@ Tap a minimap to see its whole world.
   `worlds/` has one picture for each world: four textures that repeat (ground, its edge, the top and the front of the walls), then
   the things that stand among the walls, then the landmark, the pieces of a bridge and the water. `doors.png` and `windows.png` have one door and one window for the
   shift buttons for each world. `title/` has the name of the game and a landscape for each world. In `alena.png` the columns are
-  front, back and side; the rows are standing, one foot forward, the other foot forward, her hood and cloak moving, and a blink.
-  `alena_scarf.png` has her first clothes. The game only shows it when it is started with `-- --scarf`.
+  front, back and side; the rows are standing, one foot forward, the other foot forward, her hair moving, and a blink.
+  `alena_cloak.png` has her in a dark cloak. The game only shows it when it is started with `-- --cloak`.
 - **All of a world at once:** except for `things.png` and `title/`, the art is drawn by `tools/art.py` (`python3 tools/art.py garden`, or `alena` for her,
   needs numpy, scipy and pillow). It overwrites what was painted by hand.
 - **Music and sounds:** change the melody, the chords or the instruments in `tools/sound.py` and run it (needs numpy, scipy, soundfile and pyloudnorm).

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bpglp3fluqy5p"
-path="res://.godot/imported/alena_scarf.png-60f0ca0b135ce29fe3ac8c2a493d1081.ctex"
+uid="uid://clbkhm6j7hk51"
+path="res://.godot/imported/alena_cloak.png-d25f05154e61d3bea43d86dfda40c26f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/alena_scarf.png"
-dest_files=["res://.godot/imported/alena_scarf.png-60f0ca0b135ce29fe3ac8c2a493d1081.ctex"]
+source_file="res://art/alena_cloak.png"
+dest_files=["res://.godot/imported/alena_cloak.png-d25f05154e61d3bea43d86dfda40c26f.ctex"]
 
 [params]
 

@@ -620,8 +620,7 @@ def window(name, R):
 
 N = 44
 HAIR = ramp("5a4f9a", "8079c4", "a9a5e2", "cbc9f5", "ebe9ff"); RED, RED1, RED2 = "d8304a", "f2656f", "a01f3e"      # the red of the rift
-def alena_scarf(view="d", step=0, sway=0, blink=False):
-    """In her first clothes, with a red bow and scarf. The game only shows them when it is started with --scarf."""
+def alena(view="d", step=0, sway=0, blink=False):
     p = Pic(N, N); i, j = p.x, p.y; put = p.put; s = sway
     def poly(*pts):
         im = Image.new("L", (N * 8, N * 8)); ImageDraw.Draw(im).polygon([(x * 8, y * 8) for x, y in pts], fill=255); return np.asarray(im.resize((N, N), Image.BOX)) > 127
@@ -678,8 +677,8 @@ def alena_scarf(view="d", step=0, sway=0, blink=False):
 
 
 COAL, COAL1, COAL2, EDGE = "2b2438", "4d4362", "17111f", "7d709c"; WINE, WINE1 = "8c1f38", "56122a"; DARK_HAIR = ramp("3a3354", "59507a", "7c739f", "a099c0", "c9c4e0")
-def alena(view="d", step=0, sway=0, blink=False):
-    """In a dark cloak with its hood up. The hem is torn, and its edge catches a little light, or she would be lost among dark walls."""
+def alena_cloak(view="d", step=0, sway=0, blink=False):
+    """In a dark cloak with its hood up, which the game only shows when it is started with --cloak. The hem is torn, and its edge catches a little light, or she would be lost among dark walls."""
     p = Pic(N, N); i, j = p.x, p.y; put, oval = p.put, p.oval; s = sway; side = view == "r"
     def poly(*pts):
         im = Image.new("L", (N * 8, N * 8)); ImageDraw.Draw(im).polygon([(x * 8, y * 8) for x, y in pts], fill=255); return np.asarray(im.resize((N, N), Image.BOX)) > 127
@@ -759,7 +758,7 @@ def main(names):
     girl()
 
 def girl():
-    for name, draw in (("alena", alena), ("alena_scarf", alena_scarf)):
+    for name, draw in (("alena", alena), ("alena_cloak", alena_cloak)):
         h = Image.new("RGBA", (N * 3, N * 5))
         for x, v in enumerate("dur"):
             for y, k in enumerate((dict(), dict(step=1), dict(step=2, sway=1), dict(sway=1), dict(blink=True))): h.paste(draw(v, **k), (x * N, y * N))
