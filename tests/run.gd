@@ -191,7 +191,6 @@ func _check_bridges() -> void:
 
 func _run() -> void:
 	var scene: PackedScene = load("res://main.tscn")
-	Trial.sheet = false      # PROTOTYPE
 	load("res://scripts/main.gd").records = "user://test_records.cfg"      # leave the player's own records alone
 	var main: Control = scene.instantiate()
 	root.add_child(main)
@@ -952,6 +951,8 @@ func _check_tips(main: Control) -> void:
 
 ## The music follows her through the worlds without starting over, and every sound is there.
 func _check_sounds(main: Control) -> void:
+	check(Worlds.ALENA.resource_path == "res://art/alena.png" and load("res://art/alena_scarf.png").get_size() == Worlds.ALENA.get_size(),
+		"she wears her cloak, and her hidden first look fits in its place")
 	var sound: Sound = main.get_node("%Sound")
 	var play: Play = main.get_node("%Play")
 	for stream: AudioStreamOggVorbis in Sound.MUSIC:

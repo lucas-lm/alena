@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bpn70scp6xr4f"
-path="res://.godot/imported/try_hood.png-5236382e7e44a1a24d7cadaae84c7941.ctex"
+uid="uid://bpglp3fluqy5p"
+path="res://.godot/imported/alena_scarf.png-60f0ca0b135ce29fe3ac8c2a493d1081.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/try_hood.png"
-dest_files=["res://.godot/imported/try_hood.png-5236382e7e44a1a24d7cadaae84c7941.ctex"]
+source_file="res://art/alena_scarf.png"
+dest_files=["res://.godot/imported/alena_scarf.png-60f0ca0b135ce29fe3ac8c2a493d1081.ctex"]
 
 [params]
 
