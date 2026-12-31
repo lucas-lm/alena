@@ -18,13 +18,13 @@ She can only shift to a neighbouring world, and only if that spot is open there.
 |---|---|---|---|
 | Walk | Arrow buttons, a swipe, or tap a tile | Arrows or WASD | D-pad |
 | Shift | Tap a round button. Holding it only looks: she stays when you let go | E for up, Q for down | RB for up, LB for down |
-| Undo, restart | Buttons | Z, R | B, Y |
-| Menu: guide, audio, quit | Button | Esc | |
+| Restart | In the menu | R | Y |
+| Menu: guide, audio, restart, quit | Button | Esc | |
 
-Restart asks first, because Undo cannot bring the steps back.
+Restart asks first, because nothing can bring the steps back.
 In the menus, the arrows choose and Enter accepts, or A on a gamepad. Esc goes back.
-Under Audio, left and right change a volume, and Enter turns it off and on.
-The game is in English and Portuguese. It follows the language of the device, and the globe on the title screen changes it.
+Under Audio, left and right change a volume, and Enter turns it off and on. The gear on the title screen has the same volumes and the language.
+The game is in English and Portuguese. It follows the language of the device, and the gear on the title screen changes it.
 Holding a direction keeps her walking, but she stops before ice, poison and spikes.
 
 ## Make a stage
@@ -74,7 +74,7 @@ Tap a minimap to see its whole world.
 - **Art:** repaint the files in `art/` in any pixel editor. Keep their size.
   `worlds/` has one picture for each world: four textures that repeat (ground, its edge, the top and the front of the walls), then
   the things that stand among the walls, then the landmark, the pieces of a bridge and the water. `doors.png` and `windows.png` have one door and one window for the
-  shift buttons for each world. The exit is in `exit_bifrost.png`; `doors.png`, `exit_dark.png` and `exit_light.png` are other exits, which the game
+  shift buttons for each world. The exit is in `exit_light.png`; `doors.png`, `exit_dark.png` and `exit_bifrost.png` are other exits, which the game
   only shows when it is started with `-- --exits` or `-- --exit=1`. `title/` has the name of the game and a landscape for each world. In `alena.png` the columns are
   front, back and side; the rows are standing, one foot forward, the other foot forward, her hair moving, and a blink.
   `alena_cloak.png` has her in a dark cloak. The game only shows it when it is started with `-- --cloak`.

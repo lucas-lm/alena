@@ -31,7 +31,8 @@ Use the words of `docs/glossary.md`, and add to it when something new gets a nam
 - Stages are picked from photos in an album, without stars, and only from the title screen.
   ([0007](docs/decisions/0007-stages-in-a-photo-album.md), [0009](docs/decisions/0009-stages-only-from-the-title-screen.md))
 - The pause menu is one short list, and the explanations are in its Guide. ([0008](docs/decisions/0008-a-short-pause-menu.md))
-- Restart asks first and then starts fresh: Undo does not take it back. ([0017](docs/decisions/0017-restart-asks-first.md))
+- Restart is in the pause menu. It asks first and then starts fresh. ([0017](docs/decisions/0017-restart-asks-first.md))
+- Undo is put away for now, and comes back later: `UNDO` in `scripts/main.gd`. ([0045](docs/decisions/0045-undo-is-put-away.md))
 - The title screen shows the worlds as landscapes from the side, with the same rift as in the game. ([0010](docs/decisions/0010-landscapes-on-the-title-screen.md))
 - The stages are made one at a time with the owner, starting from five. The older ones were taken out. ([0016](docs/decisions/0016-start-again-with-five-stages.md))
 - The first part ends with stage 6: four worlds, a river through all of them, and bridges that she crosses by shifting. Still soft, no hazards.
@@ -40,9 +41,9 @@ Use the words of `docs/glossary.md`, and add to it when something new gets a nam
 - The water of the marsh is a swamp with fog. Over lava there is no wood, but a ridge of rock. Each crossing of stage 6 is about one
   thing, and the last one is a calm walk. ([0026](docs/decisions/0026-a-swamp-and-a-ridge-over-lava.md))
 - Every world has its own kind of bridge. What grows on it stays at its sides. ([0027](docs/decisions/0027-bridges-of-their-world.md))
-- The exit is the Bifrost: rainbow light, densest in its pool on the ground. It takes her up and stays lit. It is quiet, but easy to find.
-  The arch and two portals are kept but hidden: only the start words `--exits` and `--exit=` show them.
-  ([0042](docs/decisions/0042-the-exit-is-the-bifrost.md))
+- The exit is the light portal: rings of white, blue and gold light under a thin beam. It takes her up and stays lit. It is quiet, but easy to find.
+  The arch, the dark portal and the Bifrost are kept but hidden: only the start words `--exits` and `--exit=` show them.
+  ([0042](docs/decisions/0042-the-exit-is-the-bifrost.md), [0043](docs/decisions/0043-the-exit-is-the-light-portal.md))
 - Finishing everything leads to a small ending of its own, and the title screen does not change after it. ([0018](docs/decisions/0018-an-ending-of-its-own.md))
 - The worlds are painted from the map, each at the hour of its landscape on the title screen. Nothing among the walls hides a path.
   ([0019](docs/decisions/0019-worlds-painted-from-the-map.md))
@@ -56,9 +57,10 @@ Use the words of `docs/glossary.md`, and add to it when something new gets a nam
 - The game icon is Alena on a stack of three worlds: frost, garden and cave. ([0040](docs/decisions/0040-the-game-icon-is-the-stack.md))
 - Music and sound effects each have a volume and a switch, on the page Audio. Both are on until the player turns them off.
   ([0034](docs/decisions/0034-music-and-sound-effects-apart.md))
+- The gear on the title screen opens the settings: the volumes and the language on one page. ([0044](docs/decisions/0044-settings-behind-a-gear.md))
 - The credits open from the title screen, with the licences behind them. Those have to stay in the game.
   ([0029](docs/decisions/0029-credits-from-the-title-screen.md))
-- The game is in English and Portuguese. The device decides until the player picks one with the globe on the title screen.
+- The game is in English and Portuguese. The device decides until the player picks one in the settings.
   ([0041](docs/decisions/0041-english-and-portuguese.md))
 - No keys and locked doors. ([0030](docs/decisions/0030-no-keys-and-doors.md))
 - No stage builder in the game. Stages are made as text in the Godot editor. ([0031](docs/decisions/0031-no-stage-builder-in-the-game.md))

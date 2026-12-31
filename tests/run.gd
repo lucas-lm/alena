@@ -79,7 +79,7 @@ func _wait(seconds: float) -> void:
 
 func _controls(main: Control) -> Array[Control]:
 	var all: Array[Control] = []
-	for id: String in ["DPad", "ShiftPad", "Menu", "Undo", "Restart", "Maps", "Toast"]:
+	for id: String in ["DPad", "ShiftPad", "Menu", "Undo", "Maps", "Toast"]:
 		var c: Control = main.get_node("%" + id)
 		if c.is_visible_in_tree() and (id != "Toast" or main._said != ""):
 			all.append(c)
@@ -116,7 +116,7 @@ func _check_sceneries(main: Control) -> void:
 	check(Scenery.SHEETS.size() == Worlds.ALL.size() and Scenery.LOOKS.size() == Worlds.ALL.size(), "every world has a picture and a light")
 	check(WorldLayer.FEET * 2 + 2 <= Scenery.T - Scenery.UP, "she and her shadow are on the ground, not on the wall in front")
 	check(Worlds.DOORS.get_size() == Vector2(Worlds.DOOR.x * Worlds.ALL.size(), Worlds.DOOR.y), "every world has a door")
-	check(Worlds.EXITS[Worlds.exit].name == "Bifrost" and Worlds.EXITS.size() == 4, "the exit is the Bifrost, and the others are kept")
+	check(Worlds.EXITS[Worlds.exit].name == "Light portal" and Worlds.EXITS.size() == 4, "the exit is the light portal, and the others are kept")
 	for looks: Dictionary in Worlds.EXITS.slice(1):
 		check(looks.sheet.get_size() == Worlds.DOOR * Vector2(Worlds.ALL.size(), 2), "%s has every picture of every world" % looks.name)
 	for data: StageData in main.stages:
@@ -221,7 +221,7 @@ func _run() -> void:
 		await _wait(0.05)
 		main._arrange()
 		await process_frame
-		var parts := [title._name_box, title.her_box(), title._play.get_rect(), title._stages.get_rect(), title._sound.get_rect(), title._language.get_rect(), title._about.get_rect()]
+		var parts := [title._name_box, title.her_box(), title._play.get_rect(), title._stages.get_rect(), title._settings.get_rect(), title._about.get_rect()]
 		for i in parts.size():
 			check(Rect2(Vector2.ZERO, title.size).encloses(parts[i]), "title on %s: part %d is on screen: %s" % [screen, i, parts[i]])
 			for j in i:
@@ -385,7 +385,7 @@ func _run() -> void:
 		main.open_stage(big)
 		play.open(Maze.parse("###########\n#S.*~+x=wE#\n###########"))          # one of every element
 		play.move("r")
-		for page: String in ["_ask_restart", "_show_help", "_show_audio", "_show_elements"]:
+		for page: String in ["_ask_restart", "_show_help", "_show_audio", "_show_settings", "_show_elements"]:
 			main.call(page)
 			await _wait(0.1)
 			var paper: Rect2 = main.get_node("%HelpPaper").get_global_rect()
@@ -491,8 +491,13 @@ func _run() -> void:
 	await create_timer(0.5).timeout
 	check(play.now.pos.z == z and play.now.steps == steps, "tapping Alena does not shift")
 
-	# Restart asks first, and then nothing is left to undo
+	# Undo is put away: no button, and Z does nothing
 	var undo: Button = main.get_node("%Undo")
+	tap(KEY_Z)
+	await process_frame
+	check(not undo.visible and play.now.steps == steps and steps > 0, "Undo is put away")
+
+	# Restart asks first, and then nothing is left to undo
 	var sheet: Control = main.get_node("%Help")
 	board.still = true
 	play.open(Maze.parse(one))
@@ -500,16 +505,34 @@ func _run() -> void:
 	await process_frame
 	var again: Button = main.get_node("%Restart")
 	check(not sheet.visible and again.disabled, "Restart is disabled before the first step")
+	main._show_help()
+	var options: Array = main.get_node("%MenuBox").get_children().map(func(b: Button) -> String: return b.text)
+	check(options == ["Resume", "Guide", "Audio", "Restart", "Quit"], "Restart is in the menu, before Quit: %s" % [options])
+	for i in 3:
+		tap(KEY_DOWN)
+	await process_frame
+	check(main._option == 4, "the arrow keys skip Restart while it is disabled, got %d" % main._option)
+	tap(KEY_UP)
+	await process_frame
+	check(main._option == 2, "in both directions, got %d" % main._option)
+	sheet.hide()
 	play.move("r")
 	check(not again.disabled, "and enabled after it")
-	for how: String in ["Esc", "Enter", "beside"]:
+	for how: String in ["Esc", "Enter", "beside", "menu"]:
 		play.open(Maze.parse(one))
 		play.move("r")
 		play.move("r")
 		if how == "Esc":
 			tap(KEY_R)
 		else:
-			main.get_node("%Restart").pressed.emit()
+			tap(KEY_ESCAPE)
+			for i in 3 if how == "menu" else 0:
+				tap(KEY_DOWN)
+			await process_frame
+			if how == "menu":
+				tap(KEY_ENTER)
+			else:
+				click(again.get_global_rect().get_center())
 		await process_frame
 		check(sheet.visible and main.get_node("%AskBox").is_visible_in_tree() and not main.get_node("%MenuBox").visible and play.now.steps == 2, "Restart asks first")
 		if how == "beside":
@@ -541,10 +564,14 @@ func _run() -> void:
 	play.open(Maze.parse("#######\n#S..xE#\n#######"))
 	for m in "rrr":
 		play.move(m)
-	(main.get_node("%SayButtons").get_child(1) as Button).pressed.emit()
-	check(play.now.dead == "spikes" and sheet.visible, "Restart after losing asks too")
-	main.get_node("%AskYes").pressed.emit()
-	check(play.now.steps == 0 and play.past.is_empty() and not sheet.visible, "and then starts fresh")
+	check(play.now.dead == "spikes" and main.get_node("%SayButtons").get_child_count() == 1, "without Undo, a lost run can only be restarted")
+	(main.get_node("%SayButtons").get_child(0) as Button).pressed.emit()
+	check(play.now.steps == 0 and play.past.is_empty() and not sheet.visible, "so there is nothing to ask")
+	for m in "rrr":
+		play.move(m)
+	main._show_help()
+	again.pressed.emit()
+	check(play.now.steps == 0 and not sheet.visible, "and Restart in the menu closes it then")
 	board.still = false
 
 	# touch: every finger counts once, whatever number the phone gives it
@@ -793,7 +820,7 @@ func _check_motion(main: Control) -> void:
 	check(play.far and not board._rift.visible, "a minimap shows a whole world")
 	play.look(1)
 	check(not play.far and rests.call(), "and a second tap goes back to her, without a rift")
-	for exit in Worlds.EXITS.size():      # the one of the game is the last
+	for exit in Worlds.EXITS.size():
 		Worlds.exit = exit
 		var time: float = Worlds.EXITS[exit].time
 		main.open_stage(0)
@@ -813,6 +840,7 @@ func _check_motion(main: Control) -> void:
 		play.undo()
 		await _wait(0.4)
 		check(board._world.leaving == -1.0 and board._world.hero, "%s: Undo brings her back out" % Worlds.EXITS[exit].name)
+	Worlds.exit = Worlds.LIGHT_PORTAL
 	check(Leaving._tops.size() == Leaving.HOLE.size.x and Leaving._tops.max() < 28 and Leaving._tops.min() >= Leaving.HOLE.position.y, "the opening of the door is found in its picture")
 	# off the screen between two pictures, so the next checks do not see it
 	main._passage.stop()
@@ -990,9 +1018,9 @@ func _check_sounds(main: Control) -> void:
 
 	# the page opens from the title screen and leads back to it; each volume has its own knob and switch
 	main.show_title()
-	click(main.get_node("%Title")._sound.get_global_rect().get_center())
+	click(main.get_node("%Title")._settings.get_global_rect().get_center())
 	await _wait(0.1)
-	check(music_bar.is_visible_in_tree() and sound_bar.is_visible_in_tree() and not main.get_node("%MenuBox").visible, "the speaker on the title screen opens the volumes")
+	check(music_bar.is_visible_in_tree() and sound_bar.is_visible_in_tree() and not main.get_node("%MenuBox").visible, "the settings on the title screen have the volumes")
 	var bar := music_bar.get_global_rect()
 	click(Vector2(bar.get_center().x, bar.position.y + VolumeBar.RAIL))
 	await process_frame
@@ -1010,7 +1038,6 @@ func _check_sounds(main: Control) -> void:
 	tap(KEY_ENTER)
 	await process_frame
 	check(sound.sound_volume == 0 and sound.music_volume == full / 2, "Enter turns off the volume that is picked")
-	check(main.get_node("%Title")._sound.picture == "sound", "the speaker is not crossed out while there is music")
 	tap(KEY_LEFT)
 	await process_frame
 	check(sound.sound_volume == full - 1, "moving the knob turns it on")
@@ -1025,7 +1052,8 @@ func _check_sounds(main: Control) -> void:
 	tap(KEY_UP)
 	tap(KEY_ENTER)
 	await process_frame
-	check(main.get_node("%Title")._sound.picture == "quiet", "with both off, the speaker is crossed out")
+	check(sound.sound_volume == 0 and sound.music_volume == 0, "both can be off")
+	tap(KEY_DOWN)
 	tap(KEY_DOWN)
 	tap(KEY_DOWN)
 	tap(KEY_ENTER)
@@ -1037,6 +1065,7 @@ func _check_sounds(main: Control) -> void:
 	main.open_stage(1)
 	main._show_help()
 	main.get_node("%AudioButton").pressed.emit()
+	check(music_bar.is_visible_in_tree() and not main.get_node("%LanguageBox").visible, "the menu during a stage has the volumes without the languages")
 	tap(KEY_ESCAPE)
 	await process_frame
 	check(main.get_node("%MenuBox").is_visible_in_tree(), "from the menu, the page of the volumes leads back to the menu")
@@ -1102,31 +1131,42 @@ func _check_language(main: Control) -> void:
 	var title: TitleScreen = main.get_node("%Title")
 	var sheet: Control = main.get_node("%Help")
 	var play: Play = main.get_node("%Play")
-	var languages: Array = main.get_node("%LanguageBox").get_children()
+	var languages: Array = main.get_node("%Languages").get_children()
 	check(languages.map(func(b: Button) -> String: return b.text) == Language.ALL.values(), "the page has every language")
 	main.get_node("%Board").still = true
 	main.show_title()
 	await process_frame
 	check(not main._best.has_section_key("game", "language"), "the device decides until the player has picked a language")
 	var world := title.world
-	click(title._language.get_global_rect().get_center())
+	click(title._settings.get_global_rect().get_center())
 	await process_frame
-	check(sheet.visible and languages[0].is_visible_in_tree() and not main.get_node("%MenuBox").visible and main._option == 0, "the title screen opens the languages, with the one in use first")
+	check(sheet.visible and languages[0].is_visible_in_tree() and not main.get_node("%MenuBox").visible, "the settings on the title screen have the languages")
 	tap(KEY_ESCAPE)
 	await process_frame
 	check(not sheet.visible and Language.now() == "en", "Esc changes nothing")
-	main._show_languages()
+	main._show_settings()
 	tap(KEY_DOWN)
-	tap(KEY_ENTER)
+	tap(KEY_DOWN)
+	tap(KEY_RIGHT)
 	await process_frame
-	check(Language.now() == "pt" and not sheet.visible and title.visible and title.world == world, "the arrow keys and Enter pick Portuguese, and the title screen goes on")
+	check(Language.now() == "pt" and sheet.visible and title.visible and title.world == world, "the arrow keys pick Portuguese, and the page stays open")
 	check(title._play.small.ends_with(TranslationServer.translate(main.stages[main.stage].title)), "the button names the stage in the new language: %s" % title._play.small)
 	var saved := ConfigFile.new()
 	saved.load(main.records)
 	check(saved.get_value("game", "language", "") == "pt", "it is remembered")
-	main._show_languages()
-	check(main._option == 1, "and marked when the page opens again")
-	sheet.hide()
+	tap(KEY_RIGHT)
+	await process_frame
+	check(Language.now() == "pt", "right stops at the last language")
+	tap(KEY_ENTER)
+	await process_frame
+	check(Language.now() == "en" and sheet.visible, "Enter goes around")
+	click(languages[1].get_global_rect().get_center())
+	await process_frame
+	check(Language.now() == "pt" and sheet.visible, "a click picks one too")
+	tap(KEY_DOWN)
+	tap(KEY_ENTER)
+	await process_frame
+	check(not sheet.visible and main._titled, "Back leads to the title screen")
 
 	# everything has room in every language
 	for code: String in Language.ALL:
@@ -1150,7 +1190,7 @@ func _check_language(main: Control) -> void:
 				_check_controls(main, "%s %s stage %d" % [code, screen, i + 1])
 			play.open(Maze.parse("###########\n#S.*~+x=wE#\n###########"))
 			play.move("r")
-			for page: String in ["_ask_restart", "_show_help", "_show_audio", "_show_languages"]:
+			for page: String in ["_ask_restart", "_show_help", "_show_audio", "_show_settings"]:
 				main.call(page)
 				await process_frame
 				var paper: Rect2 = main.get_node("%HelpPaper").get_global_rect()

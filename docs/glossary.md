@@ -44,8 +44,8 @@ The owner decides on them. ([0032](decisions/0032-one-word-for-each-thing.md))
 | **Wall** | Blocks her. Looks like clouds, pines, a hedge, mushrooms or rock |
 | **Start** | Where she wakes up |
 | **Exit** | The goal of the stage. In texts for players too, not "door" ([0042](decisions/0042-the-exit-is-the-bifrost.md)) |
-| **Bifrost** | What the exit looks like: rainbow light that rises from a pool in old stones |
-| **Arch, dark portal, light portal** | The other looks of the exit. They are kept, but hidden |
+| **Light portal** | What the exit looks like: rings of light in white, blue and gold on the ground, under a thin beam ([0043](decisions/0043-the-exit-is-the-light-portal.md)) |
+| **Arch, dark portal, Bifrost** | The other looks of the exit. They are kept, but hidden |
 | **Water** | Blocks her, but she can see across. A swamp in the marsh, lava in the cave |
 | **Cliff** | Blocks her like water. She cannot fall in |
 | **Bridge** | Safe tiles over water or a cliff |
@@ -74,15 +74,16 @@ The owner decides on them. ([0032](decisions/0032-one-word-for-each-thing.md))
 | Term | Meaning |
 |---|---|
 | **Run** | One try at a stage, from the start to the exit or a restart |
-| **Undo** | Take back one step |
-| **Restart** | Begin again during a run. It asks first |
+| **Undo** | Take back one step. Put away for now ([0045](decisions/0045-undo-is-put-away.md)) |
+| **Restart** | Begin again during a run, from the pause menu. It asks first |
 | **Replay** | Play a finished stage again |
 | **Title screen** | The first screen, with the landscapes |
 | **Album** | Where stages are picked. Each one is a photo |
-| **Pause menu** | Resume, Guide, Audio, Quit |
+| **Pause menu** | Resume, Guide, Audio, Restart, Quit |
 | **Guide** | The explanations: the hint, the tiles and the controls |
-| **Audio** | The page with the volumes and switches of the music and the sound effects. The speaker on the title screen opens it too |
-| **Language** | The page to pick the language of the game. The globe on the title screen opens it |
+| **Audio** | The page of the pause menu with the volumes and switches of the music and the sound effects |
+| **Settings** | The page behind the gear on the title screen: the volumes and switches, and the language |
+| **Language** | The part of the settings where the player picks the language of the game |
 | **Hint** | The short text of a stage, shown before her first step |
 | **Guided tour** | The cards, arrows, hand and footprints that explain stages 1 and 2, where they take the place of the hint |
 | **Tip** | One thing the guided tour says and shows, until the player has done it |
@@ -135,6 +136,7 @@ What texts for players say in Portuguese. ([0041](decisions/0041-english-and-por
 | **Minimap** | Minimapa |
 | **Undo, Restart, Replay** | Desfazer, Recomeçar, Jogar de novo |
 | **Resume, Guide, Audio, Quit** | Retomar, Guia, Áudio, Sair |
+| **Settings, Language** | Configurações, Idioma |
 | **Sound effects** | Efeitos sonoros |
 
 ## How we work

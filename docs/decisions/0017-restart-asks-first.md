@@ -1,6 +1,6 @@
 # 0017: Restart asks first, and starts fresh
 
-- Status: Accepted
+- Status: Accepted, but Restart is in the pause menu and does not ask after losing since [0045](0045-undo-is-put-away.md)
 - Date: 2026-12-28
 
 ## Why
