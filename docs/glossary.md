@@ -104,7 +104,7 @@ The owner decides on them. ([0032](decisions/0032-one-word-for-each-thing.md))
 | **Dust** | What her feet kick up |
 | **Fog** | Drifts over the swamp, only for the look |
 | **Mist** | Hides the sides of a big map on a wide screen |
-| **Cloak** | What Alena wears, with its hood up |
+| **Cloak** | What Alena wears, with its hood up. Her **first clothes**, with a red bow and a scarf, are hidden |
 | **Song** | The one piece of music of the game: an old castle by candlelight |
 | **Arrangement** | How one world plays the song |
 | **Sound effects** | Everything that is heard and is not music: steps, bumps, shifts, taps. "Sounds" for short, but not in texts for players |

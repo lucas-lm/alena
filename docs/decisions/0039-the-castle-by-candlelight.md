@@ -18,7 +18,7 @@ The owner tried several songs on the playable page and chose one about an old ca
 
 ## Also considered
 
-- The first ideas, wilder than the old song: not what the owner was looking for.
+- The first ideas, wilder than the old song: not what the owner wanted.
 - The same castle fast, with an organ and a choir: the owner liked it, but it sounded like the music of a boss fight.
 - The castle at the pace of a walk, a road through fields and a dance on a market square. The reasons for not taking them were not recorded.
 

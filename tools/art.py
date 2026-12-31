@@ -621,7 +621,7 @@ def window(name, R):
 N = 44
 HAIR = ramp("5a4f9a", "8079c4", "a9a5e2", "cbc9f5", "ebe9ff"); RED, RED1, RED2 = "d8304a", "f2656f", "a01f3e"      # the red of the rift
 def alena_scarf(view="d", step=0, sway=0, blink=False):
-    """How she looked first, with a red bow and scarf. The game only shows it when it is started with --scarf."""
+    """In her first clothes, with a red bow and scarf. The game only shows them when it is started with --scarf."""
     p = Pic(N, N); i, j = p.x, p.y; put = p.put; s = sway
     def poly(*pts):
         im = Image.new("L", (N * 8, N * 8)); ImageDraw.Draw(im).polygon([(x * 8, y * 8) for x, y in pts], fill=255); return np.asarray(im.resize((N, N), Image.BOX)) > 127

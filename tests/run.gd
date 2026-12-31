@@ -952,7 +952,7 @@ func _check_tips(main: Control) -> void:
 ## The music follows her through the worlds without starting over, and every sound is there.
 func _check_sounds(main: Control) -> void:
 	check(Worlds.ALENA.resource_path == "res://art/alena.png" and load("res://art/alena_scarf.png").get_size() == Worlds.ALENA.get_size(),
-		"she wears her cloak, and her hidden first look fits in its place")
+		"she wears her cloak, and her hidden first clothes fit in its place")
 	var sound: Sound = main.get_node("%Sound")
 	var play: Play = main.get_node("%Play")
 	for stream: AudioStreamOggVorbis in Sound.MUSIC:

@@ -74,7 +74,7 @@ func _ready() -> void:
 	%Title.entered.connect(_sound.music)
 	add_child(_passage)
 	_load_volumes()
-	if "--scarf" in OS.get_cmdline_user_args():      # hidden: Alena as she looked first
+	if "--scarf" in OS.get_cmdline_user_args():      # hidden: Alena in her first clothes
 		Worlds.ALENA = load("res://art/alena_scarf.png")
 	if _first_stage() < 0:
 		show_title()
