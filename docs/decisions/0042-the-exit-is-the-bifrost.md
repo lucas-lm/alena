@@ -1,6 +1,6 @@
 # 0042: The exit is the Bifrost
 
-- Status: Accepted
+- Status: Accepted, but the exit is the light portal and the Bifrost is hidden since [0043](0043-the-exit-is-the-light-portal.md)
 - Date: 2026-12-31
 
 ## Why

@@ -1,6 +1,6 @@
 # 0041: The game speaks English and Portuguese
 
-- Status: Accepted
+- Status: Accepted, but the languages are on the page Settings, which stays open, since [0044](0044-settings-behind-a-gear.md)
 - Date: 2026-12-31
 
 ## Why

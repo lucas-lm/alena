@@ -622,6 +622,7 @@ def window(name, R):
 
 N = 44
 HAIR = ramp("5a4f9a", "8079c4", "a9a5e2", "cbc9f5", "ebe9ff"); RED, RED1, RED2 = "d8304a", "f2656f", "a01f3e"      # the red of the rift
+BLUE, BLUE1, BLUE2 = "2b2c5c", "50549a", "1a1a3c"      # midnight: her bow and scarf
 def alena(view="d", step=0, sway=0, blink=False):
     p = Pic(N, N); i, j = p.x, p.y; put = p.put; s = sway
     def poly(*pts):
@@ -638,8 +639,8 @@ def alena(view="d", step=0, sway=0, blink=False):
         L = (-(i - cx) * .5 - (j - 9) * .75) / 9; put(m, HAIR[2]); put(m & (L > .02), HAIR[3]); put(m & (L < -.75), HAIR[1]); put(m & (i > cx + 8), HAIR[1])
         put(m & (np.abs(np.hypot((i - cx) * .9, j - 17) - 10.4) < 1.1) & (j < 11) & (i < cx + 6), HAIR[4])
     def bow(x, y):
-        for sg in (-1, 1): put(poly((x, y), (x + sg * 4.6, y - 3), (x + sg * 4.6, y + 3)), RED if sg < 0 else RED2)
-        put(oval(x, y, 1.4, 1.4), RED1)
+        for sg in (-1, 1): put(poly((x, y), (x + sg * 4.6, y - 3), (x + sg * 4.6, y + 3)), BLUE if sg < 0 else BLUE2)
+        put(oval(x, y, 1.4, 1.4), BLUE1)
     if view == "u":       # from behind: mostly hair
         legs(); dress("7c57b8", "5f3f96", "472d78", (17, 25), (27, 25), (29, 30), (31.5, 38), (12.5, 38), (15, 30))
         for sg in (-1, 1): put(oval(22 + sg * 9, 33, 1.7, 1.6), "f7dccd")
@@ -653,7 +654,7 @@ def alena(view="d", step=0, sway=0, blink=False):
         legs(); dress("7c57b8", "5f3f96", "472d78", (18, 25), (26, 25), (28, 31), (30, 38), (15, 38), (17, 30))
         sw = {0: 0, 1: 3, 2: -3}[step]; put(poly((20, 26), (24.4, 26), (25 + sw, 32.5), (21 + sw, 33)), "8a63c6"); put((i >= 22 + sw) & (i < 25 + sw) & (j >= 32) & (j < 35), "f7dccd")
         f = oval(25.4, 18.4, 7.4, 7.4); put(f, "fde6d8"); put(f & (j > 23), "f2cdbd"); put(f & (j < 17), "efc7bd")
-        put(poly((17, 25), (29, 25), (29.6, 28), (26, 29.6), (18, 29.6), (16, 28)), RED); put((j == 25) & (i >= 18) & (i < 28), RED1); t = poly((17, 27), (20.4, 28), (14 - s + step % 2, 34), (10.4 - s, 32)); put(t, RED); put(t & (j > 31), RED2)
+        put(poly((17, 25), (29, 25), (29.6, 28), (26, 29.6), (18, 29.6), (16, 28)), BLUE); put((j == 25) & (i >= 18) & (i < 28), BLUE1); t = poly((17, 27), (20.4, 28), (14 - s + step % 2, 34), (10.4 - s, 32)); put(t, BLUE); put(t & (j > 31), BLUE2)
         x = 28
         if blink: put((i >= x) & (i < x + 3) & (j == 20), "5a3f6a")
         else: put((i >= x) & (i < x + 3) & (j >= 17) & (j < 22), "17616e"); put((i >= x) & (i < x + 3) & (j == 17), "2a1f45"); put((i >= x) & (i < x + 3) & (j >= 20) & (j < 22), "3fd0c0"); put((i == x) & (j >= 18) & (j < 20), "ffffff")
@@ -666,7 +667,7 @@ def alena(view="d", step=0, sway=0, blink=False):
         legs(); dress("7c57b8", "5f3f96", "472d78", (17, 25), (27, 25), (29, 30), (31.5, 38), (12.5, 38), (15, 30))
         for sg in (-1, 1): put(poly((22 + sg * 4.5, 26), (22 + sg * 7, 27), (22 + sg * 9.3, 32), (22 + sg * 6.6, 33.4)), "7c57b8" if sg < 0 else "472d78"); put(oval(22 + sg * 8.2, 33.6 - (step == (1 if sg > 0 else 2)), 1.7, 1.5), "f7dccd")
         f = oval(22, 18.6, 9.3, 7.6); put(f, "fde6d8"); put(f & (j > 23), "f2cdbd"); put(f & (j < 17), "efc7bd")
-        put(poly((15, 25), (29, 25), (30, 28), (26, 29.6), (18, 29.6), (14, 28)), RED); put((j == 25) & (i >= 16) & (i < 28), RED1); put((j == 28) & (i >= 16) & (i < 28), RED2); t = poly((25, 28), (29, 28), (30.5 + s, 34), (26.5 + s, 35)); put(t, RED); put(t & (i > 28), RED2)
+        put(poly((15, 25), (29, 25), (30, 28), (26, 29.6), (18, 29.6), (14, 28)), BLUE); put((j == 25) & (i >= 16) & (i < 28), BLUE1); put((j == 28) & (i >= 16) & (i < 28), BLUE2); t = poly((25, 28), (29, 28), (30.5 + s, 34), (26.5 + s, 35)); put(t, BLUE); put(t & (i > 28), BLUE2)
         for x in (16, 25):
             if blink: put((i >= x) & (i < x + 3) & (j == 20), "5a3f6a")
             else: put((i >= x) & (i < x + 3) & (j >= 17) & (j < 22), "17616e"); put((i >= x) & (i < x + 3) & (j == 17), "2a1f45"); put((i >= x) & (i < x + 3) & (j >= 20) & (j < 22), "3fd0c0"); put((i == x) & (j >= 18) & (j < 20), "ffffff"); put((i == x + 2) & (j == 21), "a5f5e0")
@@ -762,7 +763,7 @@ def icon():
     for x, y in ((8, 24), (22, 25), (14, 27)): put((i >= x) & (i < x + 2) & (j == y), "ffd27a")      # sparks of the lava
     world(18.5, "4fa866", "8fd482", "9a6b4a", "6f4838")
     world(12.5, "dcedf8", "ffffff", "7fa9cf", "5a7fb0")
-    col = dict(h=HAIR[2], H=HAIR[3], d=HAIR[1], f="fde6d8", e="17616e", b="f7a8a8", R=RED, r=RED2, p="7c57b8", P="5f3f96", k="4a2f45")
+    col = dict(h=HAIR[2], H=HAIR[3], d=HAIR[1], f="fde6d8", e="17616e", b="f7a8a8", R="5d64b4", r="3f4388", p="7c57b8", P="5f3f96", k="4a2f45")      # midnight, but lighter: the sky behind her is dark
     dots = [(11 + x, 2 + y, col[c]) for y, row in enumerate(ICON_GIRL) for x, c in enumerate(row) if c != "."]
     her = np.zeros((32, 32), bool)
     for x, y, _ in dots: her[y, x] = True

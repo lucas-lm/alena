@@ -61,9 +61,6 @@ msgstr "Menu (Esc)"
 msgid "Undo (Z)"
 msgstr "Desfazer (Z)"
 
-msgid "Restart (R)"
-msgstr "Recomeçar (R)"
-
 # in the empty place of a shift button, when she is in the top or the bottom world
 msgid "Top"
 msgstr "Topo"
@@ -192,6 +189,9 @@ msgstr "Você vai perder o progresso nesta fase.\nTem certeza?"
 msgid "Keep playing"
 msgstr "Continuar jogando"
 
+msgid "Settings"
+msgstr "Configurações"
+
 msgid "Music"
 msgstr "Música"
 
@@ -207,8 +207,11 @@ msgstr "Toque em um botão redondo para trocar de mundo. Segure para só olhar: 
 msgid "Tap a minimap to see that world."
 msgstr "Toque em um minimapa para ver aquele mundo."
 
-msgid "At the top right are Undo, one step at a time, and Restart."
-msgstr "No canto superior direito ficam Desfazer, um passo por vez, e Recomeçar."
+msgid "At the top right is Undo, one step at a time."
+msgstr "No canto superior direito fica Desfazer, um passo por vez."
+
+msgid "Restart is in the menu."
+msgstr "Recomeçar fica no menu."
 
 msgid "Arrows or WASD walk, hold to keep going."
 msgstr "Setas ou WASD para andar; segure para continuar."
@@ -216,8 +219,11 @@ msgstr "Setas ou WASD para andar; segure para continuar."
 msgid "E shifts to the world above, Q to the one below; hold a round button to only look."
 msgstr "E troca para o mundo de cima, Q para o de baixo; segure um botão redondo para só olhar."
 
-msgid "Z undoes, R restarts. Or click where to go."
-msgstr "Z desfaz, R recomeça. Ou clique aonde quer ir."
+msgid "Z undoes."
+msgstr "Z desfaz."
+
+msgid "R restarts. Or click where to go."
+msgstr "R recomeça. Ou clique aonde quer ir."
 
 # ---- Worlds and tiles ----
 

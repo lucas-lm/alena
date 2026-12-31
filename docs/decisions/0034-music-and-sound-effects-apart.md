@@ -1,6 +1,6 @@
 # 0034: Music and sound effects each have a volume and a switch
 
-- Status: Accepted
+- Status: Accepted, but on the title screen a gear opens the volumes and not a speaker since [0044](0044-settings-behind-a-gear.md)
 - Date: 2026-12-30
 
 ## Why

@@ -85,7 +85,7 @@ var loading = (function () {
 		land: 'res://art/title/garden.png',
 		name: 'res://art/title/name.png',
 		her: 'res://art/alena.png',
-		exits: 'res://art/exit_bifrost.png',
+		exits: 'res://art/exit_light.png',
 		things: 'res://art/things.png',
 	};
 	// from: the row in the picture; tall: how many; under: how far they reach below the horizon
@@ -170,7 +170,7 @@ var loading = (function () {
 		const over = horizon * 2 - 70;
 		const dot = x > 560 && over > 330 ? 3 : 2;
 		const name = [156 * dot, 70 * dot];
-		const top = low ? 8 : Math.max((over - name[1]) * 0.36, x < name[0] + 220 ? 58 : 16);
+		const top = low ? 8 : Math.max((over - name[1]) * 0.36, x < name[0] + 120 ? 58 : 16);
 		return { scale: scale, x: x, y: y, bar: bar, horizon: horizon, name: [Math.round((x - name[0]) / 2), Math.round(top), name[0], name[1]] };
 	}
 

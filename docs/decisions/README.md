@@ -12,7 +12,7 @@ Each file here is one decision about Alena, whether about the game, its look or 
 | [0005](0005-full-screen-world.md) | The world fills the screen, the controls float over it | Accepted |
 | [0006](0006-a-smooth-shift.md) | The shift is one smooth opening | Accepted |
 | [0007](0007-stages-in-a-photo-album.md) | The stages are photos in an album | Accepted, changed in part by 0031 |
-| [0008](0008-a-short-pause-menu.md) | A short pause menu, with the guide on its own page | Accepted, changed in part by 0009 and 0034 |
+| [0008](0008-a-short-pause-menu.md) | A short pause menu, with the guide on its own page | Accepted, changed in part by 0009, 0034 and 0045 |
 | [0009](0009-stages-only-from-the-title-screen.md) | Stages are picked only from the title screen | Accepted, changed in part by 0018 |
 | [0010](0010-landscapes-on-the-title-screen.md) | The title screen shows the worlds as landscapes | Accepted |
 | [0011](0011-github-pages-first.md) | The game is on GitHub Pages first | Accepted |
@@ -21,7 +21,7 @@ Each file here is one decision about Alena, whether about the game, its look or 
 | [0014](0014-the-worlds-look-like-a-stack.md) | The worlds look like a stack, and stage 2 teaches it | Accepted |
 | [0015](0015-real-mazes-before-the-hazards.md) | Real mazes before the hazards | Accepted |
 | [0016](0016-start-again-with-five-stages.md) | Start again with five stages | Accepted |
-| [0017](0017-restart-asks-first.md) | Restart asks first, and starts fresh | Accepted |
+| [0017](0017-restart-asks-first.md) | Restart asks first, and starts fresh | Accepted, changed in part by 0045 |
 | [0018](0018-an-ending-of-its-own.md) | An ending of its own | Accepted |
 | [0019](0019-worlds-painted-from-the-map.md) | The worlds are painted from the map, each at its own hour | Accepted |
 | [0020](0020-no-space-key.md) | Space is not a control | Accepted, changed in part by 0021 |
@@ -38,15 +38,19 @@ Each file here is one decision about Alena, whether about the game, its look or 
 | [0031](0031-no-stage-builder-in-the-game.md) | No stage builder in the game | Accepted |
 | [0032](0032-one-word-for-each-thing.md) | One word for each thing | Accepted, changed in part by 0042 |
 | [0033](0033-a-guided-tour-in-the-first-stages.md) | A guided tour in the first stages | Accepted, for stages 1 and 2 |
-| [0034](0034-music-and-sound-effects-apart.md) | Music and sound effects each have a volume and a switch | Accepted |
+| [0034](0034-music-and-sound-effects-apart.md) | Music and sound effects each have a volume and a switch | Accepted, changed in part by 0044 |
 | [0035](0035-everything-moves-softly.md) | Everything moves softly | Accepted, changed in part by 0042 |
 | [0036](0036-the-rift-opens-tile-by-tile.md) | The rift opens tile by tile | Accepted, changed in part by 0037 and 0042 |
 | [0037](0037-big-maps-hide-nothing.md) | Big maps hide nothing | Accepted |
-| [0038](0038-alena-keeps-her-first-clothes.md) | Alena keeps her first clothes, and a dark cloak is hidden | Accepted |
+| [0038](0038-alena-keeps-her-first-clothes.md) | Alena keeps her first clothes, and a dark cloak is hidden | Accepted, changed in part by 0046 |
 | [0039](0039-the-castle-by-candlelight.md) | The song is a castle by candlelight | Accepted |
-| [0040](0040-the-game-icon-is-the-stack.md) | The game icon is Alena on the stack of worlds | Accepted |
-| [0041](0041-english-and-portuguese.md) | The game speaks English and Portuguese | Accepted |
-| [0042](0042-the-exit-is-the-bifrost.md) | The exit is the Bifrost | Accepted |
+| [0040](0040-the-game-icon-is-the-stack.md) | The game icon is Alena on the stack of worlds | Accepted, changed in part by 0046 |
+| [0041](0041-english-and-portuguese.md) | The game speaks English and Portuguese | Accepted, changed in part by 0044 |
+| [0042](0042-the-exit-is-the-bifrost.md) | The exit is the Bifrost | Accepted, changed in part by 0043 |
+| [0043](0043-the-exit-is-the-light-portal.md) | The exit is the light portal | Accepted |
+| [0044](0044-settings-behind-a-gear.md) | Settings behind a gear on the title screen | Accepted |
+| [0045](0045-undo-is-put-away.md) | Undo is put away, and Restart is in the pause menu | Accepted |
+| [0046](0046-a-midnight-bow-and-scarf.md) | Her bow and scarf are midnight blue | Accepted |
 
 ## When to write one
 

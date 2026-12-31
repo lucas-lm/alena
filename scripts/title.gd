@@ -6,8 +6,7 @@ extends Control
 
 signal play_pressed
 signal stages_pressed
-signal sound_pressed
-signal language_pressed
+signal settings_pressed
 signal home_pressed
 signal about_pressed
 signal entered(world: int)       ## the ending comes to another world, or the title screen opens in the garden
@@ -40,8 +39,7 @@ var _air := Air.new()
 var _front := Control.new()      ## Alena and the name
 var _play := IconButton.new()
 var _stages := IconButton.new()
-var _sound := IconButton.new()
-var _language := IconButton.new()
+var _settings := IconButton.new()
 var _home := IconButton.new()
 var _about := IconButton.new()
 
@@ -67,12 +65,12 @@ func _ready() -> void:
 	_stages.words = "Stages"
 	_about.picture = "about"
 	_about.tooltip_text = "Credits"
-	_language.picture = "language"
-	_language.tooltip_text = "Language"
+	_settings.picture = "settings"
+	_settings.tooltip_text = "Settings"
 	_home.strong = true
 	_home.raised = true
 	_home.words = "Back to title"
-	for b: Array in [[_play, play_pressed], [_stages, stages_pressed], [_sound, sound_pressed], [_language, language_pressed], [_home, home_pressed], [_about, about_pressed]]:
+	for b: Array in [[_play, play_pressed], [_stages, stages_pressed], [_settings, settings_pressed], [_home, home_pressed], [_about, about_pressed]]:
 		b[0].pressed.connect(b[1].emit)
 		add_child(b[0])
 	resized.connect(_layout)
@@ -98,7 +96,7 @@ func end(result: String) -> void:
 
 func _begin(ending: bool, wait: float) -> void:
 	_ending = ending
-	for b: IconButton in [_play, _stages, _sound, _language, _about]:
+	for b: IconButton in [_play, _stages, _settings, _about]:
 		b.visible = not ending
 	_home.visible = ending
 	_wait = wait
@@ -109,12 +107,6 @@ func _begin(ending: bool, wait: float) -> void:
 	entered.emit(START)
 	show()
 	_layout()
-
-
-## any: music or sounds can be heard.
-func set_sound(any: bool) -> void:
-	_sound.picture = "sound" if any else "quiet"
-	_sound.tooltip_text = "Audio"
 
 
 ## Opens the rift to the next world of the round.
@@ -174,10 +166,8 @@ func _layout() -> void:
 	_play.size = Vector2(row, big)
 	_home.position = Vector2((size.x - row) / 2, _play.position.y).round()
 	_home.size = _play.size
-	_sound.position = Vector2(size.x - 54, 10)
-	_sound.size = Vector2(44, 44)
-	_language.position = _sound.position - Vector2(50, 0)
-	_language.size = _sound.size
+	_settings.position = Vector2(size.x - 54, 10)
+	_settings.size = Vector2(44, 44)
 	_about.position = Vector2(10, 10)
 	_about.size = Vector2(44, 44)
 
@@ -191,7 +181,7 @@ func _layout() -> void:
 	var over := her_box().position.y
 	var dot := 3.0 if size.x > 560 and over > 330 else 2.0
 	var box := Vector2(NAME.get_size()) * dot
-	var top := 8.0 if low else maxf((over - box.y) * 0.36, 58.0 if size.x < box.x + 220 else 16.0)
+	var top := 8.0 if low else maxf((over - box.y) * 0.36, 58.0 if size.x < box.x + 120 else 16.0)
 	_name_box = Rect2(Vector2((size.x - box.x) / 2, top).round(), box)
 	if _ending:
 		box = Vector2(366, 122) * (1.4 if dot == 3.0 else 1.0)
