@@ -78,7 +78,7 @@ func look(z: int) -> void:
 	if maze.big():
 		far = not (far and view == z)
 		view = z if far else now.pos.z
-		note = "The whole map. Tap to go back." if far else ""
+		note = tr("The whole map. Tap to go back.") if far else ""
 	else:
 		view = now.pos.z if view == z else z
 	changed.emit()
@@ -200,7 +200,7 @@ func walk_to(cell: Vector2i) -> void:
 			line.append(n)
 		i += 1
 	if not paths.has(cell):
-		note = "That way is blocked here." if Rules.solid(target) else "No safe path there in this world."
+		note = tr("That way is blocked here.") if Rules.solid(target) else tr("No safe path there in this world.")
 		changed.emit()
 		return
 	var path: String = paths[cell]
@@ -224,16 +224,16 @@ func _safe(tile: String) -> bool:
 func describe(z: int) -> String:
 	var p := Vector3i(now.pos.x, now.pos.y, z)
 	if not maze.has(p):
-		return "No world there"
+		return tr("No world there")
 	var c := maze.at(p)
 	if c == "#":
-		return "Blocked by %s" % Worlds.ALL[maze.worlds[z]].block
+		return tr("Blocked by %s" % Worlds.ALL[maze.worlds[z]].block)      # translated as a whole, because other languages change the words between
 	if c == "w":
-		return "Blocked by %s" % Worlds.ALL[maze.worlds[z]].river
+		return tr("Blocked by %s" % Worlds.ALL[maze.worlds[z]].river)
 	if c == "v":
-		return "Blocked by a cliff"
+		return tr("Blocked by a cliff")
 	if c == "x":
-		return "Spikes, %s" % ("up" if Rules.spikes_up(now.steps) else "down")
+		return tr("Spikes, up") if Rules.spikes_up(now.steps) else tr("Spikes, down")
 	if c in ".S=":
-		return "Clear"
-	return Worlds.TILES[c][0]
+		return tr("Clear")
+	return tr(Worlds.TILES[c][0])

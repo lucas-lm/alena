@@ -1,0 +1,441 @@
+# Portuguese, with the words of Brazil. One entry for each text: msgid is the English one, exactly as in the code or the stage.
+# The tests tell which texts are missing here, and which are not used any more.
+# The words for the things in the game are in docs/glossary.md.
+msgid ""
+msgstr ""
+"Language: pt\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+# ---- Title screen, album, ending ----
+
+msgid "Play"
+msgstr "Jogar"
+
+msgid "Continue"
+msgstr "Continuar"
+
+msgid "Stages"
+msgstr "Fases"
+
+msgid "Credits"
+msgstr "Créditos"
+
+msgid "Audio"
+msgstr "Áudio"
+
+msgid "Language"
+msgstr "Idioma"
+
+msgid "Back (Esc)"
+msgstr "Voltar (Esc)"
+
+msgid "%d of %d finished"
+msgstr "%d de %d concluídas"
+
+msgid "Out of every maze"
+msgstr "Fim dos labirintos"
+
+msgid "Thank you for playing!"
+msgstr "Obrigado por jogar!"
+
+msgid "Back to title"
+msgstr "Voltar ao início"
+
+# ---- During a stage ----
+
+msgid "%d step"
+msgid_plural "%d steps"
+msgstr[0] "%d passo"
+msgstr[1] "%d passos"
+
+msgid "Poison: %d step left"
+msgid_plural "Poison: %d steps left"
+msgstr[0] "Veneno: resta %d passo"
+msgstr[1] "Veneno: restam %d passos"
+
+msgid "Menu (Esc)"
+msgstr "Menu (Esc)"
+
+msgid "Undo (Z)"
+msgstr "Desfazer (Z)"
+
+msgid "Restart (R)"
+msgstr "Recomeçar (R)"
+
+# in the empty place of a shift button, when she is in the top or the bottom world
+msgid "Top"
+msgstr "Topo"
+
+msgid "Bottom"
+msgstr "Fundo"
+
+msgid "The whole map. Tap to go back."
+msgstr "O mapa inteiro. Toque para voltar."
+
+msgid "That way is blocked here."
+msgstr "O caminho está bloqueado aqui."
+
+msgid "No safe path there in this world."
+msgstr "Não há caminho seguro até lá neste mundo."
+
+msgid "Alena is here"
+msgstr "Alena está aqui"
+
+msgid "Just looking"
+msgstr "Só olhando"
+
+msgid "Too far to shift"
+msgstr "Longe demais para trocar"
+
+msgid "No world there"
+msgstr "Não há mundo ali"
+
+msgid "Clear"
+msgstr "Livre"
+
+msgid "Spikes, up"
+msgstr "Espinhos, para cima"
+
+msgid "Spikes, down"
+msgstr "Espinhos, para baixo"
+
+msgid "Blocked by a cliff"
+msgstr "Bloqueado por um penhasco"
+
+msgid "Blocked by a cloud"
+msgstr "Bloqueado por uma nuvem"
+
+msgid "Blocked by a snowy pine"
+msgstr "Bloqueado por um pinheiro nevado"
+
+msgid "Blocked by a hedge"
+msgstr "Bloqueado por uma cerca-viva"
+
+msgid "Blocked by a mushroom"
+msgstr "Bloqueado por um cogumelo"
+
+msgid "Blocked by rock"
+msgstr "Bloqueado por rocha"
+
+msgid "Blocked by the open sky"
+msgstr "Bloqueado pelo céu aberto"
+
+msgid "Blocked by icy water"
+msgstr "Bloqueado por água gelada"
+
+msgid "Blocked by the river"
+msgstr "Bloqueado pelo rio"
+
+msgid "Blocked by the swamp"
+msgstr "Bloqueado pelo brejo"
+
+msgid "Blocked by lava"
+msgstr "Bloqueado por lava"
+
+# ---- When a run is over ----
+
+msgid "Out of the maze"
+msgstr "Fora do labirinto"
+
+msgid "%d steps, the shortest way there is."
+msgstr "%d passos, o caminho mais curto que existe."
+
+msgid "%d steps. The shortest way takes %d."
+msgstr "%d passos. O caminho mais curto tem %d."
+
+msgid "Next stage"
+msgstr "Próxima fase"
+
+msgid "Replay"
+msgstr "Jogar de novo"
+
+msgid "The poison won"
+msgstr "O veneno venceu"
+
+msgid "Ouch, spikes"
+msgstr "Ai, espinhos"
+
+msgid "Undo as far back as you like."
+msgstr "Desfaça quantos passos quiser."
+
+msgid "Undo"
+msgstr "Desfazer"
+
+msgid "Restart"
+msgstr "Recomeçar"
+
+msgid "Quit"
+msgstr "Sair"
+
+# ---- The pause menu and its pages ----
+
+msgid "Paused"
+msgstr "Pausa"
+
+msgid "Resume"
+msgstr "Retomar"
+
+msgid "Guide"
+msgstr "Guia"
+
+msgid "Back"
+msgstr "Voltar"
+
+msgid "Restart?"
+msgstr "Recomeçar?"
+
+msgid "You will lose your progress in this stage.\nAre you sure?"
+msgstr "Você vai perder o progresso nesta fase.\nTem certeza?"
+
+msgid "Keep playing"
+msgstr "Continuar jogando"
+
+msgid "Music"
+msgstr "Música"
+
+msgid "Sound effects"
+msgstr "Efeitos sonoros"
+
+msgid "Swipe to walk. Keep your finger down to go on, and slide it to turn. Or use the arrows, or tap a tile."
+msgstr "Deslize o dedo para andar. Mantenha o dedo na tela para continuar e mude a direção para virar. Ou use as setas, ou toque em um quadrado."
+
+msgid "Tap a round button to shift. Hold it to only look: let go, and you are back."
+msgstr "Toque em um botão redondo para trocar de mundo. Segure para só olhar: ao soltar, você volta."
+
+msgid "Tap a minimap to see that world."
+msgstr "Toque em um minimapa para ver aquele mundo."
+
+msgid "At the top right are Undo, one step at a time, and Restart."
+msgstr "No canto superior direito ficam Desfazer, um passo por vez, e Recomeçar."
+
+msgid "Arrows or WASD walk, hold to keep going."
+msgstr "Setas ou WASD para andar; segure para continuar."
+
+msgid "E shifts to the world above, Q to the one below; hold a round button to only look."
+msgstr "E troca para o mundo de cima, Q para o de baixo; segure um botão redondo para só olhar."
+
+msgid "Z undoes, R restarts. Or click where to go."
+msgstr "Z desfaz, R recomeça. Ou clique aonde quer ir."
+
+# ---- Worlds and tiles ----
+
+msgid "Sky"
+msgstr "Céu"
+
+msgid "Frost"
+msgstr "Neve"
+
+msgid "Garden"
+msgstr "Jardim"
+
+msgid "Marsh"
+msgstr "Pântano"
+
+msgid "Cave"
+msgstr "Caverna"
+
+msgid "Floor"
+msgstr "Chão"
+
+msgid "Safe to walk on."
+msgstr "Seguro para andar."
+
+msgid "Wall"
+msgstr "Parede"
+
+msgid "Blocks walking and shifting. Every world has its own kind."
+msgstr "Não dá para andar nem trocar de mundo ali. Cada mundo tem a sua."
+
+msgid "Start"
+msgstr "Início"
+
+msgid "Where Alena wakes up."
+msgstr "Onde Alena acorda."
+
+msgid "Exit"
+msgstr "Saída"
+
+msgid "Reach it to finish the stage."
+msgstr "Chegue até ela para concluir a fase."
+
+msgid "Ice"
+msgstr "Gelo"
+
+msgid "You slide until something stops you. A slide counts as one step."
+msgstr "Você desliza até alguma coisa parar o movimento. Um deslize conta como um passo."
+
+msgid "Poison"
+msgstr "Veneno"
+
+msgid "You have 6 steps to find a herb or the exit."
+msgstr "Você tem 6 passos para achar uma erva ou a saída."
+
+msgid "Herb"
+msgstr "Erva"
+
+msgid "Cures poison. It grows back, so use it as often as you like."
+msgstr "Cura o veneno. Ela cresce de novo, então use quantas vezes quiser."
+
+msgid "Spikes"
+msgstr "Espinhos"
+
+msgid "Down for two steps, up for one. White tips mean they rise next. They stay down while you stand on them."
+msgstr "Dois passos para baixo, um para cima. Pontas brancas avisam que vão subir. Ficam abaixados enquanto você está em cima deles."
+
+msgid "Water"
+msgstr "Água"
+
+msgid "A river, a swamp or lava. It blocks walking and shifting. Look for a bridge."
+msgstr "Um rio, um brejo ou lava. Não dá para andar nem trocar de mundo ali. Procure uma ponte."
+
+msgid "Cliff"
+msgstr "Penhasco"
+
+msgid "Too deep to climb down. It blocks walking and shifting. Look for a bridge."
+msgstr "Fundo demais para descer. Não dá para andar nem trocar de mundo ali. Procure uma ponte."
+
+msgid "Bridge"
+msgstr "Ponte"
+
+msgid "Safe to walk on. Where it is broken, the world above or below may have the next piece. Over lava it is a ridge of rock."
+msgstr "Segura para andar. Onde está quebrada, o mundo de cima ou de baixo pode ter o próximo pedaço. Sobre a lava, é uma crista de rocha."
+
+# ---- The guided tour: big words, which have to stay short, and a line below them ----
+
+msgid "Reach the door"
+msgstr "Chegue à porta"
+
+msgid "Slide a finger to walk, or use the arrows."
+msgstr "Deslize o dedo para andar, ou use as setas."
+
+msgid "Use the arrow keys or WASD, or click a tile."
+msgstr "Use as setas do teclado ou WASD, ou clique em um quadrado."
+
+msgid "Swap the world"
+msgstr "Troque de mundo"
+
+msgid "Tap to get past the hedge."
+msgstr "Toque para passar pela cerca-viva."
+
+msgid "The hedge is in the way."
+msgstr "A cerca-viva está no caminho."
+
+msgid "Blocked here"
+msgstr "Bloqueado aqui"
+
+msgid "The red cross shows it. Try another spot."
+msgstr "O X vermelho avisa. Tente em outro lugar."
+
+msgid "Walk past the hedge"
+msgstr "Passe pela cerca-viva"
+
+msgid "It is not in this world."
+msgstr "Ela não existe neste mundo."
+
+msgid "Now shift back"
+msgstr "Agora troque de volta"
+
+msgid "Tap once more. The door is in the garden."
+msgstr "Toque mais uma vez. A porta está no jardim."
+
+msgid "The door is in the garden."
+msgstr "A porta está no jardim."
+
+msgid "A stack of worlds"
+msgstr "Uma pilha de mundos"
+
+msgid "No way out here. Tap to go one down."
+msgstr "Não há saída aqui. Toque para descer um."
+
+msgid "No way out here. Go one down."
+msgstr "Não há saída aqui. Desça um."
+
+msgid "No skipping worlds"
+msgstr "Sem pular mundos"
+
+msgid "She goes one up or one down at a time."
+msgstr "Ela sobe ou desce um de cada vez."
+
+msgid "Just a short tap"
+msgstr "Só um toque rápido"
+
+msgid "Just a short click"
+msgstr "Só um clique rápido"
+
+msgid "Holding the button only looks."
+msgstr "Segurar o botão é só para olhar."
+
+# ---- Stages: the title and the hint of each one ----
+
+msgid "Behind the hedge"
+msgstr "Atrás da cerca-viva"
+
+msgid "Reach the glowing door, the way out of the maze. Walking is not enough: tap the round button to swap the world around you."
+msgstr "Chegue à porta brilhante, a saída do labirinto. Andar não basta: toque no botão redondo para trocar o mundo ao seu redor."
+
+msgid "One by one"
+msgstr "Um por um"
+
+msgid "Trapped! But the worlds lie on top of each other, and you can shift to the one right above or below."
+msgstr "Sem saída! Mas os mundos ficam um em cima do outro, e você pode trocar para o que está logo acima ou abaixo."
+
+msgid "The long way"
+msgstr "O caminho longo"
+
+msgid "The door is just behind the hedge, but the way there is long. Hold a round button to look before you shift."
+msgstr "A porta está logo atrás da cerca-viva, mas o caminho até lá é longo. Segure um botão redondo para olhar antes de trocar."
+
+msgid "All the way down"
+msgstr "Até o fundo"
+
+msgid "A new world: the marsh. The door is down in the cave, at the very bottom. Tap a minimap to look for it."
+msgstr "Um mundo novo: o pântano. A porta está na caverna, lá no fundo. Toque em um minimapa para procurar por ela."
+
+msgid "Out of sight"
+msgstr "Fora de vista"
+
+msgid "This maze is bigger than the screen. Tap a minimap to see a whole world, and find the door."
+msgstr "Este labirinto é maior que a tela. Toque em um minimapa para ver um mundo inteiro e achar a porta."
+
+msgid "The broken bridge"
+msgstr "A ponte quebrada"
+
+msgid "Water and cliffs cut through all four worlds. Where a bridge ends, hold a round button to look for its next piece above or below."
+msgstr "Água e penhascos cortam os quatro mundos. Onde uma ponte termina, segure um botão redondo para procurar o próximo pedaço acima ou abaixo."
+
+# ---- Credits. The licences themselves stay in English ----
+
+msgid "Game"
+msgstr "Jogo"
+
+msgid "Art, music and sounds"
+msgstr "Arte, música e sons"
+
+msgid "Made for this game"
+msgstr "Feitos para este jogo"
+
+msgid "Engine"
+msgstr "Motor"
+
+msgid "Fonts"
+msgstr "Fontes"
+
+msgid "Pixelify Sans, by the Pixelify Sans Project Authors\nAtkinson Hyperlegible, by the Braille Institute"
+msgstr "Pixelify Sans, dos autores do projeto Pixelify Sans\nAtkinson Hyperlegible, do Braille Institute"
+
+msgid "Thank you for playing."
+msgstr "Obrigado por jogar."
+
+msgid "Licences"
+msgstr "Licenças"
+
+msgid "Alena is made with free software and fonts. These are their licences."
+msgstr "Alena é feito com software e fontes livres. Estas são as licenças, em inglês."
+
+msgid "Inside Godot Engine"
+msgstr "Dentro da Godot Engine"
+
+msgid "Godot itself uses these. Their licences are below."
+msgstr "A própria Godot usa estes projetos. As licenças deles estão abaixo."

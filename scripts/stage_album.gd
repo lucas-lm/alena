@@ -237,8 +237,8 @@ func _draw() -> void:
 
 func _draw_bar() -> void:
 	var font := get_theme_font("font", "Button")
-	_bar.draw_string(font, Vector2(0, 32), "Stages", HORIZONTAL_ALIGNMENT_CENTER, size.x, 26, INK)
-	_bar.draw_string(get_theme_font("font", "Label"), Vector2(0, 52), "%d of %d finished" % [_done.count(true), _names.size()], HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, SOFT)
+	_bar.draw_string(font, Vector2(0, 32), tr("Stages"), HORIZONTAL_ALIGNMENT_CENTER, size.x, 26, INK)
+	_bar.draw_string(get_theme_font("font", "Label"), Vector2(0, 52), tr("%d of %d finished") % [_done.count(true), _names.size()], HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, SOFT)
 
 
 func _draw_card(n: int) -> void:
@@ -258,7 +258,7 @@ func _draw_card(n: int) -> void:
 	for k in 7:
 		b.draw_rect(Rect2(tape.position + Vector2(-1 if k % 2 else 0, k * 2), Vector2(1, 2)), Color(TAPE[n % TAPE.size()], 0.92))
 		b.draw_rect(Rect2(tape.position + Vector2(38, k * 2), Vector2(1 if k % 2 else 0, 2)), Color(TAPE[n % TAPE.size()], 0.92))
-	b.draw_string(font, name_at, _names[n], HORIZONTAL_ALIGNMENT_CENTER, b.size.x + GAP, small, INK)
+	b.draw_string(font, name_at, tr(_names[n]), HORIZONTAL_ALIGNMENT_CENTER, b.size.x + GAP, small, INK)
 
 
 func _draw_photo(p: Control, n: int) -> void:

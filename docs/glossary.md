@@ -80,6 +80,7 @@ The owner decides on them. ([0032](decisions/0032-one-word-for-each-thing.md))
 | **Pause menu** | Resume, Guide, Audio, Quit |
 | **Guide** | The explanations: the hint, the tiles and the controls |
 | **Audio** | The page with the volumes and switches of the music and the sound effects. The speaker on the title screen opens it too |
+| **Language** | The page to pick the language of the game. The globe on the title screen opens it |
 | **Hint** | The short text of a stage, shown before her first step |
 | **Guided tour** | The cards, arrows, hand and footprints that explain stages 1 and 2, where they take the place of the hint |
 | **Tip** | One thing the guided tour says and shows, until the player has done it |
@@ -108,6 +109,30 @@ The owner decides on them. ([0032](decisions/0032-one-word-for-each-thing.md))
 | **Song** | The one piece of music of the game: an old castle by candlelight |
 | **Arrangement** | How one world plays the song |
 | **Sound effects** | Everything that is heard and is not music: steps, bumps, shifts, taps. "Sounds" for short, but not in texts for players |
+
+## In Portuguese
+
+What texts for players say in Portuguese. ([0040](decisions/0040-english-and-portuguese.md), proposed: the owner has not looked at these words yet.)
+
+| Term | In Portuguese |
+|---|---|
+| **Stage** | Fase |
+| **Maze** | Labirinto |
+| **World** | Mundo: céu, neve, jardim, pântano, caverna |
+| **Tile** | Quadrado |
+| **Shift** | Trocar de mundo |
+| **Step** | Passo |
+| **Exit, glowing door** | Saída, porta brilhante |
+| **Hedge** | Cerca-viva |
+| **Swamp** | Brejo. "Pântano" is the marsh, the world |
+| **Cliff** | Penhasco |
+| **Bridge, ridge** | Ponte, crista de rocha |
+| **Ice, poison, herb, spikes** | Gelo, veneno, erva, espinhos |
+| **Round button** | Botão redondo |
+| **Minimap** | Minimapa |
+| **Undo, Restart, Replay** | Desfazer, Recomeçar, Jogar de novo |
+| **Resume, Guide, Audio, Quit** | Retomar, Guia, Áudio, Sair |
+| **Sound effects** | Efeitos sonoros |
 
 ## How we work
 
