@@ -138,9 +138,13 @@ func _choose_exits() -> void:
 		show_name.call()
 		_board.refresh())
 	%Hud.add_child(next)
-	var place := func() -> void: next.position = Vector2(size.x - EDGE - next.size.x, %Restart.position.y + BUTTON + 6)
+	var place := func() -> void:      # below Restart, and beside Undo where the hint is below it
+		if size.x < 500:
+			next.position = Vector2(size.x - EDGE - next.size.x, %Restart.position.y + BUTTON + 6)
+		else:
+			next.position = Vector2(%Undo.position.x - 6 - next.size.x, %Undo.position.y)
 	next.resized.connect(place)
-	%Restart.item_rect_changed.connect(place)
+	%Undo.item_rect_changed.connect(place)
 	show_name.call()
 
 
