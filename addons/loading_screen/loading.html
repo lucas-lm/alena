@@ -85,7 +85,7 @@ var loading = (function () {
 		land: 'res://art/title/garden.png',
 		name: 'res://art/title/name.png',
 		her: 'res://art/alena.png',
-		doors: 'res://art/doors.png',
+		exits: 'res://art/exit_bifrost.png',
 		things: 'res://art/things.png',
 	};
 	// from: the row in the picture; tall: how many; under: how far they reach below the horizon
@@ -194,7 +194,7 @@ var loading = (function () {
 			}
 		}
 		pen.drawImage(ART.things, 0, 120, 32, 40, middle - 70, horizon - 30, 32, 40);
-		pen.drawImage(ART.doors, 88, 0, 44, 54, middle + 32, horizon - 44, 44, 54);
+		pen.drawImage(ART.exits, 88, 0, 44, 54, middle + 32, horizon - 44, 44, 54);
 		pen.fillStyle = 'rgba(26, 13, 38, 0.2)';
 		for (let i = 0; i < 3; i++) {
 			pen.fillRect(middle - 8 - i * 2, horizon + 5 + i, 16 + i * 4, 5 - i * 2);

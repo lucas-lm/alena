@@ -10,7 +10,7 @@ Open Godot, choose Import, pick `project.godot`, then press F5.
 
 ## How to play
 
-Reach the glowing door. A stage has one to five worlds stacked on top of each other, all the same size.
+Reach the glowing exit. A stage has one to five worlds stacked on top of each other, all the same size.
 Alena walks in four directions, or **shifts**: she stays on her spot and the world above or below replaces the one around her.
 She can only shift to a neighbouring world, and only if that spot is open there.
 
@@ -74,10 +74,11 @@ Tap a minimap to see its whole world.
 - **Art:** repaint the files in `art/` in any pixel editor. Keep their size.
   `worlds/` has one picture for each world: four textures that repeat (ground, its edge, the top and the front of the walls), then
   the things that stand among the walls, then the landmark, the pieces of a bridge and the water. `doors.png` and `windows.png` have one door and one window for the
-  shift buttons for each world. `title/` has the name of the game and a landscape for each world. In `alena.png` the columns are
+  shift buttons for each world. The exit is in `exit_bifrost.png`; `doors.png`, `exit_dark.png` and `exit_light.png` are other exits, which the game
+  only shows when it is started with `-- --exits` or `-- --exit=1`. `title/` has the name of the game and a landscape for each world. In `alena.png` the columns are
   front, back and side; the rows are standing, one foot forward, the other foot forward, her hair moving, and a blink.
   `alena_cloak.png` has her in a dark cloak. The game only shows it when it is started with `-- --cloak`.
-- **All of a world at once:** except for `things.png` and `title/`, the art is drawn by `tools/art.py` (`python3 tools/art.py garden`, `alena` for her, or `icon` for
+- **All of a world at once:** except for `things.png`, `title/` and the exits of light (`tools/exits.py`), the art is drawn by `tools/art.py` (`python3 tools/art.py garden`, `alena` for her, or `icon` for
   the game icon; needs numpy, scipy and pillow). It overwrites what was painted by hand.
 - **Music and sounds:** change the melody, the chords or the instruments in `tools/sound.py` and run it (needs numpy, scipy, soundfile and pyloudnorm).
   How loud each kind of sound is stands in `LOUD` in `scripts/sound.gd`. Your own files work too: give them the same names, and for the
@@ -116,8 +117,9 @@ GitHub Pages. It needs one setting, once: Settings > Pages > Source > **GitHub A
 | `scripts/board.gd`, `world_layer.gd`, `rift.gdshader` | Drawing and animation of the maze |
 | `scripts/rift.gd`, `rift.gdshaderinc`, `halo.gdshader` | How a rift opens, what it looks like, and the light that falls out of it |
 | `scripts/passage.gd`, `passage.gdshader` | The rift from one screen to the next |
-| `scripts/living_light.gd`, `living_light.gdshader`, `door_light.gd` | Cloud shadows, northern lights and haze, and the light of the door |
-| `scripts/leaving.gd` | How she walks into the door |
+| `scripts/living_light.gd`, `living_light.gdshader`, `door_light.gd` | Cloud shadows, northern lights and haze, and the light of the arch |
+| `scripts/warp_light.gd` | The exit: its light, and how it takes her up. Also the two portals |
+| `scripts/leaving.gd` | How she walks into the arch |
 | `scripts/scenery.gd`, `scenery.gdshader` | Paints a map as one picture: paths, walls, what stands among them, and the light |
 | `scripts/air.gd` | What drifts and lives in the air of each world: snow, leaves, butterflies, fireflies |
 | `scripts/worlds.gd` | Names, colours and pictures of the worlds and tiles |
@@ -133,6 +135,7 @@ GitHub Pages. It needs one setting, once: Settings > Pages > Source > **GitHub A
 | `audio/` | One song in five arrangements, one for each world, and the sounds |
 | `addons/loading_screen/` | The page of the web export, which shows the loading screen, and the plugin that puts the pictures into it |
 | `tools/art.py` | Draws the art of the worlds, the doors, the windows, Alena and the game icon |
+| `tools/exits.py` | Draws the exits that are made of light |
 | `tools/sound.py` | Composes the music and makes all the sounds |
 | `tests/` | The tests, and a script that takes screenshots |
 | `.github/workflows/web.yml` | Tests every pull request and publishes `main` on GitHub Pages |

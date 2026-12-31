@@ -28,6 +28,7 @@ var face := "d"
 var flip := false
 var goal := Vector2i(-1, -1)
 var past: Array[Rules.State] = []   ## her steps so far, for the footprints in the snow. Empty for none
+var door_open := 0.0            ## 0 to 1, for the exits that get ready when she comes near
 var own_light := false          ## DoorLight draws the light of the door
 var puffs: Array[Dictionary] = []   ## dust from her feet. Each: at in tiles, way, age from 0 to 1, seed
 
@@ -73,7 +74,10 @@ func _draw_tile(w: int, x: int, y: int) -> void:
 		_draw_flow(w, x, y)
 		return
 	if c == "E":      # stands with its foot on the lower edge of the tile, and its light breathes a little
-		draw_texture_rect_region(Worlds.DOORS, Rect2(Vector2(x * T + 8, y * T + 16) - Vector2(11, 27), Worlds.DOOR / 2), Worlds.door_region(w))
+		if Worlds.exit == 0:
+			draw_texture_rect_region(Worlds.DOORS, Rect2(Vector2(x * T + 8, y * T + 16) - Vector2(11, 27), Worlds.DOOR / 2), Worlds.door_region(w))
+		elif leaving < 0.0:      # otherwise it is drawn together with her
+			WarpLight.rest(self, w, Vector2(x, y), door_open)
 		if not own_light:
 			_draw_lamp(Vector2(x + 0.5, y + 0.6), 0.7, Color(1, 0.8, 0.4, 0.10 + 0.05 * sin(tick * 0.9)))
 		return
@@ -167,6 +171,9 @@ func _draw_puffs(w: int) -> void:
 
 
 func _draw_hero() -> void:
+	if leaving >= 0.0 and Worlds.exit > 0:
+		WarpLight.draw(self, maze.worlds[z], hero_at, leaving)
+		return
 	if leaving >= 0.0:
 		Leaving.draw(self, maze.worlds[z], hero_at, leaving)
 		return

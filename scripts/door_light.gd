@@ -27,7 +27,7 @@ func place(door: Vector2) -> void:
 func _process(delta: float) -> void:
 	if not is_visible_in_tree() or at.x < 0:
 		return
-	_time += delta * (1.4 if won >= 0.0 and won < Leaving.TIME else 1.0)
+	_time += delta * (1.4 if won >= 0.0 and won < Worlds.EXITS[Worlds.exit].time else 1.0)
 	_there = minf(_there + delta / 0.3, 1.0)
 	queue_redraw()
 
@@ -35,8 +35,11 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if at.x < 0:
 		return
+	if Worlds.exit > 0:
+		_draw_warp()
+		return
 	var foot := (at + Vector2(0.5, 0.9)) * T
-	var home := clampf(won / Leaving.TIME, 0.0, 1.0)
+	var home := clampf(won / Worlds.EXITS[Worlds.exit].time, 0.0, 1.0)
 	var swell := sin(home * PI) * 0.9 + home * 0.1
 	var breath := 0.5 + 0.5 * sin(_time * 1.7)
 	var warm := Color(1, 0.76, 0.36)
@@ -52,6 +55,23 @@ func _draw() -> void:
 		var strong := sin(life * PI) * _there
 		draw_rect(Rect2(spot, Vector2.ONE * (1.0 if b > 0.5 else 0.5)), Color(1, 0.88, 0.55, strong * 0.9))
 		_glow(spot + Vector2(0.5, 0.5), Vector2(7, 7), Color(warm, strong * 0.22))
+
+
+## The exits of light have a glow in their own colour, which swells a little each time they call. It stays when she is gone.
+func _draw_warp() -> void:
+	var middle := at * T + WarpLight.MIDDLE
+	var there := _there
+	var breath := 0.5 + 0.5 * sin(_time * 1.5) + WarpLight.beat()
+	var swell := smoothstep(0.1, 0.5, won) * (1.0 - smoothstep(0.9, 1.7, won)) * 0.12
+	var warm := WarpLight.glow()
+	_glow(middle - Vector2(0, 3), Vector2(52, 42) * (1.0 + 0.10 * WarpLight.beat()), Color(warm, (0.13 + 0.05 * breath + swell) * there))
+	for i in 5:
+		var way := _time * 0.13 + i * 0.2
+		var life := fposmod(way, 1.0)
+		var n := floorf(way) * 5 + i
+		var spot := middle + Vector2((fposmod(n * 0.618034, 1.0) - 0.5) * 12.0 + sin(_time * 0.9 + i * 2.0) * 1.2, 1.0 - life * 18.0)
+		spot = (spot * 2.0).round() / 2.0
+		draw_rect(Rect2(spot, Vector2(0.5, 0.5)), Color(warm.lerp(Color.WHITE, 0.6), pow(sin(life * PI), 1.5) * 0.9 * there))
 
 
 func _glow(middle: Vector2, box: Vector2, color: Color) -> void:

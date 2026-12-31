@@ -1,6 +1,6 @@
 # 0032: One word for each thing
 
-- Status: Accepted
+- Status: Accepted, but texts for players say "exit" too and not "glowing door" since [0042](0042-the-exit-is-the-bifrost.md)
 - Date: 2026-12-30
 
 ## Why

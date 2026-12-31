@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 title = "Behind the hedge"
-hint = "Reach the glowing door, the way out of the maze. Walking is not enough: tap the round button to swap the world around you."
+hint = "Reach the glowing exit to leave the maze. Walking is not enough: tap the round button to swap the world around you."
 map = "@ frost garden
 #########
 ##.###.##

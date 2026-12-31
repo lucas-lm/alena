@@ -234,6 +234,19 @@ func _live(delta: float) -> void:
 		_world.leaving = _won
 		_world.queue_redraw()
 	_door.won = _won
+	WarpLight.clock += delta
+	_light.part(_door.at * WorldLayer.T + WarpLight.MIDDLE, 0.0 if Worlds.exit == 0 or _door.at.x < 0 else 1.0)
+	if _world.maze and Worlds.exit > 0 and _find_door(_world.maze, _world.z).x >= 0:      # its light moves all the time
+		_world.door_open = move_toward(_world.door_open, float(_door_opens(_world.maze, _world.z)), delta / 0.6)
+		_world.queue_redraw()
+
+
+## The exit wakes up for her when she is two steps away. The arch does not.
+func _door_opens(maze: Maze, z: int) -> bool:
+	if Worlds.exit == 0 or _play.now.pos.z != z:
+		return false
+	var away := (_find_door(maze, z) - _flat(_play.now.pos)).abs()
+	return away.x + away.y <= 2.0
 
 
 ## Moves the camera this much of the way (0 to 1) to where it should be.
@@ -284,7 +297,7 @@ func _paint(maze: Maze, z: int) -> bool:
 		add_child(_sceneries[-1])
 	var scenery := _sceneries[z]
 	var tiles := Rect2i(-_around, Vector2i(maze.width, maze.height) + _around * 2)
-	var now := hash([maze.maps[z], maze.worlds[z]])
+	var now := hash([maze.maps[z], maze.worlds[z], Worlds.exit])
 	if _painted[z] == now and scenery.part.encloses(tiles):
 		return false
 	_painted[z] = now
@@ -294,6 +307,8 @@ func _paint(maze: Maze, z: int) -> bool:
 
 func _feed(layer: WorldLayer, maze: Maze, z: int) -> void:
 	_paint(maze, z)
+	if layer.maze != maze or layer.z != z:      # otherwise it goes on opening or closing, see _live()
+		layer.door_open = float(_door_opens(maze, z))
 	layer.scenery = _sceneries[z]
 	layer.maze = maze
 	layer.z = z

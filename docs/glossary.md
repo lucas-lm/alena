@@ -43,7 +43,9 @@ The owner decides on them. ([0032](decisions/0032-one-word-for-each-thing.md))
 | **Floor** | Safe ground |
 | **Wall** | Blocks her. Looks like clouds, pines, a hedge, mushrooms or rock |
 | **Start** | Where she wakes up |
-| **Exit** | The goal of the stage. It looks like a glowing door, and hints call it that |
+| **Exit** | The goal of the stage. In texts for players too, not "door" ([0042](decisions/0042-the-exit-is-the-bifrost.md)) |
+| **Bifrost** | What the exit looks like: rainbow light that rises from a pool in old stones |
+| **Arch, dark portal, light portal** | The other looks of the exit. They are kept, but hidden |
 | **Water** | Blocks her, but she can see across. A swamp in the marsh, lava in the cave |
 | **Cliff** | Blocks her like water. She cannot fall in |
 | **Bridge** | Safe tiles over water or a cliff |
@@ -123,7 +125,7 @@ What texts for players say in Portuguese. ([0041](decisions/0041-english-and-por
 | **Tile** | Quadrado |
 | **Shift** | Trocar de mundo |
 | **Step** | Passo |
-| **Exit, glowing door** | Saída, porta brilhante |
+| **Exit** | Saída |
 | **Hedge** | Cerca-viva |
 | **Swamp** | Brejo. "Pântano" is the marsh, the world |
 | **Cliff** | Penhasco |
