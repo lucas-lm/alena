@@ -54,6 +54,8 @@ Use the words of `docs/glossary.md`, and add to it when something new gets a nam
   ([0034](docs/decisions/0034-music-and-sound-effects-apart.md))
 - The credits open from the title screen, with the licences behind them. Those have to stay in the game.
   ([0029](docs/decisions/0029-credits-from-the-title-screen.md))
+- The game is in English and Portuguese. The device decides until the player picks one with the globe on the title screen.
+  ([0041](docs/decisions/0041-english-and-portuguese.md), proposed)
 - No keys and locked doors. ([0030](docs/decisions/0030-no-keys-and-doors.md))
 - No stage builder in the game. Stages are made as text in the Godot editor. ([0031](docs/decisions/0031-no-stage-builder-in-the-game.md))
 
@@ -104,6 +106,17 @@ That is stage 1 after three steps. Put `title` or `stages` in place of the numbe
 on the title, each letter is one shift. `tests/screenshot.gd` explains the other options, such as stopping halfway through a shift.
 Useful sizes: `780x1328` phone, `1400x660` with `touch` for a phone on its side, `1000x760` computer.
 
+In another language: add `pt` at the end.
+
+## Texts
+
+Every text for players is in English in the code and has its Portuguese in `translations/pt.po`; the tests tell which are missing.
+
+- A `Label`, a `Button`, a tooltip and `words` of our own buttons translate by themselves. Give them the English text.
+- What is drawn by hand, or put together from parts, needs `tr("...")`, and `tr_n()` where it counts something.
+- Translate whole sentences, such as "Blocked by a hedge", not words that are put together: other languages change the words around them.
+- Portuguese is longer. Look at the screen in both languages.
+
 ## Add a new kind of tile
 
 Pick a free letter.
@@ -119,7 +132,8 @@ Every tile needs:
    Run the import again.
 5. `scripts/map_button.gd`: its colour on the minimaps, in `MARKS`.
 6. `scripts/main.gd`: the letter in the list in `_show_elements()`, so the guide explains it.
-7. `tests/run.gd` and `README.md`: a `rule(...)` check, and a line in the table of map letters.
+7. `translations/pt.po`: its name and explanation in Portuguese.
+8. `tests/run.gd` and `README.md`: a `rule(...)` check, and a line in the table of map letters.
 
 Only for some tiles:
 

@@ -44,7 +44,7 @@ const NOTHING := { "say": "", "more": "", "keys": "", "use": "", "goal": "" }
 
 var on := false                ## this stage has tips
 var touch := false             ## speak of fingers, not of keys
-var tip := NOTHING             ## what to show now: "say" and "more" are the words, "keys" are drawn as keys
+var tip := NOTHING             ## what to show now: "say" and "more" are the words in English, "keys" are drawn as keys
                                ## "use" is the control: "walk", "swipe" for a finger on the maze, or "U" or "D" for a shift button. "goal" is a second thing to show: an arrow at the "door"
                                ## or at the minimaps, "maps", or a crossed out one that would "skip" a world
 var card := Rect2()            ## where the words are
@@ -333,8 +333,8 @@ func _place() -> void:
 		_second_push = Vector2.ZERO
 		_cross = Vector2(x + 38, bend.y)
 	var room := minf(size_of_screen().x - 20, 420)
-	var box := Vector2(maxf(_wide_as(_big(), _shown.say, BIG), minf(_wide_as(_small(), _shown.more, SMALL), room - 32)) + 32, 0)
-	box.y = 12 + 36 + _small().get_multiline_string_size(_shown.more, HORIZONTAL_ALIGNMENT_CENTER, box.x - 32, SMALL).y + 12
+	var box := Vector2(maxf(_wide_as(_big(), tr(_shown.say), BIG), minf(_wide_as(_small(), tr(_shown.more), SMALL), room - 32)) + 32, 0)
+	box.y = 12 + 36 + _small().get_multiline_string_size(tr(_shown.more), HORIZONTAL_ALIGNMENT_CENTER, box.x - 32, SMALL).y + 12
 	if _shown.keys != "":
 		box.y += CAP + 10
 	var bottom := inside().position.y - 12 - _board.tile * 0.6 if _wide else _shift_pad.position.y - gap
@@ -377,9 +377,9 @@ func _draw() -> void:
 	paper.shadow_offset = Vector2(0, 3)
 	draw_style_box(paper, card)
 	var y := card.position.y + 12
-	draw_string(_big(), Vector2(card.position.x, y + 26), _shown.say, HORIZONTAL_ALIGNMENT_CENTER, card.size.x, BIG, BERRY)
+	draw_string(_big(), Vector2(card.position.x, y + 26), tr(_shown.say), HORIZONTAL_ALIGNMENT_CENTER, card.size.x, BIG, BERRY)
 	y += 36
-	draw_multiline_string(_small(), Vector2(card.position.x + 16, y + _small().get_ascent(SMALL)), _shown.more, HORIZONTAL_ALIGNMENT_CENTER, card.size.x - 32, SMALL, -1, PLUM)
+	draw_multiline_string(_small(), Vector2(card.position.x + 16, y + _small().get_ascent(SMALL)), tr(_shown.more), HORIZONTAL_ALIGNMENT_CENTER, card.size.x - 32, SMALL, -1, PLUM)
 	var keys: String = _shown.keys
 	var x := card.get_center().x - (keys.length() * (CAP + 6) - 6) / 2
 	for k in keys:

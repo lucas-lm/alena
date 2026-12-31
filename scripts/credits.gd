@@ -55,7 +55,7 @@ func _ready() -> void:
 	_made.add_child(_to_licences)
 	_bar.mouse_filter = MOUSE_FILTER_IGNORE
 	_bar.draw.connect(func() -> void:
-		_bar.draw_string(get_theme_font("font", "Button"), Vector2(0, 40), "Licences" if _reading else "Credits", HORIZONTAL_ALIGNMENT_CENTER, size.x, 26, StageAlbum.INK))
+		_bar.draw_string(get_theme_font("font", "Button"), Vector2(0, 40), tr("Licences") if _reading else tr("Credits"), HORIZONTAL_ALIGNMENT_CENTER, size.x, 26, StageAlbum.INK))
 	add_child(_bar)
 	_back.picture = "back"
 	_back.bare = true
@@ -112,18 +112,17 @@ static func licence_texts() -> Array[Array]:
 		["Godot Engine", _flow(Engine.get_license_text())]]
 	for font: String in FONTS:
 		all.append([font, _flow(FileAccess.get_file_as_string(FONTS[font]))])
-	var heading := "Inside Godot Engine"
-	var lines := PackedStringArray(["Godot itself uses these. Their licences are below."])
+	all.append(["Inside Godot Engine", "Godot itself uses these. Their licences are below."])
+	var lines := PackedStringArray()
 	for what in Engine.get_copyright_info():
 		if what.name == "Godot Engine":
 			continue
 		for part: Dictionary in what.parts:
 			lines.append("%s\n© %s\nLicence: %s" % [what.name, "\n© ".join(part.copyright), part.license])
 		if lines.size() > 20:
-			all.append([heading, "\n\n".join(lines)])
-			heading = ""
+			all.append(["", "\n\n".join(lines)])
 			lines.clear()
-	all.append([heading, "\n\n".join(lines)])
+	all.append(["", "\n\n".join(lines)])
 	var licences := Engine.get_license_info()
 	for licence: String in licences:
 		all.append([licence, _flow(licences[licence])])
