@@ -1,6 +1,6 @@
 # 0041: The game speaks English and Portuguese
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-31
 
 ## Why
@@ -10,7 +10,7 @@ and the player can pick another one.
 
 ## Decision
 
-A prototype, for the owner to try:
+The owner tried a prototype and accepted it:
 
 - A device in any kind of Portuguese gets Portuguese, and every other one gets English. Once the player has picked a language, that one stays.
 - A globe next to the speaker on the title screen opens the page **Language**. Each language is written in its own words there, with a tick at
@@ -20,14 +20,13 @@ A prototype, for the owner to try:
 - English stays in the code and in the stages. `translations/pt.po` has the Portuguese for each text.
 - The licences stay in English.
 
-The owner asked for the two languages, the default from the device and a way for the player to choose. The rest was chosen for the prototype,
-and the owner has not decided on it yet.
-
 ## Also considered
 
-Thought of while making the prototype, and not discussed with the owner yet:
+- Language in the pause menu too, which should stay short ([0008](0008-a-short-pause-menu.md)). For the owner the globe is enough.
 
-- Language in the pause menu, which should stay short ([0008](0008-a-short-pause-menu.md)), or on the page Audio.
+Only thought of while making the prototype, and not discussed with the owner:
+
+- Language on the page Audio.
 - Flags in place of the names of the languages.
 - A name for each text, such as `HINT_1`, with English in a file too.
 
@@ -35,6 +34,6 @@ Thought of while making the prototype, and not discussed with the owner yet:
 
 - A new or changed text needs its line in `translations/pt.po`. `tests/run.gd` fails if one is missing, is left over, or does not fit.
 - The Portuguese words for the things in the game are in [the glossary](../glossary.md), one for each thing
-  ([0032](0032-one-word-for-each-thing.md)). The owner has not looked at them yet.
+  ([0032](0032-one-word-for-each-thing.md)). The owner agreed to them.
 - The title screen has two buttons in its upper right corner now, so the name moves below them on a few more screen sizes.
 - The name of the game is a picture and stays "Alena" in every language.

@@ -55,7 +55,7 @@ Use the words of `docs/glossary.md`, and add to it when something new gets a nam
 - The credits open from the title screen, with the licences behind them. Those have to stay in the game.
   ([0029](docs/decisions/0029-credits-from-the-title-screen.md))
 - The game is in English and Portuguese. The device decides until the player picks one with the globe on the title screen.
-  ([0041](docs/decisions/0041-english-and-portuguese.md), proposed)
+  ([0041](docs/decisions/0041-english-and-portuguese.md))
 - No keys and locked doors. ([0030](docs/decisions/0030-no-keys-and-doors.md))
 - No stage builder in the game. Stages are made as text in the Godot editor. ([0031](docs/decisions/0031-no-stage-builder-in-the-game.md))
 

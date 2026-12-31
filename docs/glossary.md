@@ -112,7 +112,7 @@ The owner decides on them. ([0032](decisions/0032-one-word-for-each-thing.md))
 
 ## In Portuguese
 
-What texts for players say in Portuguese. ([0041](decisions/0041-english-and-portuguese.md), proposed: the owner has not looked at these words yet.)
+What texts for players say in Portuguese. ([0041](decisions/0041-english-and-portuguese.md))
 
 | Term | In Portuguese |
 |---|---|
