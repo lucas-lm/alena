@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cswq8rsaoeks3"
-path="res://.godot/imported/try_ash.png-920ab016e6dd7b7e65f2fc758f4f864d.ctex"
+uid="uid://77wqp8ego7y8"
+path="res://.godot/imported/try_dollhood.png-82e06491391cb1a454f12b4178bd63b8.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/try_ash.png"
-dest_files=["res://.godot/imported/try_ash.png-920ab016e6dd7b7e65f2fc758f4f864d.ctex"]
+source_file="res://art/try_dollhood.png"
+dest_files=["res://.godot/imported/try_dollhood.png-82e06491391cb1a454f12b4178bd63b8.ctex"]
 
 [params]
 

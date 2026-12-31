@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://do53ok6au23ug"
-path="res://.godot/imported/try_coat.png-07d99c0315dddeb23e0cb405523516fd.ctex"
+uid="uid://dp1im43nwqbjy"
+path="res://.godot/imported/try_maskup.png-6e7ece30f7375a222045f37af71b7f45.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/try_coat.png"
-dest_files=["res://.godot/imported/try_coat.png-07d99c0315dddeb23e0cb405523516fd.ctex"]
+source_file="res://art/try_maskup.png"
+dest_files=["res://.godot/imported/try_maskup.png-6e7ece30f7375a222045f37af71b7f45.ctex"]
 
 [params]
 

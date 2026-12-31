@@ -619,13 +619,14 @@ def window(name, R):
 
 N = 44
 HAIR = ramp("5a4f9a", "8079c4", "a9a5e2", "cbc9f5", "ebe9ff"); RED, RED1, RED2 = "d8304a", "f2656f", "a01f3e"      # the red of the rift
-# PROTOTYPE: darker, and without bows, frills and pink cheeks. "coat", "ash" and "violet": ash hair and a long
-# coat, with a scarf in another colour each. "collar": the same coat without a scarf. "hood": a cloak with its hood up
-LOOKS = ("", "coat", "ash", "violet", "collar", "hood")
-SCARF = dict(coat=("8c1f38", "b8354c", "56122a"), ash=("756e8c", "9c95b4", "4b4462"), violet=("51307a", "7449a6", "331b52"))
+# PROTOTYPE: darker, and without bows, frills and pink cheeks. "hood": a cloak with its hood up. "mask" and "maskup": the same with a mask of white china,
+# on her face or at the side of her head. "doll": a puppet that got away, with thorns in dark red hair and strings that lead nowhere.
+# "dollhood": the hood in her colours. "lost": a swordswoman who does not know that she is a ghost
+LOOKS = ("", "hood", "mask", "maskup", "doll", "dollhood", "lost")
 COAL, COAL1, COAL2 = "2b2438", "4d4362", "17111f"; WINE, WINE1, WINE2 = "8c1f38", "b8354c", "56122a"; STEEL, STEEL1 = "c9ccdc", "7f7f98"
-HAIRS = dict(coat=ramp("251f3a", "3d3459", "5a5080", "7f76a6", "aaa3cc"), hood=ramp("3a3354", "59507a", "7c739f", "a099c0", "c9c4e0"))
-EYES = dict(coat=("17616e", "2fb4a8"), hood=("1d6f78", "7af0dc"))
+HAIRS = dict(hood=ramp("3a3354", "59507a", "7c739f", "a099c0", "c9c4e0"), doll=ramp("35121f", "571f33", "7c3146", "a04f62", "cb8791"), lost=ramp("363d60", "525b84", "717ba6", "97a2c5", "c6cfe4"))
+EYES = dict(hood=("1d6f78", "7af0dc"), doll=("7a1020", "ff4d45"), lost=("20243a", "56607c"))
+PLUM, PLUM1, PLUM2, COPPER, COPPER1, CLOTH, CLOTH1 = "3c2833", "5e424d", "23151d", "c98a58", "8a5638", "ddd3bd", "9d907c"
 def alena(view="d", step=0, sway=0, blink=False, look=""):
     if look: return dark_alena(view, step, sway, blink, look)
     p = Pic(N, N); i, j = p.x, p.y; put = p.put; s = sway
@@ -684,54 +685,73 @@ def alena(view="d", step=0, sway=0, blink=False, look=""):
 
 
 def dark_alena(view, step, sway, blink, look):
-    p = Pic(N, N); i, j = p.x, p.y; put, oval = p.put, p.oval; s = sway; side = view == "r"; kind = look; look = "hood" if look == "hood" else "coat"; HAIR = HAIRS[look]; cloak = look == "hood"
+    p = Pic(N, N); i, j = p.x, p.y; put, oval = p.put, p.oval; s = sway; side = view == "r"; kind = look; cloak = kind not in ("doll", "lost"); look = "doll" if kind == "dollhood" else "hood" if cloak else kind; HAIR = HAIRS[look]
     def poly(*pts):
         im = Image.new("L", (N * 8, N * 8)); ImageDraw.Draw(im).polygon([(x * 8, y * 8) for x, y in pts], fill=255); return np.asarray(im.resize((N, N), Image.BOX)) > 127
     def leg(x, up=0, fwd=0):
         x += fwd; w = 4 + side; put((i >= x) & (i < x + 4) & (j >= 33) & (j < 40 - up), COAL2)
         put((i >= x) & (i < x + w) & (j >= 38 - up) & (j < 43 - up), COAL); put((i == x) & (j >= 38 - up) & (j < 42 - up), COAL1); put((i >= x) & (i < x + w) & (j == 42 - up), COAL2)
         put((i >= x) & (i < x + w) & (j == 39 - up), COAL2)
+        if look == "lost": m = (i >= x - (x < 22 and not side)) & (i < x + w + (x > 22 and not side)) & (j >= 38 - up) & (j < 43 - up); put(m, "6d5c6c"); put(m & (j == 38 - up), "a59bab"); put(m & (j == 42 - up), "3d3140"); put(m & (j == 40 - up), "55465a")
     def legs():
         if side: leg(20, 2 * (step == 1), -4 * (step == 1) + 3 * (step == 2)); leg(20, 2 * (step == 2), 3 * (step == 1) - 4 * (step == 2))
         else: leg(17, 3 * (step == 1)); leg(23, 3 * (step == 2))
     def body():
         """The coat, the jacket or the cloak. Their hems are torn, and swing a little with her steps."""
         w = {0: 0, 1: 1, 2: -1}[step] + s; c = 23 if side else 22
-        if look == "coat":
-            q = poly((c - 5, 25), (c + 4, 25), (c + 6, 31), (c + 8.5 - side * 2 + w * .5, 40), (c - 9 + side + w * .5, 40), (c - 7 + side, 31)); q &= ~((j == 39) & ((i + step) % 4 == 0)) & ~((j >= 38) & (abs(i - c - w) < 1.2) & (view != "u"))
+        if kind == "doll":        # copper edges, and pale torn cloth below them
+            q = poly((c - 5, 25), (c + 4, 25), (c + 6, 31), (c + 8 - side * 2 + w * .5, 37), (c - 8.6 + side + w * .5, 37), (c - 7 + side, 31))
+            u = poly((c - 7.6 + side, 34), (c + 7 - side * 2, 34), (c + 9.4 - side * 2 + w * .7, 41), (c - 10 + side + w * .7, 41)) & ~((j == 40) & ((i + step) % 4 < 2)) & ~((j == 39) & ((i + step) % 4 == 0)); put(u, CLOTH); put(u & ((i + j // 2) % 5 == 0), CLOTH1); put(u & (i > c + 4), CLOTH1)
+            for x, y in ((c - 5, 38), (c + 3, 39), (c + 5, 37)): p.px(x + w, y, PLUM2)
+        elif kind == "lost": q = poly((c - 5, 25), (c + 4.4, 25), (c + 6.4, 31), (c + 9 - side * 2 + w * .4, 38), (c - 9.4 + side + w * .4, 38), (c - 7 + side, 31))
         else:
             q = poly((c - 6, 24), (c + 6, 24), (c + 9.5 - side * 2, 32), (c + 11.5 - side * 2.5 + w * .6, 41), (c - 12 + side * 2 + w * .6, 41), (c - 9.6 + side * 2, 32)); q &= ~((j >= 40) & ((i + step) % 5 < 2)) & ~((j == 39) & ((i + step) % 5 == 0))
-        put(q, COAL); put(q & (i < c - 3) & (j > 27), COAL1); put(q & (i > c + 4), COAL2)
-        if look == "coat":
-            put(q & ((i == c - 5) | (i == c + 5)) & (j > 32), COAL2); put(q & (j == 32), COAL2)
-            if view == "d": put(q & (i == c) & (j > 28), COAL2); [p.px(c - 2, y, STEEL) for y in (30, 33, 36)]
-            if side: p.px(c + 3, 31, STEEL); p.px(c + 3, 34, STEEL)
+        A, A1, A2 = (PLUM, PLUM1, PLUM2) if look == "doll" else ("6a6074", "877d90", "4a4256") if look == "lost" else (COAL, COAL1, COAL2)
+        put(q, A); put(q & (i < c - 3) & (j > 27), A1); put(q & (i > c + 4), A2)
+        if kind == "doll":
+            zig = 35 + np.abs((i - c) % 4 - 2) // 1; put(q & (j == zig), COPPER); put(q & (j > zig), CLOTH); put(q & (j == zig) & (i > c + 4), COPPER1); put(q & (j == 31), PLUM2)
+            if view == "d": put(q & (i == c) & (j > 28) & (j < 35), COPPER); put(q & (j == 31) & (abs(i - c) < 2), COPPER1); p.px(c, 31, "e0383c")
+        elif kind == "lost":
+            put(q & (j == 37), "9d94a6"); put(q & (j == 36), A2)
+            if view != "u":
+                m = q & (abs(i - c + .5 - side * 2) < 4 - side) & (j > 26) & (j < 31); put(m, "9aa4bd"); put(m & (j == 27), "cfd6e6"); put(m & (j == 30), "6d7691"); put(m & (i == c + side * 2), "7d87a3")
+                m = q & (abs(i - c + .5 - side * 3) < 3 - side) & (j > 32) & (j < 37); put(m, "57343c"); put(m & (abs(i - c + .5 - side * 3) < 2) & (j < 36), "a9a2ad")
+            slant = np.floor(32.2 + (i - c) * (.18 if view != "u" else -.18)); put(q & (j == slant), "7a5541"); put(q & (j == slant + 1), "4e3429"); put(q & (j == slant) & (i == c + 4), STEEL)
+            if view == "u":      # her sword, in its sheath
+                m = poly((12, 37), (14, 39), (32, 24), (30, 22)); put(m, "3a3348"); put(m & ~np.roll(m, 1, 0), "6f6684")
         else:
-            if view == "d": put(q & (i == c) & (j > 28), COAL2); put(q & (i == c + 1) & (j > 32), WINE2); put(q & (i == c + 2) & (j > 36), WINE)
-            for x in (c - 6, c + 6): put(q & (i == x + (j > 35) * w) & (j > 31), COAL2)
+            if view == "d": put(q & (i == c) & (j > 28), A2); put(q & (i == c + 1) & (j > 32), WINE2); put(q & (i == c + 2) & (j > 36), WINE)
+            put(q & ~np.roll(q, 1, 1) & (j > 27) & (j < 38) & (i < c), "7d709c" if look == "hood" else "8d6a72")
+            for x in (c - 6, c + 6): put(q & (i == x + (j > 35) * w) & (j > 31), A2)
+            if kind == "dollhood":
+                zig = 36 + np.abs((i - c) % 4 - 2); m = q & (j > zig); put(m, CLOTH); put(m & ((i > c + 5) | ((i + j // 2) % 5 == 0)), CLOTH1); put(q & (j == zig), COPPER); put(q & (j == zig) & (i > c + 5), COPPER1)
     def arms():
         if cloak: return
+        l, d, hand = (PLUM1, PLUM2, CLOTH) if kind == "doll" else ("9a909f", "6a6074", "dcc3c2")
         if side:
-            sw = {0: 0, 1: 3, 2: -3}[step]; put(poly((20, 26), (24.6, 26), (25.2 + sw, 33), (21 + sw, 33.4)), COAL1); put((i >= 22 + sw) & (i < 25 + sw) & (j >= 33) & (j < 35), "ecd3cd" if look == "coat" else COAL2)
+            sw = {0: 0, 1: 3, 2: -3}[step]; put(poly((20, 26), (24.6, 26), (25.2 + sw, 33), (21 + sw, 33.4)), l); put((i >= 21 + sw) & (i < 25 + sw) & (j >= 33) & (j < 35), hand)
+            if kind == "doll": put((i >= 20 + sw) & (i < 26 + sw) & (j == 32), COPPER); put((i >= 20 + sw) & (i < 26 + sw) & (j >= 33) & (j < 36 - (i % 2)), CLOTH)
+            else: put(oval(22.4, 27.6, 2.9, 2.4), "b7adb8")
         else:
-            for sg in (-1, 1): put(poly((22 + sg * 4.5, 26), (22 + sg * 7, 27), (22 + sg * 9.3, 32), (22 + sg * 6.6, 33.4)), COAL1 if sg < 0 else COAL2); put(oval(22 + sg * 8.2, 33.6 - (step == (1 if sg > 0 else 2)), 1.7, 1.5), "ecd3cd" if look == "coat" else COAL2)
+            for sg in (-1, 1):
+                up = step == (1 if sg > 0 else 2); put(poly((22 + sg * 4.5, 26), (22 + sg * 7, 27), (22 + sg * 9.3, 32), (22 + sg * 6.6, 33.4)), l if sg < 0 else d); put(oval(22 + sg * 8.2, 33.6 - up, 1.7, 1.5), hand)
+                if kind == "doll": m = poly((22 + sg * 6.2, 31.4 - up), (22 + sg * 9.6, 30.6 - up), (22 + sg * 11.6, 36 - up), (22 + sg * 7, 36.4 - up)) & ~((j == 35 - up) & (i % 2 == 0)); put(m, CLOTH if sg < 0 else CLOTH1); put(m & (j <= 31 - up), COPPER)
+                else: put(oval(22 + sg * 7, 27.8, 2.7, 2.3), "b7adb8" if sg < 0 else "877d90")
     def neck():
-        """Coat: a scarf, or its collar stands up with a silver moon on it. Hood: a clasp."""
+        """The clasp of the cloak, or the collar."""
         x = 28 if side else 22
-        if kind == "collar":
-            c = 23 if side else 22; m = poly((c - 8.4, 22.6), (c - 5, 25.4), (c + 4.6, 25.4), (c + 8 - side * 1.4, 22.6), (c + 7 - side, 28), (c + 3, 30.4), (c - 4, 30.4), (c - 7.4, 28))
-            put(m, COAL); put(m & ~np.roll(m, 1, 0), COAL1); put(m & (i > c + 3), COAL2); put(m & ~np.roll(m, 1, 0) & (i > c + 3), COAL1); put((j == 26) & (abs(i - c + .5) < 4), COAL2)
-            for dx, dy in ((0, 28), (-1, 29), (-1, 30), (0, 31), (1, 31)): p.px(c + dx + side * 2, dy, STEEL)
-            p.px(c + 1 + side * 2, 29, EYES["coat"][1])
-        elif look == "coat":
-            WINE, WINE1, WINE2 = SCARF[kind]; c = 23 if side else 22; put(poly((c - 7, 25), (c + 6, 25), (c + 7, 28), (c + 3, 30), (c - 4, 30), (c - 8, 28)), WINE); put((j == 25) & (i >= c - 6) & (i < c + 6), WINE1); put((j == 28) & (i >= c - 6) & (i < c + 6), WINE2)
-            t = poly((17, 27), (20.4, 28), (14 - s + step % 2, 35), (11 - s, 32.6)) if side else poly((25, 28), (28.6, 28), (30 + s, 36), (28 + s, 34.4), (26.6 + s, 36)); put(t, WINE); put(t & ((i < 14) if side else (i > 27)), WINE2)
+        if kind == "doll": put((j == 25) & (i >= 18 + side * 3) & (i < 26 + side * 4), COPPER); put((j == 26) & (i >= 17 + side * 4) & (i < 27 + side * 3), PLUM2)
+        elif kind == "lost": put((j == 25) & (i >= 18 + side * 3) & (i < 26 + side * 4), "4a4256"); put((j == 26) & (i >= 18 + side * 3) & (i < 26 + side * 3), "b7adb8")
+        elif kind == "dollhood":     # a cross with a red stone
+            x -= side; put(((i == x) & (j >= 26) & (j < 33)) | ((j == 28) & (i >= x - 3) & (i < x + 4)), COPPER); put((i == x) & (j == 32), COPPER1); put((abs(i - x) < 2) & (j == 28), "e0383c"); p.px(x, 28, "ff8a7a"); p.px(x, 29, "e0383c"); p.px(x, 27, "e0383c")
         else: put(oval(x - side, 28.4, 2.2, 2.1), STEEL1); put(oval(x - side, 28.4, 1.3, 1.3), "d8304a"); p.px(x - 1 - side, 27, "f2656f")
     def eye(x):
         d, l = EYES[look]
         if blink: put((i >= x) & (i < x + 3) & (j == 21), "3a2a48"); return
         put((i >= x) & (i < x + 3) & (j >= 18) & (j < 22), d); put((i >= x) & (i < x + 3) & (j == 18), "1a1228")       # heavy lids, no sparkle
-        put((i >= x) & (i < x + 3) & (j >= 20) & (j < 22), l); p.px(x, 19, "e9e4f2")
+        put((i >= x) & (i < x + 3) & (j >= 20) & (j < 22), l)
+        if look != "lost": p.px(x, 19, "e9e4f2")
+        else: put((i >= x) & (i < x + 3) & (j == 22), "b39aa6")       # empty, and tired
     def gleam(m, cx=22):
         L = (-(i - cx) * .5 - (j - 9) * .75) / 9; put(m, HAIR[2]); put(m & (L > .1), HAIR[3]); put(m & (L < -.6), HAIR[1]); put(m & (i > cx + 8), HAIR[1])
         put(m & (np.abs(np.hypot((i - cx) * .9, j - 17) - 10.4) < .8) & (j < 10) & (i < cx + 3), HAIR[4])
@@ -741,9 +761,57 @@ def dark_alena(view, step, sway, blink, look):
         """The hood, and what is seen in it. It ends in a point that falls back."""
         c = 21 if side else 22; m = oval(c, 15, 13.6, 13.4) | poly((c - 13.4, 14), (c + 13.4, 14), (c + 11, 26), (c - 11, 26)) | (poly((14, 3), (22, 1.4), (12, 12), (5.4, 9 + s)) if side else np.zeros_like(p.a, bool))
         hole = face[0] if face else np.zeros_like(m); m &= ~hole
-        put(m, COAL); L = -(i - c) * .5 - (j - 12) * .8; put(m & (L > 5.5), COAL1); put(m & (L < -6), COAL2)
-        if face: rim = m & nd.binary_dilation(hole); put(rim, COAL2); put(rim & (j < 14), WINE2)
-        else: put(m & (i == c) & (j > 4), COAL2); put(m & (abs(i - c) == 6) & (j > 18), COAL2)
+        A, A1, A2 = (PLUM, PLUM1, PLUM2) if look == "doll" else (COAL, COAL1, COAL2); put(m, A); L = -(i - c) * .5 - (j - 12) * .8; put(m & (L > 5.5), A1); put(m & (L < -6), A2)
+        put(m & ~(np.roll(m, 1, 0) & np.roll(m, 1, 1)) & (L > 0) & (j < 24), "7d709c" if look == "hood" else "8d6a72")       # light on its edge, or she is lost among dark walls
+        if face: rim = m & nd.binary_dilation(hole); put(rim, A2); put(rim & (j < 14), WINE2)
+        if face and look == "doll": put(rim, COPPER1); put(rim & (i < c + 4), COPPER)
+        if not face: put(m & (i == c) & (j > 4), A2); put(m & (abs(i - c) == 6) & (j > 18), A2)
+    CHINA, CHINA1, PAINT = "f4eff2", "c3b9d0", "c22a40"
+    def mask():
+        """A smooth face of white china, without ears, with red strokes. Her eyes shine behind it."""
+        if side:
+            m = poly((23, 14), (24.6, 11), (28, 9.8), (32, 10.8), (33.6, 16.6), (35.4, 21.4), (33.6, 24), (28, 26), (23.6, 23.4)); put(m, CHINA); put(m & (i < 24.6), CHINA1); put(m & (j > 23), CHINA1)
+            put((i >= 28) & (i < 31) & (j >= 18) & (j < 20), "1a1228")
+            if not blink: put((i >= 29) & (i < 31) & (j == 19), EYES["hood"][1])
+            for x, y in ((28, 17), (27, 18), (25, 21), (26, 21), (27, 22), (25, 23), (26, 23), (31, 12), (31, 13), (31, 14)): p.px(x, y, PAINT)
+            p.px(34, 21, "1a1228"); put((j == 23) & (i > 30) & (i < 34), "8a7f9c")
+        else:
+            m = oval(22, 17.2, 9, 7.6) | poly((13.2, 17), (30.8, 17), (27.4, 23.6), (22, 26.6), (16.6, 23.6)); put(m, CHINA); put(m & (i > 27), CHINA1); put(m & (j > 23), CHINA1)
+            for x in (16, 25):
+                out = x if x < 22 else x + 2; put((i >= x) & (i < x + 3) & (j >= 18) & (j < 20), "1a1228"); p.px(out, 17, "1a1228")
+                if not blink: put((i >= x) & (i < x + 3) & (i != out) & (j == 19), EYES["hood"][1])
+                a = -1 if x < 22 else 1; [p.px(out + a * dx, y, PAINT) for dx, y in ((0, 16), (1, 17), (1, 21), (0, 21), (-1, 22), (0, 23))]
+            put((i >= 21) & (i < 23) & (j >= 11) & (j < 15), PAINT); put((i >= 21) & (i < 23) & (j == 22), "1a1228"); put((j == 24) & (i > 19) & (i < 24), "8a7f9c")
+    def mask_up():
+        """The same mask, pushed to the side of her head."""
+        x, y = (15, 11) if side else (32, 11); m = oval(x, y, 5.6, 5) | poly((x - 4.8, y + 1), (x + 4.8, y + 1), (x + .6, y + 7))
+        near = nd.binary_dilation(m) & ~m; put(near & (p.a > 0), COAL2); put(m, CHINA); put(m & (i > x + 2), CHINA1)
+        for sg in (-1, 1): [p.px(x + (2 if sg > 0 else -3) + d, y + 1, "1a1228") for d in (0, sg)]; p.px(x + (3 if sg > 0 else -4), y + 3, PAINT); p.px(x + (2 if sg > 0 else -3), y + 4, PAINT)
+        put((i == x) & (j >= y - 3) & (j < y), PAINT); p.px(x, y + 4, "1a1228")
+    def extra():
+        if kind == "mask": mask()
+        elif kind == "maskup": mask_up()
+        elif look == "doll" and view == "d": m = poly((13.4, 11), (20.6, 11), (20, 18), (18.4, 24.6), (16.4, 22), (14.6, 24.4), (13, 18)); put(m, HAIR[2]); put(m & (i > 18), HAIR[1]); put(m & (i == 15) & (j < 20), HAIR[3])       # hides one eye
+    def thorns(x, y):
+        """Like leaves of black iron, with copper edges."""
+        for a, long in ((-160, 8), (-118, 9.6), (-76, 9), (-34, 8.4)):
+            a = np.radians(a + s * 3); dx, dy = np.cos(a), np.sin(a); m = poly((x - dy * 1.8, y + dx * 1.8), (x + dx * long * .5 - dy * 2.3, y + dy * long * .5 + dx * 2.3), (x + dx * long, max(y + dy * long, 1)), (x + dx * long * .5 + dy * 2.3, y + dy * long * .5 - dx * 2.3), (x + dy * 1.8, y - dx * 1.8)); put(m, PLUM2); put(m & ~np.roll(m, 1, 0), COPPER1); p.px(x + dx * long * .92, max(y + dy * long * .92, 1), COPPER)
+        put(oval(x + .5, y + .5, 1.9, 1.9), PLUM); p.px(x, y, "e0383c"); p.px(x - 1, y, COPPER); p.px(x + 1, y, COPPER); p.px(x, y + 1, COPPER)
+    def around(im):
+        """What is thin or see-through comes after the outline: her strings, or wisps of mist."""
+        c = np.asarray(im).copy(); free = c[..., 3] == 0
+        def dot(x, y, col, alpha, over=False):
+            x, y = int(round(x)), int(round(y))
+            if over and 0 <= x < N and 0 <= y < N and not free[y, x]: c[y, x, :3] = c[y, x, :3] * (1 - alpha * .8) + np.array(hx(col)) * alpha * .8
+            elif 0 <= x < N and 0 <= y < N and free[y, x]: c[y, x] = (*hx(col), int(alpha * 255))
+        if look == "doll":
+            for x0, x1, y0 in (((23, 14, 33), (10, 7, 30)) if side else ((13, 5, 33), (31, 39, 33))):
+                for y in range(0, y0): dot(x1 + (x0 - x1) * y / y0 + s * .5, y, "e8b8a0", .35 + .5 * y / y0, over=view != "u")
+        elif kind == "lost":
+            turn = 1 if s or step == 1 else 0
+            for x, y, r_, a0, a1 in ((4, 12, 3, 120, 380), (40, 20, 3, -60, 200), (5, 30, 2.6, 60, 300), (39, 36, 2.6, 200, 440), (37, 5, 2.4, 150, 390)):
+                for a in range(a0, a1, 14): q = (a - a0) / (a1 - a0); dot(x + np.cos(np.radians(a)) * r_ * (1 - q * .5) + turn, y - turn * 1.5 + np.sin(np.radians(a)) * r_ + q * 3, "e4ebf4", .35 + .5 * np.sin(q * np.pi))
+        return Image.fromarray(c)
     skin, dim = "f3ddd6", "cfaeb2"
     if view == "u":
         legs(); body(); arms()
@@ -757,7 +825,7 @@ def dark_alena(view, step, sway, blink, look):
         legs(); body(); arms(); f = oval(25.4, 18.4, 7.4, 7.2); put(f, skin); put(f & (j > 23), dim); put(f & (j < 18), dim); neck(); eye(28); p.px(30, 23, "6e3a4c")
         top = (oval(21.6, 14.4, 12, 11.9) & ((j < 13) | (i < 22) & (j < 23))) | poly((20, 12), (33.4, 12), (32.8, 19), (31, 16), (29, 18.6), (26.6, 15.4), (24.4, 22), (22.6, 28), (19.6, 29), (18.6, 20))
         if cloak:
-            top &= (i > 19) & (j > 7); gleam(top, 21); put(top & (j < 14), HAIR[1]); hood(poly((21, 9), (34, 8), (36, 16), (35, 25.6), (22, 25.6), (19.6, 17))); neck()
+            top &= (i > 19) & (j > 7); gleam(top, 21); put(top & (j < 14), HAIR[1]); hood(poly((21, 9), (34, 8), (36, 16), (35, 25.6), (22, 25.6), (19.6, 17))); neck(); extra()
         else:
             gleam(top, 21); put(top & (i > 31), HAIR[1]); put(top & (j > 13) & ~np.roll(top, -1, 0) & (i > 21), HAIR[1])
     else:
@@ -767,10 +835,11 @@ def dark_alena(view, step, sway, blink, look):
         # a fringe in uneven points, which comes down over one eye's corner
         top = (oval(22, 14.5, 12.2, 12) & (j < 15)) | poly((9.8, 14), (14.6, 14), (14, 20), (13, 26), (10.6, 31), (9, 23)) | poly((34.2, 14), (29.4, 14), (30.2, 20), (31.2, 26), (33.4, 31), (35, 23)) | poly((12, 12), (19, 12), (15.6, 20), (14.4, 17), (12.6, 21)) | poly((16, 12), (25, 12), (20.4, 20), (19, 16.4), (17, 18)) | poly((23, 12), (32, 12), (31.6, 21), (29, 17.6), (27.4, 19), (25, 16), (23.6, 17.6))
         if cloak:
-            top &= (i > 11) & (i < 33) & (j > 7); gleam(top); put(top & (j < 13), HAIR[1]); hood(oval(22, 18, 10.4, 10.6) & (j < 26)); neck()
+            top &= (i > 11) & (i < 33) & (j > 7); gleam(top); put(top & (j < 13), HAIR[1]); hood(oval(22, 18, 10.4, 10.6) & (j < 26)); neck(); extra()
         else:
-            gleam(top); put(top & (j < 14) & (j > 8) & np.isin(i, [17, 24, 28]), HAIR[1]); put(top & (j > 13) & ~np.roll(top, -1, 0) & (i > 13) & (i < 31), HAIR[1])
-    return outlined(p)
+            gleam(top); put(top & (j < 14) & (j > 8) & np.isin(i, [17, 24, 28]), HAIR[1]); put(top & (j > 13) & ~np.roll(top, -1, 0) & (i > 13) & (i < 31), HAIR[1]); extra()
+    if kind == "doll": thorns(*((30, 9) if view == "d" else (14, 9)))
+    return around(outlined(p))
 
 
 def outlined(p):

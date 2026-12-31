@@ -5,16 +5,17 @@ extends RefCounted
 
 ## what, its name, the choices, and a line about each
 const ROWS: Array[Array] = [
-	["song", "Music", ["As it is now", "Castle walk", "Castle by candlelight", "Old castle, as before", "Open road", "Market fair"],
-		["Calm, in a bright key", "The castle as a regular song, at the pace of a walk", "The same song in the evening, slower and softer", "The fast one that sounds like a boss", "Flute, guitar and electric piano over a broken beat", "A folk dance that gets faster and faster"]],
-	["look", "Alena", ["As she is now", "Coat, red scarf", "Coat, ash scarf", "Coat, violet scarf", "Coat, no scarf", "Hooded cloak"],
-		["Red bow and scarf", "The one from last time", "A faded grey scarf, with no strong colour", "A dark scarf in the violet of the night", "A collar that stands up, with a silver moon on it", "Her face in the shade of a black hood, a red clasp"]],
+	["song", "Music", ["As it is now", "Castle by candlelight"],
+		["Calm, in a bright key", "Yours so far: slow and soft, with clarinet, harp and piano"]],
+	["look", "Alena", ["As she is now", "Hooded cloak", "Hood and mask", "Mask at the side", "Runaway puppet", "Hooded puppet", "Lost swordswoman"],
+		["Red bow and scarf", "Yours so far, now with a little light on its edge", "A smooth white mask with red strokes, her eyes shine behind it", "The same mask, pushed up so that her face shows",
+		"After Celine Kimi: thorns, one red eye, torn cloth and strings", "Your hood in the colours of the puppet", "After Ygnizem: worn armour, empty eyes, wisps of mist"]],
 	["world", "Hear and see it in", ["Sky", "Frost", "Garden", "Marsh", "Cave"],
 		["", "", "", "", ""]],
 ]
-const SONGS: Array[String] = ["", "try_walk_", "try_candle_", "try_castle_", "try_road_", "try_fair_"]
-const LOOKS: Array[String] = ["alena", "try_coat", "try_ash", "try_violet", "try_collar", "try_hood"]
-const FIRST := { song = 1, look = 4 }       ## what the owner meets first
+const SONGS: Array[String] = ["", "try_candle_"]
+const LOOKS: Array[String] = ["alena", "try_hood", "try_mask", "try_maskup", "try_doll", "try_dollhood", "try_lost"]
+const FIRST := { song = 1, look = 2 }       ## what the owner meets first
 
 static var pick := { song = 0, look = 0, world = 2 }
 static var sheet := true        ## tests turn it off

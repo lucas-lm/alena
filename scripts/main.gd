@@ -90,7 +90,7 @@ func _start_trial() -> void:
 	if not Trial.sheet:
 		return
 	for what: String in Trial.FIRST:
-		Trial.turn(what, int(_best.get_value("trial3", what, Trial.FIRST[what])) - Trial.pick[what])
+		Trial.turn(what, int(_best.get_value("trial4", what, Trial.FIRST[what])) - Trial.pick[what])
 	_sound.song = Trial.pick.song
 	_trial.opened.connect(func() -> void:
 		_trial.silent = _sound.music_volume == 0
@@ -103,7 +103,7 @@ func _start_trial() -> void:
 		else:
 			_board.refresh()
 		if what != "world":
-			_best.set_value("trial3", what, Trial.pick[what])
+			_best.set_value("trial4", what, Trial.pick[what])
 			_best.save(records))
 	_trial.closed.connect(func() -> void: _sound.music(_trial.here))
 

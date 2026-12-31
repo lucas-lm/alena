@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bgst4mgfy4s2"
-path="res://.godot/imported/try_collar.png-c7f0ae92d644d2925e005d79637bdc04.ctex"
+uid="uid://cly3oa7587jp5"
+path="res://.godot/imported/try_mask.png-e6b932e9ffd125a5e284ec51daf83885.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/try_collar.png"
-dest_files=["res://.godot/imported/try_collar.png-c7f0ae92d644d2925e005d79637bdc04.ctex"]
+source_file="res://art/try_mask.png"
+dest_files=["res://.godot/imported/try_mask.png-e6b932e9ffd125a5e284ec51daf83885.ctex"]
 
 [params]
 
