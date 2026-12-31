@@ -23,6 +23,7 @@ The owner accepted this after a prototype:
 ## What follows
 
 - `UNDO` in `scripts/main.gd` brings back the button, the key and the texts. `play.gd` can still undo, and the tests check it.
-- After losing, the panel only has Restart, and it does not ask: without Undo there is nothing to keep. This changes a part of 0017. No stage has a hazard now, so nobody can lose.
+- After losing, the panel only has Restart, and it does not ask: without Undo there is nothing to keep. This changes a part of 0017.
+  No stage has a hazard now, so nobody can lose.
 - With Undo back, that question comes back too.
 - On a wide screen the hint stands in the upper right corner, where the buttons were.
