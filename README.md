@@ -21,7 +21,7 @@ She can only shift to a neighbouring world, and only if that spot is open there.
 | Restart | In the menu | R | Y |
 | Menu: guide, audio, restart, quit | Button | Esc | |
 
-Restart asks first, because nothing can bring the steps back.
+Restart and Quit ask first, because nothing can bring the steps back.
 In the menus, the arrows choose and Enter accepts, or A on a gamepad. Esc goes back.
 Under Audio, left and right change a volume, and Enter turns it off and on. The gear on the title screen has the same volumes and the language.
 The game is in English and Portuguese. It follows the language of the device, and the gear on the title screen changes it.

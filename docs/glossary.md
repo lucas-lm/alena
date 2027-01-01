@@ -76,6 +76,7 @@ The owner decides on them. ([0032](decisions/0032-one-word-for-each-thing.md))
 | **Run** | One try at a stage, from the start to the exit or a restart |
 | **Undo** | Take back one step. Put away for now ([0045](decisions/0045-undo-is-put-away.md)) |
 | **Restart** | Begin again during a run, from the pause menu. It asks first |
+| **Quit** | Leave a stage for the title screen, from the pause menu. It always asks first |
 | **Replay** | Play a finished stage again |
 | **Title screen** | The first screen, with the landscapes |
 | **Album** | Where stages are picked. Each one is a photo |

@@ -385,7 +385,7 @@ func _run() -> void:
 		main.open_stage(big)
 		play.open(Maze.parse("###########\n#S.*~+x=wE#\n###########"))          # one of every element
 		play.move("r")
-		for page: String in ["_ask_restart", "_show_help", "_show_audio", "_show_settings", "_show_elements"]:
+		for page: String in ["_ask_restart", "_ask_quit", "_show_help", "_show_audio", "_show_settings", "_show_elements"]:
 			main.call(page)
 			await _wait(0.1)
 			var paper: Rect2 = main.get_node("%HelpPaper").get_global_rect()
@@ -554,6 +554,47 @@ func _run() -> void:
 	await process_frame
 	check(main.get_node("%MenuBox").is_visible_in_tree() and not main.get_node("%AskBox").visible, "the menu still has its own options")
 	sheet.hide()
+
+	# Quit always asks first
+	var at_stage: int = main.stage
+	var front: Control = main.get_node("%Title")
+	var quit_button: Button = main.get_node("%ToTitle")
+	var ask_yes: Button = main.get_node("%AskYes")
+	play.move("r")
+	main._show_help()
+	for i in 4:
+		tap(KEY_DOWN)
+	tap(KEY_ENTER)
+	await process_frame
+	check(main.get_node("%AskBox").is_visible_in_tree() and not front.visible and ask_yes.text == "Quit", "Quit asks first")
+	tap(KEY_ENTER)
+	await process_frame
+	check(not sheet.visible and not front.visible and play.now.steps == 1, "the first option keeps the run")
+	main._ask_restart()
+	check(ask_yes.text == "Restart", "the question of Restart is its own again")
+	main._ask_quit()
+	tap(KEY_DOWN)
+	tap(KEY_ENTER)
+	await process_frame
+	check(front.visible and not sheet.visible, "the second option quits")
+	main.open_stage(at_stage)
+	main._show_help()
+	quit_button.pressed.emit()
+	await process_frame
+	var ask_text: Label = main.get_node("%AskText")
+	check(main.get_node("%AskBox").is_visible_in_tree() and not front.visible and ask_text.text == "Are you sure?", "Quit asks before the first step too")
+	ask_yes.pressed.emit()
+	await process_frame
+	check(front.visible and not sheet.visible, "and then quits")
+	main.open_stage(at_stage)
+	for m in Rules.solve(play.maze):
+		play.move(m)
+	main._show_help()
+	quit_button.pressed.emit()
+	await process_frame
+	check(main.get_node("%AskBox").is_visible_in_tree() and not front.visible and ask_text.text == "Are you sure?", "and after a finished run")
+	main.open_stage(at_stage)
+	play.open(Maze.parse(one))
 	for m in Rules.solve(play.maze):
 		play.move(m)
 	tap(KEY_SPACE)
@@ -1190,7 +1231,7 @@ func _check_language(main: Control) -> void:
 				_check_controls(main, "%s %s stage %d" % [code, screen, i + 1])
 			play.open(Maze.parse("###########\n#S.*~+x=wE#\n###########"))
 			play.move("r")
-			for page: String in ["_ask_restart", "_show_help", "_show_audio", "_show_settings"]:
+			for page: String in ["_ask_restart", "_ask_quit", "_show_help", "_show_audio", "_show_settings"]:
 				main.call(page)
 				await process_frame
 				var paper: Rect2 = main.get_node("%HelpPaper").get_global_rect()
@@ -1260,7 +1301,7 @@ func _texts(main: Control) -> Dictionary:
 	var places := [      # where a text can stand in a script, and in the scene
 		RegEx.create_from_string("\\btr(?:_n)?\\(\"(?:[^\"\\\\]|\\\\.)*\"(?:, \"(?:[^\"\\\\]|\\\\.)*\")?[,)]"),
 		RegEx.create_from_string("\\.(?:text|words|tooltip_text) = .*"),
-		RegEx.create_from_string("\\b(?:_say_button|_say)\\(.*"),
+		RegEx.create_from_string("\\b(?:_say_button|_say|_ask)\\(.*"),
 		RegEx.create_from_string("(?m)^(?:text|words|tooltip_text) = .*"),
 	]
 	for file in Array(DirAccess.get_files_at("res://scripts")).filter(func(f: String) -> bool: return f.ends_with(".gd")).map(func(f: String) -> String: return "res://scripts/" + f) + ["res://main.tscn"]:

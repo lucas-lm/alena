@@ -13,7 +13,7 @@ Each file here is one decision about Alena, whether about the game, its look or 
 | [0006](0006-a-smooth-shift.md) | The shift is one smooth opening | Accepted |
 | [0007](0007-stages-in-a-photo-album.md) | The stages are photos in an album | Accepted, changed in part by 0031 |
 | [0008](0008-a-short-pause-menu.md) | A short pause menu, with the guide on its own page | Accepted, changed in part by 0009, 0034 and 0045 |
-| [0009](0009-stages-only-from-the-title-screen.md) | Stages are picked only from the title screen | Accepted, changed in part by 0018 |
+| [0009](0009-stages-only-from-the-title-screen.md) | Stages are picked only from the title screen | Accepted, changed in part by 0018 and 0047 |
 | [0010](0010-landscapes-on-the-title-screen.md) | The title screen shows the worlds as landscapes | Accepted |
 | [0011](0011-github-pages-first.md) | The game is on GitHub Pages first | Accepted |
 | [0012](0012-steps-are-the-clock.md) | Steps are the clock of the world | Accepted |
@@ -51,6 +51,7 @@ Each file here is one decision about Alena, whether about the game, its look or 
 | [0044](0044-settings-behind-a-gear.md) | Settings behind a gear on the title screen | Accepted |
 | [0045](0045-undo-is-put-away.md) | Undo is put away, and Restart is in the pause menu | Accepted |
 | [0046](0046-a-midnight-bow-and-scarf.md) | Her bow and scarf are midnight blue | Accepted |
+| [0047](0047-quit-asks-first.md) | Quit asks first | Accepted |
 
 ## When to write one
 

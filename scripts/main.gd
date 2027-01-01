@@ -42,10 +42,7 @@ func _ready() -> void:
 	%Undo.pressed.connect(_undo)
 	%Restart.pressed.connect(_ask_restart)
 	%AskNo.pressed.connect(%Help.hide)
-	%AskYes.pressed.connect(func() -> void:
-		%Help.hide()
-		_pass_through()
-		_play.restart())
+	%AskYes.pressed.connect(func() -> void: _on_yes.call())
 	%AudioButton.pressed.connect(_show_audio)
 	%Title.settings_pressed.connect(_show_settings)
 	%MusicVolume.changed.connect(_on_volume.bind(%MusicVolume, "music"))
@@ -60,7 +57,7 @@ func _ready() -> void:
 	_on_paper(%ElementsBack, true)
 	%ToElements.pressed.connect(_show_elements)
 	%ElementsBack.pressed.connect(_leave_page)
-	%ToTitle.pressed.connect(show_title)
+	%ToTitle.pressed.connect(_ask_quit)
 	%Menu.pressed.connect(_show_help)
 	%CloseHelp.pressed.connect(%Help.hide)
 	%Help.gui_input.connect(func(event: InputEvent) -> void:     # a tap beside the sheet closes it too
@@ -729,7 +726,8 @@ func _place_say() -> void:
 
 ## What the tiles in this stage do.
 var _option := 0           ## the option of the menu that Enter presses
-@onready var _options: VBoxContainer = %MenuBox     ## the options on the sheet now: the menu, or the question before a restart
+@onready var _options: VBoxContainer = %MenuBox     ## the options on the sheet now: the menu, or the question before a restart or quitting
+var _on_yes: Callable       ## what the second option of the question does
 
 ## The menu during a stage: a list of options on a sheet of paper.
 func _show_help() -> void:
@@ -739,18 +737,36 @@ func _show_help() -> void:
 	_open_sheet(_options)
 
 
-## Restarting loses the steps for good, so it asks first, unless there is nothing to lose. Without Undo, a lost run is nothing to keep.
+## Nothing to do before the first step, and nothing to ask when there is nothing to lose.
 func _ask_restart() -> void:
-	if _play.now.steps == 0:
-		return
-	if _play.now.won or _play.now.over() and not UNDO:
-		%Help.hide()
-		_pass_through()
-		_play.restart()
-		return
+	if _loses_steps():
+		_ask("Restart", "Restart?", _restart)
+	elif _play.now.steps > 0:
+		_restart()
+
+
+func _restart() -> void:
+	%Help.hide()
+	_pass_through()
+	_play.restart()
+
+
+## Always asks, also when there is nothing to lose.
+func _ask_quit() -> void:
+	_ask("Quit", "Quit?", show_title)
+
+
+## Restarting and quitting lose the steps for good. Without Undo, a lost run is nothing to keep.
+func _loses_steps() -> bool:
+	return _play.now.steps > 0 and not _play.now.won and (UNDO or not _play.now.over())
+
+
+func _ask(yes: String, question: String, action: Callable) -> void:
 	_play.calm()
-	%HelpTitle.text = "Restart?"
-	%AskText.text = "You will lose your progress in this stage.\nAre you sure?"
+	_on_yes = action
+	%HelpTitle.text = question
+	%AskYes.text = yes
+	%AskText.text = "You will lose your progress in this stage.\nAre you sure?" if _loses_steps() else "Are you sure?"
 	_options = %AskBox
 	_pick_option(0)
 	_open_sheet(_options)
